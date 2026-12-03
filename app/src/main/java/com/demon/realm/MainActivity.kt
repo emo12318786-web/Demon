@@ -44,7 +44,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
     private var land = 1
     private var army = 8
     private var lastTick = System.currentTimeMillis()
-    private var status = "The Demon rules. Every rival realm fears your power."
+    private var status = "فرمانروای اهریمن؛ همه از قدرتت می‌ترسند."
     private var scale = 1f
     private var screenW = 1f
     private var screenH = 1f
@@ -129,8 +129,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
         }
         units.forEach { u ->
             val hex = when (u.kind) { "worker" -> "#65D28B"; "guard" -> "#70B5FF"; else -> "#F5C45E" }
-            circle(canvas, u.x * screenW, u.y * screenH, 5f * scale, "#101C22")
-            circle(canvas, u.x * screenW, u.y * screenH - 2f * scale, 4f * scale, hex)
+            drawPerson(canvas, u.x * screenW, u.y * screenH, scale, hex, u.kind == "guard")
         }
         drawHud(canvas)
         drawButtons(canvas)
@@ -140,27 +139,44 @@ private class DemonRealmView(activity: Activity) : View(activity) {
     private fun drawHud(c: Canvas) {
         rect(c, 8f * scale, 8f * scale, screenW - 8f * scale, 62f * scale, "#E51A2331", 10f * scale)
         text(c, "DEMON", 18f * scale, 29f * scale, 15f * scale, "#F4D26D")
-        text(c, "FEARED REALM  •  DAY $day  •  LAND $land", 18f * scale, 48f * scale, 10f * scale, "#DCE9F6")
-        text(c, "WOOD $wood  STONE $stone  FOOD $food  IRON $iron  CRYSTAL $crystal  GOLD $gold", screenW * .34f, 29f * scale, 10f * scale)
-        text(c, "PEOPLE ${units.size}  ARMY $army  DREAD POWER x10", screenW * .34f, 47f * scale, 10f * scale, "#8CE8C7")
+        text(c, "قلمرو هراس • روز $day • سرزمین $land", 18f * scale, 48f * scale, 10f * scale, "#DCE9F6")
+        text(c, "چوب $wood  سنگ $stone  غذا $food  آهن $iron  بلور $crystal  طلا $gold", screenW * .34f, 29f * scale, 10f * scale)
+        text(c, "مردم ${units.size}  سپاه $army  نیروی هراس ×۱۰", screenW * .34f, 47f * scale, 10f * scale, "#8CE8C7")
         rect(c, 12f * scale, screenH - 62f * scale, screenW - 12f * scale, screenH - 10f * scale, "#E51A2331", 9f * scale)
         text(c, status.take(100), 22f * scale, screenH - 40f * scale, 10f * scale, "#E5F0FA")
-        text(c, "AUTO: workers build • guards patrol • scouts explore", 22f * scale, screenH - 23f * scale, 10f * scale, "#B5D9C6")
+        text(c, "کارگران منابع می‌آورند • نگهبانان گشت می‌زنند • جاسوسان کاوش می‌کنند", 22f * scale, screenH - 23f * scale, 10f * scale, "#B5D9C6")
     }
 
     private fun drawButtons(c: Canvas) {
         hitboxes.clear()
-        val labels = listOf("BUILD", "RECRUIT", "SCOUTS", "CONQUER", "FARM", "UPGRADE", "SAVE", "INFO")
+        val labels = listOf("ساخت", "سربازگیری", "جاسوسان", "فتح", "مزرعه", "ارتقا", "ذخیره", "راهنما")
         val bw = 88f * scale; val bh = 30f * scale; val gap = 5f * scale
         val x0 = screenW - (bw + gap) * 4 - 10f * scale
         labels.forEachIndexed { i, label ->
             val row = i / 4; val col = i % 4
             val r = RectF(x0 + col * (bw + gap), 72f * scale + row * (bh + gap), x0 + col * (bw + gap) + bw, 72f * scale + row * (bh + gap) + bh)
             hitboxes[label] = r
-            val bg = when (label) { "CONQUER" -> "#8C3947"; "BUILD" -> "#6A5B80"; "RECRUIT" -> "#315C8A"; "SCOUTS" -> "#8B7032"; "SAVE" -> "#2C765E"; else -> "#345B56" }
+            val bg = when (label) { "فتح" -> "#8C3947"; "ساخت" -> "#6A5B80"; "سربازگیری" -> "#315C8A"; "جاسوسان" -> "#8B7032"; "ذخیره" -> "#2C765E"; else -> "#345B56" }
             rect(c, r.left, r.top, r.right, r.bottom, bg, 6f * scale)
             val tw = paint.apply { textSize = 9f * scale; typeface = Typeface.DEFAULT_BOLD }.measureText(label)
             text(c, label, r.left + (bw - tw) / 2f, r.top + 19f * scale, 9f * scale)
+        }
+    }
+
+    private fun drawPerson(c: Canvas, x: Float, y: Float, s: Float, shirt: String, armed: Boolean) {
+        // سایه، پاها، تنه، دست‌ها، سر و سلاح
+        paint.color = color("#101C22")
+        c.drawOval(x-6f*s, y+2f*s, x+6f*s, y+7f*s, paint)
+        rect(c, x-4f*s, y-2f*s, x-1f*s, y+7f*s, "#262B35", 1.5f*s)
+        rect(c, x+1f*s, y-2f*s, x+4f*s, y+7f*s, "#262B35", 1.5f*s)
+        rect(c, x-5f*s, y-13f*s, x+5f*s, y+1f*s, shirt, 2f*s)
+        rect(c, x-8f*s, y-11f*s, x-5f*s, y-3f*s, shirt, 1f*s)
+        rect(c, x+5f*s, y-11f*s, x+8f*s, y-3f*s, shirt, 1f*s)
+        circle(c, x, y-17f*s, 5f*s, "#D8A47C")
+        rect(c, x-5f*s, y-22f*s, x+5f*s, y-19f*s, if (armed) "#34313F" else "#704A35", 1f*s)
+        if (armed) {
+            rect(c, x+8f*s, y-16f*s, x+10f*s, y-1f*s, "#D9DDE7", 1f*s)
+            circle(c, x+9f*s, y-17f*s, 2f*s, "#F3D28B")
         }
     }
 
@@ -172,7 +188,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             wood += units.count { it.kind == "worker" } * 2
             stone += units.count { it.kind == "worker" }
             if (food < 25) food += units.count { it.task == "farm" } * 4
-            if (food <= 0) status = "Food is low. Build a farm to keep your realm alive."
+            if (food <= 0) status = "غذا کم است؛ برای زنده ماندن قلمرو، مزرعه بساز."
             lastTick = now
             save()
         }
@@ -185,40 +201,40 @@ private class DemonRealmView(activity: Activity) : View(activity) {
 
     private fun action(key: String) {
         when (key) {
-            "BUILD" -> if (wood >= 15 && stone >= 8) {
+            "ساخت" -> if (wood >= 15 && stone >= 8) {
                 wood -= 15; stone -= 8
                 buildings.add(Structure("HOUSE", .36f + Random.nextFloat() * .28f, .36f + Random.nextFloat() * .28f))
                 status = "A new house rises in the Demon realm."
             } else status = "Need 15 wood and 8 stone to build."
-            "RECRUIT" -> if (food >= 12 && gold >= 5) {
+            "سربازگیری" -> if (food >= 12 && gold >= 5) {
                 food -= 12; gold -= 5; army += 1
                 units.add(UnitPawn("guard", .46f, .64f, "patrol"))
                 status = "A guard joins your army and patrols the realm."
             } else status = "Need 12 food and 5 gold to recruit a guard."
-            "SCOUTS" -> if (food >= 8) {
+            "جاسوسان" -> if (food >= 8) {
                 food -= 8
                 repeat(2) { units.add(UnitPawn("scout", .55f, .58f, "explore")) }
                 wood += 8; stone += 4; status = "Scouts returned with supplies."
             } else status = "Not enough food to send scouts."
-            "CONQUER" -> {
+            "فتح" -> {
                 val target = enemies.firstOrNull { it.alive }
                 if (target != null) {
                     target.alive = false; land++; gold += 20; iron += 8; crystal += 3
-                    status = "The enemy kneels. Their outpost is conquered; all fear the Demon."
+                    status = "دشمن زانو زد! پایگاهش فتح شد و همگان از اهریمن می‌ترسند."
                 } else {
                     land++; gold += 10; enemies.add(Enemy(.16f + Random.nextFloat() * .68f, .2f + Random.nextFloat() * .6f))
-                    status = "New land claimed. A weaker enemy outpost has appeared."
+                    status = "سرزمینی تازه گرفتی؛ پایگاه دشمن در نزدیکی پدیدار شد."
                 }
             }
-            "FARM" -> if (wood >= 10) {
+            "مزرعه" -> if (wood >= 10) {
                 wood -= 10; buildings.add(Structure("FARM", .3f + Random.nextFloat() * .4f, .35f + Random.nextFloat() * .35f))
                 food += 10; status = "Farm built. Food production will continue automatically."
             } else status = "Need 10 wood to build a farm."
-            "UPGRADE" -> if (stone >= 20 && iron >= 8 && crystal >= 3) {
+            "ارتقا" -> if (stone >= 20 && iron >= 8 && crystal >= 3) {
                 stone -= 20; iron -= 8; crystal -= 3; army += 2; status = "Demon magic upgraded. Your army grows stronger."
             } else status = "Need 20 stone, 8 iron and 3 crystal to upgrade."
-            "SAVE" -> { save(); status = "Demon realm saved on this device." }
-            "INFO" -> status = "Workers gather resources, guards patrol, scouts explore. Tap CONQUER to expand."
+            "ذخیره" -> { save(); status = "قلمرو اهریمن روی این گوشی ذخیره شد." }
+            "راهنما" -> status = "کارگران منابع جمع می‌کنند؛ برای گسترش قلمرو، فتح را بزن."
         }
         invalidate()
     }
@@ -281,7 +297,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
                 val e = es.getJSONObject(i)
                 enemies.add(Enemy(e.optDouble("x", .8).toFloat(), e.optDouble("y", .8).toFloat(), e.optBoolean("alive", true)))
             }
-            status = "The Demon returns. All saved lands remain under your rule."
+            status = "اهریمن بازگشت؛ سرزمین‌ها همچنان زیر فرمان تو هستند."
         } catch (_: Exception) {
             status = "A new realm awaits its Demon ruler."
         }
