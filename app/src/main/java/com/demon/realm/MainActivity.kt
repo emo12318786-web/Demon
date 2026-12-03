@@ -77,16 +77,34 @@ private class DemonRealmView(activity: Activity) : View(activity) {
         scale = min(screenW / 960f, screenH / 540f)
         tick()
         canvas.drawColor(color("#142D2A"))
-        val tile = 42f * scale
-        var y = 0f
-        while (y < screenH) {
-            var x = 0f
-            while (x < screenW) {
-                val alternate = ((x / tile).toInt() + (y / tile).toInt()) % 2 == 0
-                rect(canvas, x, y, x + tile, y + tile, if (alternate) "#204737" else "#1B3E33")
-                x += tile
+        // کف سنگی لوزی‌شکل برای نمای مایل و شبه‌ایزومتریک
+        val tileW = 48f * scale
+        val tileH = 25f * scale
+        var row = -1
+        var yy = -tileH
+        while (yy < screenH + tileH) {
+            var col = -1
+            var xx = -tileW
+            while (xx < screenW + tileW) {
+                val px = xx + if (row % 2 == 0) tileW / 2f else 0f
+                val p = android.graphics.Path()
+                p.moveTo(px, yy)
+                p.lineTo(px + tileW / 2f, yy + tileH / 2f)
+                p.lineTo(px, yy + tileH)
+                p.lineTo(px - tileW / 2f, yy + tileH / 2f)
+                p.close()
+                paint.color = color(if ((row + col) % 2 == 0) "#204737" else "#1B3E33")
+                canvas.drawPath(p, paint)
+                paint.color = color("#2A5542")
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 0.6f * scale
+                canvas.drawPath(p, paint)
+                paint.style = Paint.Style.FILL
+                xx += tileW / 2f
+                col++
             }
-            y += tile
+            yy += tileH / 2f
+            row++
         }
         // River, forest and the Demon capital
         paint.color = color("#245D70")
@@ -102,12 +120,20 @@ private class DemonRealmView(activity: Activity) : View(activity) {
         }
         val cx = screenW * .5f
         val cy = screenH * .5f
-        rect(canvas, cx - 95f * scale, cy - 65f * scale, cx + 95f * scale, cy + 65f * scale, "#69778B", 8f * scale)
-        rect(canvas, cx - 79f * scale, cy - 52f * scale, cx + 79f * scale, cy + 52f * scale, "#AAB6C7", 5f * scale)
-        rect(canvas, cx - 28f * scale, cy - 30f * scale, cx + 28f * scale, cy + 30f * scale, "#5D4C85", 5f * scale)
-        circle(canvas, cx, cy - 3f * scale, 18f * scale, "#FF3155")
-        circle(canvas, cx, cy - 3f * scale, 8f * scale, "#FFE0EA")
-        text(canvas, "DEMON THRONE", cx - 43f * scale, cy + 82f * scale, 12f * scale, "#D7E6FF")
+        // قلعهٔ اهریمن: سایه، دیوارهای بلند و برج‌های مرتفع
+        rect(canvas, cx - 112f * scale, cy - 52f * scale, cx + 108f * scale, cy + 76f * scale, "#101820", 8f * scale)
+        rect(canvas, cx - 108f * scale, cy - 72f * scale, cx + 104f * scale, cy + 57f * scale, "#536174", 7f * scale)
+        rect(canvas, cx - 91f * scale, cy - 60f * scale, cx + 88f * scale, cy + 43f * scale, "#A5B1C5", 5f * scale)
+        for (tx in listOf(cx - 98f * scale, cx + 80f * scale)) {
+            rect(canvas, tx, cy - 91f * scale, tx + 22f * scale, cy - 26f * scale, "#68788F", 3f * scale)
+            rect(canvas, tx - 4f * scale, cy - 98f * scale, tx + 26f * scale, cy - 83f * scale, "#2C3548", 3f * scale)
+            rect(canvas, tx + 3f * scale, cy - 80f * scale, tx + 18f * scale, cy - 37f * scale, "#8796AB", 2f * scale)
+        }
+        rect(canvas, cx - 35f * scale, cy - 45f * scale, cx + 35f * scale, cy + 15f * scale, "#493B68", 6f * scale)
+        circle(canvas, cx, cy - 16f * scale, 23f * scale, "#A20F35")
+        circle(canvas, cx, cy - 16f * scale, 16f * scale, "#FF3155")
+        circle(canvas, cx, cy - 16f * scale, 7f * scale, "#FFE0EA")
+        text(canvas, "تخت اهریمن", cx - 34f * scale, cy + 74f * scale, 12f * scale, "#FFFFFF")
 
         buildings.forEach { b ->
             val x = b.x * screenW; val yy = b.y * screenH
