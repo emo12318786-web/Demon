@@ -1,0 +1,298 @@
+package com.demon.realm
+
+import android.app.Activity
+import android.os.Bundle
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.MotionEvent
+import android.view.View
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.min
+import kotlin.random.Random
+
+class MainActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+        setContentView(DemonRealmView(this))
+    }
+}
+
+private data class UnitPawn(val kind: String, var x: Float, var y: Float, var task: String)
+private data class Structure(val kind: String, val x: Float, val y: Float)
+private data class Enemy(var x: Float, var y: Float, var alive: Boolean = true)
+
+private class DemonRealmView(activity: Activity) : View(activity) {
+    private val prefs = activity.getSharedPreferences("demon_realm_save", 0)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val units = mutableListOf<UnitPawn>()
+    private val buildings = mutableListOf<Structure>()
+    private val enemies = mutableListOf<Enemy>()
+    private val hitboxes = mutableMapOf<String, RectF>()
+    private var wood = 120
+    private var stone = 90
+    private var food = 100
+    private var iron = 30
+    private var crystal = 20
+    private var gold = 50
+    private var day = 1
+    private var land = 1
+    private var army = 8
+    private var lastTick = System.currentTimeMillis()
+    private var status = "The Demon rules. Every rival realm fears your power."
+    private var scale = 1f
+    private var screenW = 1f
+    private var screenH = 1f
+
+    init {
+        load()
+        isFocusable = true
+    }
+
+    private fun color(hex: String) = Color.parseColor(hex)
+    private fun rect(c: Canvas, l: Float, t: Float, r: Float, b: Float, hex: String, radius: Float = 0f) {
+        paint.color = color(hex)
+        c.drawRoundRect(l, t, r, b, radius, radius, paint)
+    }
+    private fun circle(c: Canvas, x: Float, y: Float, r: Float, hex: String) {
+        paint.color = color(hex)
+        c.drawCircle(x, y, r, paint)
+    }
+    private fun text(c: Canvas, value: String, x: Float, y: Float, size: Float, hex: String = "#FFFFFF") {
+        paint.color = color(hex)
+        paint.textSize = size
+        paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        c.drawText(value, x, y, paint)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        screenW = width.toFloat()
+        screenH = height.toFloat()
+        scale = min(screenW / 960f, screenH / 540f)
+        tick()
+        canvas.drawColor(color("#142D2A"))
+        val tile = 42f * scale
+        var y = 0f
+        while (y < screenH) {
+            var x = 0f
+            while (x < screenW) {
+                val alternate = ((x / tile).toInt() + (y / tile).toInt()) % 2 == 0
+                rect(canvas, x, y, x + tile, y + tile, if (alternate) "#204737" else "#1B3E33")
+                x += tile
+            }
+            y += tile
+        }
+        // River, forest and the Demon capital
+        paint.color = color("#245D70")
+        paint.strokeWidth = 12f * scale
+        canvas.drawLine(screenW * .08f, screenH * .25f, screenW * .38f, screenH * .72f, paint)
+        for (i in 0..28) {
+            val x = ((i * 113 + 53) % 997) / 997f * screenW
+            val yy = ((i * 79 + 41) % 743) / 743f * screenH
+            if (kotlin.math.abs(x / screenW - .5f) + kotlin.math.abs(yy / screenH - .5f) > .3f) {
+                circle(canvas, x, yy, 12f * scale, "#12342A")
+                circle(canvas, x - 3f * scale, yy - 4f * scale, 9f * scale, "#32724F")
+            }
+        }
+        val cx = screenW * .5f
+        val cy = screenH * .5f
+        rect(canvas, cx - 95f * scale, cy - 65f * scale, cx + 95f * scale, cy + 65f * scale, "#69778B", 8f * scale)
+        rect(canvas, cx - 79f * scale, cy - 52f * scale, cx + 79f * scale, cy + 52f * scale, "#AAB6C7", 5f * scale)
+        rect(canvas, cx - 28f * scale, cy - 30f * scale, cx + 28f * scale, cy + 30f * scale, "#5D4C85", 5f * scale)
+        circle(canvas, cx, cy - 3f * scale, 18f * scale, "#FF3155")
+        circle(canvas, cx, cy - 3f * scale, 8f * scale, "#FFE0EA")
+        text(canvas, "DEMON THRONE", cx - 43f * scale, cy + 82f * scale, 12f * scale, "#D7E6FF")
+
+        buildings.forEach { b ->
+            val x = b.x * screenW; val yy = b.y * screenH
+            when (b.kind) {
+                "FARM" -> {
+                    rect(canvas, x - 17f * scale, yy - 12f * scale, x + 17f * scale, yy + 12f * scale, "#7C9B48")
+                    for (i in -2..2) rect(canvas, x + i * 5f * scale, yy - 8f * scale, x + (i * 5 + 2) * scale, yy + 8f * scale, "#D6C56B")
+                }
+                "TOWER" -> rect(canvas, x - 12f * scale, yy - 16f * scale, x + 12f * scale, yy + 16f * scale, "#B7C1D0", 3f * scale)
+                "WORKSHOP" -> rect(canvas, x - 15f * scale, yy - 12f * scale, x + 15f * scale, yy + 12f * scale, "#8A6447", 3f * scale)
+                else -> rect(canvas, x - 14f * scale, yy - 10f * scale, x + 14f * scale, yy + 10f * scale, "#B77D52", 3f * scale)
+            }
+        }
+        enemies.filter { it.alive }.forEach { e ->
+            val x = e.x * screenW; val yy = e.y * screenH
+            rect(canvas, x - 21f * scale, yy - 17f * scale, x + 21f * scale, yy + 17f * scale, "#A34F57", 4f * scale)
+            circle(canvas, x, yy, 5f * scale, "#F5A2A2")
+            text(canvas, "ENEMY", x - 18f * scale, yy + 30f * scale, 9f * scale, "#FFB0B0")
+        }
+        units.forEach { u ->
+            val hex = when (u.kind) { "worker" -> "#65D28B"; "guard" -> "#70B5FF"; else -> "#F5C45E" }
+            circle(canvas, u.x * screenW, u.y * screenH, 5f * scale, "#101C22")
+            circle(canvas, u.x * screenW, u.y * screenH - 2f * scale, 4f * scale, hex)
+        }
+        drawHud(canvas)
+        drawButtons(canvas)
+        if (System.currentTimeMillis() - lastTick > 0) postInvalidateDelayed(250)
+    }
+
+    private fun drawHud(c: Canvas) {
+        rect(c, 8f * scale, 8f * scale, screenW - 8f * scale, 62f * scale, "#E51A2331", 10f * scale)
+        text(c, "DEMON", 18f * scale, 29f * scale, 15f * scale, "#F4D26D")
+        text(c, "FEARED REALM  •  DAY $day  •  LAND $land", 18f * scale, 48f * scale, 10f * scale, "#DCE9F6")
+        text(c, "WOOD $wood  STONE $stone  FOOD $food  IRON $iron  CRYSTAL $crystal  GOLD $gold", screenW * .34f, 29f * scale, 10f * scale)
+        text(c, "PEOPLE ${units.size}  ARMY $army  DREAD POWER x10", screenW * .34f, 47f * scale, 10f * scale, "#8CE8C7")
+        rect(c, 12f * scale, screenH - 62f * scale, screenW - 12f * scale, screenH - 10f * scale, "#E51A2331", 9f * scale)
+        text(c, status.take(100), 22f * scale, screenH - 40f * scale, 10f * scale, "#E5F0FA")
+        text(c, "AUTO: workers build • guards patrol • scouts explore", 22f * scale, screenH - 23f * scale, 10f * scale, "#B5D9C6")
+    }
+
+    private fun drawButtons(c: Canvas) {
+        hitboxes.clear()
+        val labels = listOf("BUILD", "RECRUIT", "SCOUTS", "CONQUER", "FARM", "UPGRADE", "SAVE", "INFO")
+        val bw = 88f * scale; val bh = 30f * scale; val gap = 5f * scale
+        val x0 = screenW - (bw + gap) * 4 - 10f * scale
+        labels.forEachIndexed { i, label ->
+            val row = i / 4; val col = i % 4
+            val r = RectF(x0 + col * (bw + gap), 72f * scale + row * (bh + gap), x0 + col * (bw + gap) + bw, 72f * scale + row * (bh + gap) + bh)
+            hitboxes[label] = r
+            val bg = when (label) { "CONQUER" -> "#8C3947"; "BUILD" -> "#6A5B80"; "RECRUIT" -> "#315C8A"; "SCOUTS" -> "#8B7032"; "SAVE" -> "#2C765E"; else -> "#345B56" }
+            rect(c, r.left, r.top, r.right, r.bottom, bg, 6f * scale)
+            val tw = paint.apply { textSize = 9f * scale; typeface = Typeface.DEFAULT_BOLD }.measureText(label)
+            text(c, label, r.left + (bw - tw) / 2f, r.top + 19f * scale, 9f * scale)
+        }
+    }
+
+    private fun tick() {
+        val now = System.currentTimeMillis()
+        if (now - lastTick >= 9000) {
+            day += 1
+            food = (food - units.size / 3).coerceAtLeast(0)
+            wood += units.count { it.kind == "worker" } * 2
+            stone += units.count { it.kind == "worker" }
+            if (food < 25) food += units.count { it.task == "farm" } * 4
+            if (food <= 0) status = "Food is low. Build a farm to keep your realm alive."
+            lastTick = now
+            save()
+        }
+        units.forEach { u ->
+            u.x += Random.nextFloat() * .004f - .002f
+            u.y += Random.nextFloat() * .004f - .002f
+            u.x = u.x.coerceIn(.25f, .75f); u.y = u.y.coerceIn(.3f, .78f)
+        }
+    }
+
+    private fun action(key: String) {
+        when (key) {
+            "BUILD" -> if (wood >= 15 && stone >= 8) {
+                wood -= 15; stone -= 8
+                buildings.add(Structure("HOUSE", .36f + Random.nextFloat() * .28f, .36f + Random.nextFloat() * .28f))
+                status = "A new house rises in the Demon realm."
+            } else status = "Need 15 wood and 8 stone to build."
+            "RECRUIT" -> if (food >= 12 && gold >= 5) {
+                food -= 12; gold -= 5; army += 1
+                units.add(UnitPawn("guard", .46f, .64f, "patrol"))
+                status = "A guard joins your army and patrols the realm."
+            } else status = "Need 12 food and 5 gold to recruit a guard."
+            "SCOUTS" -> if (food >= 8) {
+                food -= 8
+                repeat(2) { units.add(UnitPawn("scout", .55f, .58f, "explore")) }
+                wood += 8; stone += 4; status = "Scouts returned with supplies."
+            } else status = "Not enough food to send scouts."
+            "CONQUER" -> {
+                val target = enemies.firstOrNull { it.alive }
+                if (target != null) {
+                    target.alive = false; land++; gold += 20; iron += 8; crystal += 3
+                    status = "The enemy kneels. Their outpost is conquered; all fear the Demon."
+                } else {
+                    land++; gold += 10; enemies.add(Enemy(.16f + Random.nextFloat() * .68f, .2f + Random.nextFloat() * .6f))
+                    status = "New land claimed. A weaker enemy outpost has appeared."
+                }
+            }
+            "FARM" -> if (wood >= 10) {
+                wood -= 10; buildings.add(Structure("FARM", .3f + Random.nextFloat() * .4f, .35f + Random.nextFloat() * .35f))
+                food += 10; status = "Farm built. Food production will continue automatically."
+            } else status = "Need 10 wood to build a farm."
+            "UPGRADE" -> if (stone >= 20 && iron >= 8 && crystal >= 3) {
+                stone -= 20; iron -= 8; crystal -= 3; army += 2; status = "Demon magic upgraded. Your army grows stronger."
+            } else status = "Need 20 stone, 8 iron and 3 crystal to upgrade."
+            "SAVE" -> { save(); status = "Demon realm saved on this device." }
+            "INFO" -> status = "Workers gather resources, guards patrol, scouts explore. Tap CONQUER to expand."
+        }
+        invalidate()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_UP) {
+            val selected = hitboxes.entries.firstOrNull { it.value.contains(event.x, event.y) }?.key
+            if (selected != null) action(selected)
+            return true
+        }
+        return true
+    }
+
+    private fun save() {
+        val root = JSONObject()
+        root.put("wood", wood); root.put("stone", stone); root.put("food", food)
+        root.put("iron", iron); root.put("crystal", crystal); root.put("gold", gold)
+        root.put("day", day); root.put("land", land); root.put("army", army)
+        val us = JSONArray()
+        units.forEach { us.put(JSONObject().put("kind", it.kind).put("x", it.x).put("y", it.y).put("task", it.task)) }
+        root.put("units", us)
+        val bs = JSONArray()
+        buildings.forEach { bs.put(JSONObject().put("kind", it.kind).put("x", it.x).put("y", it.y)) }
+        root.put("buildings", bs)
+        val es = JSONArray()
+        enemies.forEach { es.put(JSONObject().put("x", it.x).put("y", it.y).put("alive", it.alive)) }
+        root.put("enemies", es)
+        prefs.edit().putString("save", root.toString()).apply()
+    }
+
+    private fun load() {
+        val raw = prefs.getString("save", null)
+        if (raw == null) {
+            repeat(6) { units.add(UnitPawn("worker", .42f + (it % 3) * .035f, .58f + (it / 3) * .035f, "gather")) }
+            repeat(4) { units.add(UnitPawn("guard", .46f + (it % 2) * .08f, .63f + (it / 2) * .035f, "patrol")) }
+            repeat(2) { units.add(UnitPawn("scout", .56f, .62f, "explore")) }
+            buildings.add(Structure("HOUSE", .39f, .39f))
+            buildings.add(Structure("FARM", .61f, .38f))
+            buildings.add(Structure("TOWER", .38f, .62f))
+            enemies.add(Enemy(.17f, .3f)); enemies.add(Enemy(.82f, .68f))
+            return
+        }
+        try {
+            val r = JSONObject(raw)
+            wood = r.optInt("wood", 120); stone = r.optInt("stone", 90); food = r.optInt("food", 100)
+            iron = r.optInt("iron", 30); crystal = r.optInt("crystal", 20); gold = r.optInt("gold", 50)
+            day = r.optInt("day", 1); land = r.optInt("land", 1); army = r.optInt("army", 8)
+            val us = r.optJSONArray("units") ?: JSONArray()
+            for (i in 0 until us.length()) {
+                val u = us.getJSONObject(i)
+                units.add(UnitPawn(u.optString("kind", "worker"), u.optDouble("x", .5).toFloat(), u.optDouble("y", .5).toFloat(), u.optString("task", "idle")))
+            }
+            val bs = r.optJSONArray("buildings") ?: JSONArray()
+            for (i in 0 until bs.length()) {
+                val b = bs.getJSONObject(i)
+                buildings.add(Structure(b.optString("kind", "HOUSE"), b.optDouble("x", .5).toFloat(), b.optDouble("y", .5).toFloat()))
+            }
+            val es = r.optJSONArray("enemies") ?: JSONArray()
+            for (i in 0 until es.length()) {
+                val e = es.getJSONObject(i)
+                enemies.add(Enemy(e.optDouble("x", .8).toFloat(), e.optDouble("y", .8).toFloat(), e.optBoolean("alive", true)))
+            }
+            status = "The Demon returns. All saved lands remain under your rule."
+        } catch (_: Exception) {
+            status = "A new realm awaits its Demon ruler."
+        }
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) save()
+    }
+    override fun onDetachedFromWindow() {
+        save()
+        super.onDetachedFromWindow()
+    }
+}
