@@ -151,7 +151,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             val x = e.x * screenW; val yy = e.y * screenH
             rect(canvas, x - 21f * scale, yy - 17f * scale, x + 21f * scale, yy + 17f * scale, "#A34F57", 4f * scale)
             circle(canvas, x, yy, 5f * scale, "#F5A2A2")
-            text(canvas, "ENEMY", x - 18f * scale, yy + 30f * scale, 9f * scale, "#FFB0B0")
+            text(canvas, "دشمن", x - 18f * scale, yy + 30f * scale, 9f * scale, "#FFB0B0")
         }
         units.forEach { u ->
             val hex = when (u.kind) { "worker" -> "#65D28B"; "guard" -> "#70B5FF"; else -> "#F5C45E" }
@@ -230,18 +230,18 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             "ساخت" -> if (wood >= 15 && stone >= 8) {
                 wood -= 15; stone -= 8
                 buildings.add(Structure("HOUSE", .36f + Random.nextFloat() * .28f, .36f + Random.nextFloat() * .28f))
-                status = "A new house rises in the Demon realm."
-            } else status = "Need 15 wood and 8 stone to build."
+                status = "خانه‌ای تازه در قلمرو اهریمن ساخته شد."
+            } else status = "برای ساخت، ۱۵ چوب و ۸ سنگ لازم است."
             "سربازگیری" -> if (food >= 12 && gold >= 5) {
                 food -= 12; gold -= 5; army += 1
                 units.add(UnitPawn("guard", .46f, .64f, "patrol"))
-                status = "A guard joins your army and patrols the realm."
-            } else status = "Need 12 food and 5 gold to recruit a guard."
+                status = "یک نگهبان به سپاه تو پیوست."
+            } else status = "برای سربازگیری، ۱۲ غذا و ۵ طلا لازم است."
             "جاسوسان" -> if (food >= 8) {
                 food -= 8
                 repeat(2) { units.add(UnitPawn("scout", .55f, .58f, "explore")) }
-                wood += 8; stone += 4; status = "Scouts returned with supplies."
-            } else status = "Not enough food to send scouts."
+                wood += 8; stone += 4; status = "جاسوسان با آذوقه برگشتند."
+            } else status = "برای فرستادن جاسوسان غذا کافی نیست."
             "فتح" -> {
                 val target = enemies.firstOrNull { it.alive }
                 if (target != null) {
@@ -254,11 +254,11 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             }
             "مزرعه" -> if (wood >= 10) {
                 wood -= 10; buildings.add(Structure("FARM", .3f + Random.nextFloat() * .4f, .35f + Random.nextFloat() * .35f))
-                food += 10; status = "Farm built. Food production will continue automatically."
-            } else status = "Need 10 wood to build a farm."
+                food += 10; status = "مزرعه ساخته شد؛ تولید غذا ادامه می‌یابد."
+            } else status = "برای ساخت مزرعه، ۱۰ چوب لازم است."
             "ارتقا" -> if (stone >= 20 && iron >= 8 && crystal >= 3) {
-                stone -= 20; iron -= 8; crystal -= 3; army += 2; status = "Demon magic upgraded. Your army grows stronger."
-            } else status = "Need 20 stone, 8 iron and 3 crystal to upgrade."
+                stone -= 20; iron -= 8; crystal -= 3; army += 2; status = "جادوی اهریمنی ارتقا یافت و سپاه نیرومندتر شد."
+            } else status = "برای ارتقا، ۲۰ سنگ، ۸ آهن و ۳ بلور لازم است."
             "ذخیره" -> { save(); status = "قلمرو اهریمن روی این گوشی ذخیره شد." }
             "راهنما" -> status = "کارگران منابع جمع می‌کنند؛ برای گسترش قلمرو، فتح را بزن."
         }
@@ -325,7 +325,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             }
             status = "اهریمن بازگشت؛ سرزمین‌ها همچنان زیر فرمان تو هستند."
         } catch (_: Exception) {
-            status = "A new realm awaits its Demon ruler."
+            status = "قلمرویی تازه در انتظار فرمانروای اهریمن است."
         }
     }
 
