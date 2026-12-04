@@ -215,6 +215,20 @@ class DemonGame : ApplicationAdapter() {
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f)
         time+=dt
+        waveTimer-=dt
+        if(waveTimer<=0f) {
+            wave++
+            val count=(3+wave).coerceAtMost(18)
+            repeat(count) {
+                val side=Random.nextInt(4)
+                val edge=Random.nextFloat()*30f-15f
+                val ex=when(side){0->-25f;1->25f;else->edge}
+                val ez=when(side){2->-25f;3->25f;else->edge}
+                enemies.add(Enemy3D(ex,ez,2+wave/3,ModelInstance(enemyModel)))
+            }
+            waveTimer=18f
+            status="موج $wave دشمنان به برج اهریمنی حمله می‌کند!"
+        }
         if(time-lastTick>12f) {
             lastTick=time;day++
             val workers=people3d.count{it.kind=="worker"}
@@ -246,6 +260,22 @@ class DemonGame : ApplicationAdapter() {
             p.z+=(p.tz-p.z)*dt*speed
             p.x=p.x.coerceIn(-23f,23f);p.z=p.z.coerceIn(-23f,23f)
         }
+        val enemyIter=enemies.iterator()
+        while(enemyIter.hasNext()) {
+            val e=enemyIter.next()
+            val dx=-e.x; val dz=-e.z
+            val dist=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
+            if(dist<3.2f) {
+                castleHp=(castleHp-1).coerceAtLeast(0)
+                enemyIter.remove()
+                status="دشمن به پای برج رسید! سلامت برج: $castleHp٪"
+            } else {
+                e.x += dx/dist*dt*(.65f+wave*.025f)
+                e.z += dz/dist*dt*(.65f+wave*.025f)
+            }
+        }
+        enemies.forEach { e -> if(kotlin.math.sqrt(e.x*e.x+e.z*e.z)<9f && Random.nextFloat()<dt*.55f) e.hp-- }
+        enemies.removeAll { it.hp<=0 }
         Gdx.gl.glViewport(0,0,Gdx.graphics.width,Gdx.graphics.height)
         Gdx.gl.glClearColor(.035f,.09f,.075f,1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
@@ -253,6 +283,10 @@ class DemonGame : ApplicationAdapter() {
         camera.viewportWidth=Gdx.graphics.width.toFloat();camera.viewportHeight=Gdx.graphics.height.toFloat();camera.update()
         batch.begin(camera)
         scene.forEach { batch.render(it,env) }
+        enemies.forEach { e ->
+            e.model.transform.setToTranslation(e.x,.55f,e.z)
+            batch.render(e.model,env)
+        }
         people3d.forEach { p ->
             val bob=MathUtils.sin(p.phase)*.045f
             p.shadow.transform.setToTranslation(p.x,.08f,p.z)
