@@ -20,6 +20,8 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
 import kotlin.random.Random
 
+private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance)
+
 private data class Person3D(
     var kind: String,
     var x: Float,
@@ -46,6 +48,11 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var platformModel: Model
     private lateinit var throneBaseModel: Model
     private lateinit var towerModel: Model
+    private lateinit var towerDarkModel: Model
+    private lateinit var towerFloorModel: Model
+    private lateinit var roofModel: Model
+    private lateinit var spikeModel: Model
+    private lateinit var enemyModel: Model
     private lateinit var orbModel: Model
     private lateinit var treeModel: Model
     private lateinit var workerBody: Model
@@ -57,6 +64,9 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var shadowModel: Model
     private val scene = mutableListOf<ModelInstance>()
     private val people3d = mutableListOf<Person3D>()
+    private val enemies = mutableListOf<Enemy3D>()
+    private var wave = 0
+    private var waveTimer = 8f
     private val castleParts = mutableListOf<ModelInstance>()
     private var lastTick = 0f
     private var time = 0f
@@ -103,6 +113,11 @@ class DemonGame : ApplicationAdapter() {
         platformModel = box(7.2f,.55f,6.2f,Color.valueOf("aab8cd"),attr)
         throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("43345f"),attr)
         towerModel = box(1.25f,4f,1.25f, Color.valueOf("9aaac0"), attr)
+        towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("292638"), attr)
+        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("63506b"), attr)
+        roofModel = box(3.2f,.65f,3.2f, Color.valueOf("5b263d"), attr)
+        spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
+        enemyModel = sphere(.62f, Color.valueOf("8f293e"), attr)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
         treeModel = sphere(.8f, Color.valueOf("327650"), attr)
         workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
@@ -174,9 +189,9 @@ class DemonGame : ApplicationAdapter() {
             }
             "سربازگیری" -> if(wood>=4 && food>=5) {wood-=4;food-=5;army++;addPerson("guard",Random.nextFloat()*8f-4f,Random.nextFloat()*8f-4f);status="سرباز تازه به نگهبانان پیوست."} else status="غذا یا چوب کافی نیست."
             "جاسوسان" -> if(food>=3) {food-=3;addPerson("scout",Random.nextFloat()*12f-6f,Random.nextFloat()*12f-6f);status="جاسوس تازه برای یافتن منابع فرستاده شد."} else status="غذای کافی برای جاسوس نداریم."
-            "فتح" -> {land++;wood+=12;stone+=8;gold+=5;rebuildCastle();status="سرزمین تازه فتح شد و منابع به دست آمد."}
+            "فتح" -> {land=(land+1).coerceAtMost(30);wood+=12;stone+=8;gold+=5;rebuildCastle();status="سرزمین تازه فتح شد و منابع به دست آمد."}
             "آب‌وآذوقه" -> {food+=25;water+=20;status="مردم برای بقا به جست‌وجوی آب و غذا فرستاده شدند."}
-            "ارتقا" -> if(gold>=20 && stone>=10){gold-=20;stone-=10;castleHp=(castleHp+20).coerceAtMost(100);status="دیوارها تعمیر و دفاع قلعه تقویت شد."}else status="برای ارتقا ۲۰ طلا و ۱۰ سنگ لازم است."
+            "ارتقا" -> if(gold>=20 && stone>=10){gold-=20;stone-=10;castleHp=(castleHp+20).coerceAtMost(100);army+=2;status="برج اهریمنی ارتقا یافت؛ دو نگهبان جادویی اضافه شدند."}else status="برای ارتقا ۲۰ طلا و ۱۰ سنگ لازم است."
             "ذخیره" -> save()
             "راهنما" -> status="مردم خودکار منابع می‌یابند؛ خانه و چاه و برج با ساخت قلعه گسترش می‌یابند."
         }
@@ -269,6 +284,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
