@@ -36,6 +36,11 @@ jobs:
           java -version
           gradle --version
           sdkmanager --list_installed
+      - name: Restore stable signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          base64 --decode .github/debug.keystore.b64 > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
