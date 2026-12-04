@@ -1,0 +1,244 @@
+package com.demon.realm
+
+import com.badlogic.gdx.ApplicationAdapter
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.PerspectiveCamera
+import com.badlogic.gdx.graphics.VertexAttributes
+import com.badlogic.gdx.graphics.g3d.Environment
+import com.badlogic.gdx.graphics.g3d.Model
+import com.badlogic.gdx.graphics.g3d.ModelBatch
+import com.badlogic.gdx.graphics.g3d.ModelInstance
+import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute
+import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight
+import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder
+import com.badlogic.gdx.graphics.g3d.Material
+import com.badlogic.gdx.graphics.Pixmap
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Vector3
+import kotlin.random.Random
+
+private data class Person3D(
+    var kind: String,
+    var x: Float,
+    var z: Float,
+    var tx: Float,
+    var tz: Float,
+    var phase: Float = Random.nextFloat() * 6.28f,
+    val body: ModelInstance,
+    val head: ModelInstance,
+    val legs: ModelInstance,
+    val arms: ModelInstance,
+    val shadow: ModelInstance
+)
+
+class DemonGame : ApplicationAdapter() {
+    private lateinit var camera: PerspectiveCamera
+    private lateinit var batch: ModelBatch
+    private lateinit var env: Environment
+    private lateinit var builder: ModelBuilder
+    private lateinit var groundModel: Model
+    private lateinit var tileA: Model
+    private lateinit var tileB: Model
+    private lateinit var wallModel: Model
+    private lateinit var towerModel: Model
+    private lateinit var orbModel: Model
+    private lateinit var treeModel: Model
+    private lateinit var workerBody: Model
+    private lateinit var guardBody: Model
+    private lateinit var scoutBody: Model
+    private lateinit var skinModel: Model
+    private lateinit var legModel: Model
+    private lateinit var armModel: Model
+    private lateinit var shadowModel: Model
+    private val scene = mutableListOf<ModelInstance>()
+    private val people3d = mutableListOf<Person3D>()
+    private val castleParts = mutableListOf<ModelInstance>()
+    private var lastTick = 0f
+    private var time = 0f
+    var day = 1; private set
+    var land = 1; private set
+    var wood = 120; private set
+    var stone = 90; private set
+    var food = 100; private set
+    var water = 100; private set
+    var iron = 30; private set
+    var gold = 50; private set
+    var army = 8; private set
+    var castleHp = 100; private set
+    val people: Int get() = people3d.size
+    var status = "قلمرو اهریمن آماده است؛ مردم برای بقا تلاش می‌کنند."
+        private set
+
+    override fun create() {
+        batch = ModelBatch()
+        builder = ModelBuilder()
+        env = Environment()
+        env.set(ColorAttribute(ColorAttribute.AmbientLight, .72f, .72f, .78f, 1f))
+        env.add(DirectionalLight().set(Color(1f, .92f, .78f, 1f), Vector3(-.6f, -1f, -.4f)))
+        camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
+        camera.position.set(17f, 22f, 25f)
+        camera.lookAt(0f, 0f, 0f)
+        camera.near = .1f; camera.far = 150f; camera.update()
+        val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
+        groundModel = box(60f,.3f,60f, Color.valueOf("183e32"), attr)
+        tileA = box(2f,.035f,2f, Color.valueOf("285643"), attr)
+        tileB = box(2f,.035f,2f, Color.valueOf("214b3a"), attr)
+        wallModel = box(8f,2.4f,7f, Color.valueOf("74849b"), attr)
+        towerModel = box(1.25f,4f,1.25f, Color.valueOf("9aaac0"), attr)
+        orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
+        treeModel = sphere(.8f, Color.valueOf("327650"), attr)
+        workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
+        guardBody = box(.62f,1.12f,.42f, Color.valueOf("69adf5"), attr)
+        scoutBody = box(.55f,1.02f,.36f, Color.valueOf("f4c25c"), attr)
+        skinModel = sphere(.38f, Color.valueOf("d8a47c"), attr)
+        legModel = box(.18f,.55f,.22f, Color.valueOf("27303c"), attr)
+        armModel = box(.17f,.62f,.2f, Color.valueOf("c59a75"), attr)
+        shadowModel = cylinder(.85f,.035f,.85f, Color.valueOf("101b1b"), attr)
+        scene.add(ModelInstance(groundModel).apply { transform.setToTranslation(0f,-.2f,0f) })
+        for (x in -14..14) for (z in -14..14) {
+            val m = if ((x+z)%2==0) tileA else tileB
+            scene.add(ModelInstance(m).apply { transform.setToTranslation(x*1.05f,0f,z*1.05f) })
+        }
+        // رودخانه، درختان و تخته‌سنگ‌ها
+        val river = box(1.25f,.08f,27f,Color.valueOf("287b9b"),attr)
+        scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
+        for (i in 0 until 45) {
+            val x = Random.nextFloat()*48f-24f
+            val z = Random.nextFloat()*48f-24f
+            if (kotlin.math.abs(x)>8f || kotlin.math.abs(z)>8f) {
+                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,.8f,z); transform.scale(1f,1f+Random.nextFloat(),1f) })
+            }
+        }
+        rebuildCastle()
+        repeat(24) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
+        loadSave()
+    }
+
+    private fun box(w:Float,h:Float,d:Float,c:Color,attr:Long):Model =
+        builder.createBox(w,h,d, Material(ColorAttribute.createDiffuse(c)), attr)
+    private fun sphere(r:Float,c:Color,attr:Long):Model =
+        builder.createSphere(r*2,r*2,r*2,16,12,Material(ColorAttribute.createDiffuse(c)),attr)
+    private fun cylinder(w:Float,h:Float,d:Float,c:Color,attr:Long):Model =
+        builder.createCylinder(w,h,d,12,Material(ColorAttribute.createDiffuse(c)),attr)
+
+    private fun rebuildCastle() {
+        castleParts.forEach { scene.remove(it) }; castleParts.clear()
+        val scale = 1f + (land-1).coerceAtMost(15)*.055f
+        fun part(model:Model,x:Float,y:Float,z:Float,sx:Float=1f,sy:Float=1f,sz:Float=1f) {
+            val i=ModelInstance(model); i.transform.setToTranslation(x,y,z); i.transform.scale(sx,sy,sz)
+            castleParts.add(i); scene.add(i)
+        }
+        // Large stone platform, thick walls, four towers and the glowing demon throne.
+        part(wallModel,0f,1.1f,0f,scale,1f,scale)
+        part(box(7.2f,.55f,6.2f,Color.valueOf("aab8cd"),VertexAttributes.Usage.Position.toLong() or VertexAttributes.Usage.Normal.toLong()),0f,2.55f,0f,scale,1f,scale)
+        for (x in listOf(-4.2f,4.2f)) for (z in listOf(-3.7f,3.7f)) {
+            part(towerModel,x,3f,z,scale,1f,scale)
+        }
+        part(box(2.6f,1.2f,2.2f,Color.valueOf("43345f"),VertexAttributes.Usage.Position.toLong() or VertexAttributes.Usage.Normal.toLong()),0f,3.3f,0f)
+        part(orbModel,0f,4.3f,0f,1.2f,1.2f,1.2f)
+    }
+
+    private fun addPerson(kind:String,x:Float,z:Float) {
+        val bodyModel=when(kind){"guard"->guardBody;"scout"->scoutBody;else->workerBody}
+        val p=Person3D(kind,x,z,x+Random.nextFloat()*5f-2.5f,z+Random.nextFloat()*5f-2.5f,
+            body=ModelInstance(bodyModel),head=ModelInstance(skinModel),legs=ModelInstance(legModel),
+            arms=ModelInstance(armModel),shadow=ModelInstance(shadowModel))
+        people3d.add(p)
+    }
+
+    fun action(label:String) {
+        when(label) {
+            "ساخت" -> {
+                if(wood>=15 && stone>=8) {
+                    wood-=15; stone-=8; land=(land+1).coerceAtMost(30); rebuildCastle()
+                    status="قلمرو گسترش یافت؛ قلعه بزرگ‌تر شد."
+                } else status="برای گسترش قلعه چوب و سنگ کافی نیست."
+            }
+            "سربازگیری" -> if(wood>=4 && food>=5) {wood-=4;food-=5;army++;addPerson("guard",Random.nextFloat()*8f-4f,Random.nextFloat()*8f-4f);status="سرباز تازه به نگهبانان پیوست."} else status="غذا یا چوب کافی نیست."
+            "جاسوسان" -> if(food>=3) {food-=3;addPerson("scout",Random.nextFloat()*12f-6f,Random.nextFloat()*12f-6f);status="جاسوس تازه برای یافتن منابع فرستاده شد."} else status="غذای کافی برای جاسوس نداریم."
+            "فتح" -> {land++;wood+=12;stone+=8;gold+=5;rebuildCastle();status="سرزمین تازه فتح شد و منابع به دست آمد."}
+            "آب‌وآذوقه" -> {food+=25;water+=20;status="مردم برای بقا به جست‌وجوی آب و غذا فرستاده شدند."}
+            "ارتقا" -> if(gold>=20 && stone>=10){gold-=20;stone-=10;castleHp=(castleHp+20).coerceAtMost(100);status="دیوارها تعمیر و دفاع قلعه تقویت شد."}else status="برای ارتقا ۲۰ طلا و ۱۰ سنگ لازم است."
+            "ذخیره" -> save()
+            "راهنما" -> status="مردم خودکار منابع می‌یابند؛ خانه و چاه و برج با ساخت قلعه گسترش می‌یابند."
+        }
+    }
+
+    override fun render() {
+        val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f)
+        time+=dt
+        if(time-lastTick>12f) {
+            lastTick=time;day++
+            val workers=people3d.count{it.kind=="worker"}
+            val scouts=people3d.count{it.kind=="scout"}
+            food=(food+workers/2+scouts).coerceAtMost(9999)-maxOf(1,people3d.size/8)
+            water=(water+scouts/2).coerceAtLeast(0).coerceAtMost(9999)-maxOf(1,people3d.size/10)
+            wood+=workers/3;stone+=workers/5;gold+=scouts/3
+            if(food<0)food=0;if(water<0)water=0
+            if(day%3==0 && food>20 && water>20 && people3d.size<250) {
+                addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
+                food-=5;water-=4;status="خانواده‌ای تازه در قلمرو متولد شد."
+            }
+            if(Random.nextFloat()<.28f) {
+                castleHp=(castleHp-4).coerceAtLeast(0)
+                status="مهاجمان به قلعه نزدیک شدند؛ نگهبانان دفاع می‌کنند."
+                if(army>people3d.count{it.kind=="guard"}) { castleHp=(castleHp+3).coerceAtMost(100);status="نگهبانان یورش دشمن را دفع کردند." }
+            }
+        }
+        people3d.forEach { p ->
+            p.phase+=dt*3f
+            if((p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z)<.35f || Random.nextFloat()<dt*.025f) {
+                val angle=Random.nextFloat()*MathUtils.PI2
+                val radius=if(p.kind=="guard") 5f else 10f
+                p.tx=MathUtils.cos(angle)*radius
+                p.tz=MathUtils.sin(angle)*radius
+            }
+            val speed=when(p.kind){"scout"->2.4f;"guard"->1.35f;else->1.7f}
+            p.x+=(p.tx-p.x)*dt*speed
+            p.z+=(p.tz-p.z)*dt*speed
+            p.x=p.x.coerceIn(-23f,23f);p.z=p.z.coerceIn(-23f,23f)
+        }
+        Gdx.gl.glViewport(0,0,Gdx.graphics.width,Gdx.graphics.height)
+        Gdx.gl.glClearColor(.035f,.09f,.075f,1f)
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
+        Gdx.gl.glEnable(GL20.GL_DEPTH_TEST)
+        camera.viewportWidth=Gdx.graphics.width.toFloat();camera.viewportHeight=Gdx.graphics.height.toFloat();camera.update()
+        batch.begin(camera)
+        scene.forEach { batch.render(it,env) }
+        people3d.forEach { p ->
+            val bob=MathUtils.sin(p.phase)*.045f
+            p.shadow.transform.setToTranslation(p.x,.08f,p.z)
+            p.legs.transform.setToTranslation(p.x, .34f+bob,p.z)
+            p.body.transform.setToTranslation(p.x,.98f+bob,p.z)
+            p.head.transform.setToTranslation(p.x,1.78f+bob,p.z)
+            p.arms.transform.setToTranslation(p.x,.98f+bob,p.z)
+            batch.render(p.shadow,env);batch.render(p.legs,env);batch.render(p.body,env);batch.render(p.arms,env);batch.render(p.head,env)
+        }
+        batch.end()
+    }
+
+    private fun save() {
+        Gdx.app.getPreferences("demon-save").putInteger("day",day).putInteger("land",land)
+            .putInteger("wood",wood).putInteger("stone",stone).putInteger("food",food)
+            .putInteger("water",water).putInteger("iron",iron).putInteger("gold",gold)
+            .putInteger("army",army).putInteger("castleHp",castleHp).putInteger("people",people3d.size).flush()
+        status="پیشرفت بازی ذخیره شد."
+    }
+    private fun loadSave() {
+        val p=Gdx.app.getPreferences("demon-save")
+        day=p.getInteger("day",1);land=p.getInteger("land",1);wood=p.getInteger("wood",120)
+        stone=p.getInteger("stone",90);food=p.getInteger("food",100);water=p.getInteger("water",100)
+        iron=p.getInteger("iron",30);gold=p.getInteger("gold",50);army=p.getInteger("army",8)
+        castleHp=p.getInteger("castleHp",100)
+        val count=p.getInteger("people",people3d.size).coerceIn(1,250)
+        while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
+        rebuildCastle()
+    }
+    override fun dispose() {
+        batch.dispose()
+        listOf(groundModel,tileA,tileB,wallModel,towerModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+    }
+}
