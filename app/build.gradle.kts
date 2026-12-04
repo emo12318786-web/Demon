@@ -20,8 +20,8 @@ android {
         applicationId = "com.demon.realm"
         minSdk = 23
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.2.3"
+        versionCode = 7
+        versionName = "1.2.4"
     }
 
     buildTypes {
@@ -39,7 +39,6 @@ android {
         jvmTarget = "17"
     }
 }
-
 
 dependencies {
     implementation("com.badlogicgames.gdx:gdx:1.13.1")
