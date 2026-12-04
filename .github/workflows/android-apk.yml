@@ -41,6 +41,17 @@ jobs:
           mkdir -p "$HOME/.android"
           base64 --decode .github/debug.keystore.b64 > "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+      - name: Extract LibGDX native libraries for Android ABIs
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a
+          curl -fsSL https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/gdx-platform/1.13.1/gdx-platform-1.13.1-natives-arm64-v8a.jar -o /tmp/gdx-arm64.jar
+          curl -fsSL https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/gdx-platform/1.13.1/gdx-platform-1.13.1-natives-armeabi-v7a.jar -o /tmp/gdx-armv7.jar
+          unzip -l /tmp/gdx-arm64.jar
+          unzip -l /tmp/gdx-armv7.jar
+          unzip -j /tmp/gdx-arm64.jar '*.so' -d app/src/main/jniLibs/arm64-v8a
+          unzip -j /tmp/gdx-armv7.jar '*.so' -d app/src/main/jniLibs/armeabi-v7a
+          test -s app/src/main/jniLibs/arm64-v8a/libgdx.so
+          test -s app/src/main/jniLibs/armeabi-v7a/libgdx.so
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Verify LibGDX native libraries are packaged
