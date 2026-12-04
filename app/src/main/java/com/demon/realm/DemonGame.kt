@@ -65,7 +65,7 @@ class DemonGame : ApplicationAdapter() {
     private val scene = mutableListOf<ModelInstance>()
     private val people3d = mutableListOf<Person3D>()
     private val enemies = mutableListOf<Enemy3D>()
-    private var wave = 0
+    var wave = 0; private set
     private var waveTimer = 8f
     private var wallRepairTimer = 0f
     private var autoRecruitTimer = 0f
