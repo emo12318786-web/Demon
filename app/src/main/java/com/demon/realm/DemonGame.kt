@@ -161,14 +161,20 @@ class DemonGame : ApplicationAdapter() {
             val i=ModelInstance(model); i.transform.setToTranslation(x,y,z); i.transform.scale(sx,sy,sz)
             castleParts.add(i); scene.add(i)
         }
-        // Large stone platform, thick walls, four towers and the glowing demon throne.
+        // Original dark-fantasy tower-defense keep: layered tower, battlements, spires and a living crystal.
         part(wallModel,0f,1.1f,0f,scale,1f,scale)
         part(platformModel,0f,2.55f,0f,scale,1f,scale)
         for (x in listOf(-4.2f,4.2f)) for (z in listOf(-3.7f,3.7f)) {
             part(towerModel,x,3f,z,scale,1f,scale)
+            part(spikeModel,x,5.1f,z,.8f,1f,.8f)
         }
+        part(towerDarkModel,0f,4.1f,0f,scale,1.1f,scale)
+        part(towerFloorModel,0f,5.45f,0f,scale,1f,scale)
+        part(towerDarkModel,0f,6.65f,0f,.72f*scale,.9f,.72f*scale)
+        part(roofModel,0f,7.65f,0f,.85f*scale,1f,.85f*scale)
+        part(spikeModel,0f,9.0f,0f,1.15f,1.25f,1.15f)
         part(throneBaseModel,0f,3.3f,0f)
-        part(orbModel,0f,4.3f,0f,1.2f,1.2f,1.2f)
+        part(orbModel,0f,4.7f,0f,1.2f,1.2f,1.2f)
     }
 
     private fun addPerson(kind:String,x:Float,z:Float) {
