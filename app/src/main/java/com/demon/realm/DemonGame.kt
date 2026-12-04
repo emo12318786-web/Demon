@@ -60,6 +60,7 @@ class DemonGame : ApplicationAdapter() {
     private val castleParts = mutableListOf<ModelInstance>()
     private var lastTick = 0f
     private var time = 0f
+    @Volatile private var fatalError = false
     var day = 1; private set
     var land = 1; private set
     var wood = 120; private set
@@ -75,6 +76,16 @@ class DemonGame : ApplicationAdapter() {
         private set
 
     override fun create() {
+        try {
+            createScene()
+        } catch (t: Throwable) {
+            fatalError = true
+            status = "خطای شروع: ${t.javaClass.simpleName}: ${t.message ?: "بدون جزئیات"}"
+            Gdx.app?.error("DEMON_CREATE", status, t)
+        }
+    }
+
+    private fun createScene() {
         batch = ModelBatch()
         builder = ModelBuilder()
         env = Environment()
@@ -172,6 +183,21 @@ class DemonGame : ApplicationAdapter() {
     }
 
     override fun render() {
+        if (fatalError) {
+            Gdx.gl.glClearColor(.08f,.025f,.04f,1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
+            return
+        }
+        try {
+            renderScene()
+        } catch (t: Throwable) {
+            fatalError = true
+            status = "خطای گرافیک: ${t.javaClass.simpleName}: ${t.message ?: "بدون جزئیات"}"
+            Gdx.app?.error("DEMON_RENDER", status, t)
+        }
+    }
+
+    private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f)
         time+=dt
         if(time-lastTick>12f) {
