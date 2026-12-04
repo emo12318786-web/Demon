@@ -43,6 +43,8 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var tileA: Model
     private lateinit var tileB: Model
     private lateinit var wallModel: Model
+    private lateinit var platformModel: Model
+    private lateinit var throneBaseModel: Model
     private lateinit var towerModel: Model
     private lateinit var orbModel: Model
     private lateinit var treeModel: Model
@@ -87,6 +89,8 @@ class DemonGame : ApplicationAdapter() {
         tileA = box(2f,.035f,2f, Color.valueOf("285643"), attr)
         tileB = box(2f,.035f,2f, Color.valueOf("214b3a"), attr)
         wallModel = box(8f,2.4f,7f, Color.valueOf("74849b"), attr)
+        platformModel = box(7.2f,.55f,6.2f,Color.valueOf("aab8cd"),attr)
+        throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("43345f"),attr)
         towerModel = box(1.25f,4f,1.25f, Color.valueOf("9aaac0"), attr)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
         treeModel = sphere(.8f, Color.valueOf("327650"), attr)
@@ -98,14 +102,14 @@ class DemonGame : ApplicationAdapter() {
         armModel = box(.17f,.62f,.2f, Color.valueOf("c59a75"), attr)
         shadowModel = cylinder(.85f,.035f,.85f, Color.valueOf("101b1b"), attr)
         scene.add(ModelInstance(groundModel).apply { transform.setToTranslation(0f,-.2f,0f) })
-        for (x in -14..14) for (z in -14..14) {
+        for (x in -9..9) for (z in -9..9) {
             val m = if ((x+z)%2==0) tileA else tileB
             scene.add(ModelInstance(m).apply { transform.setToTranslation(x*1.05f,0f,z*1.05f) })
         }
         // رودخانه، درختان و تخته‌سنگ‌ها
         val river = box(1.25f,.08f,27f,Color.valueOf("287b9b"),attr)
         scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
-        for (i in 0 until 45) {
+        for (i in 0 until 24) {
             val x = Random.nextFloat()*48f-24f
             val z = Random.nextFloat()*48f-24f
             if (kotlin.math.abs(x)>8f || kotlin.math.abs(z)>8f) {
@@ -113,7 +117,7 @@ class DemonGame : ApplicationAdapter() {
             }
         }
         rebuildCastle()
-        repeat(24) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
+        repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
     }
 
@@ -133,11 +137,11 @@ class DemonGame : ApplicationAdapter() {
         }
         // Large stone platform, thick walls, four towers and the glowing demon throne.
         part(wallModel,0f,1.1f,0f,scale,1f,scale)
-        part(box(7.2f,.55f,6.2f,Color.valueOf("aab8cd"),VertexAttributes.Usage.Position.toLong() or VertexAttributes.Usage.Normal.toLong()),0f,2.55f,0f,scale,1f,scale)
+        part(platformModel,0f,2.55f,0f,scale,1f,scale)
         for (x in listOf(-4.2f,4.2f)) for (z in listOf(-3.7f,3.7f)) {
             part(towerModel,x,3f,z,scale,1f,scale)
         }
-        part(box(2.6f,1.2f,2.2f,Color.valueOf("43345f"),VertexAttributes.Usage.Position.toLong() or VertexAttributes.Usage.Normal.toLong()),0f,3.3f,0f)
+        part(throneBaseModel,0f,3.3f,0f)
         part(orbModel,0f,4.3f,0f,1.2f,1.2f,1.2f)
     }
 
@@ -178,7 +182,7 @@ class DemonGame : ApplicationAdapter() {
             water=(water+scouts/2).coerceAtLeast(0).coerceAtMost(9999)-maxOf(1,people3d.size/10)
             wood+=workers/3;stone+=workers/5;gold+=scouts/3
             if(food<0)food=0;if(water<0)water=0
-            if(day%3==0 && food>20 && water>20 && people3d.size<250) {
+            if(day%3==0 && food>20 && water>20 && people3d.size<100) {
                 addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
                 food-=5;water-=4;status="خانواده‌ای تازه در قلمرو متولد شد."
             }
@@ -239,6 +243,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,towerModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
