@@ -70,6 +70,7 @@ class DemonGame : ApplicationAdapter() {
     private var wallRepairTimer = 0f
     private var autoRecruitTimer = 0f
     private var resourceTimer = 0f
+    private var autoBuildTimer = 0f
     private val castleParts = mutableListOf<ModelInstance>()
     private var lastTick = 0f
     private var time = 0f
@@ -277,6 +278,19 @@ class DemonGame : ApplicationAdapter() {
             castleHp = (castleHp + 2).coerceAtMost(100)
             wallRepairTimer = 0f
             if(castleHp == 100) status = "کارگران دیوارهای آسیب‌دیده را خودکار تعمیر کردند."
+        }
+        // Workers automatically expand the settlement when enough materials have been collected.
+        autoBuildTimer += dt
+        if(autoBuildTimer >= 45f) {
+            autoBuildTimer = 0f
+            val workersForBuild = people3d.count { it.kind == "worker" }
+            if(workersForBuild >= 3 && wood >= 40 && stone >= 25 && land < 30) {
+                wood -= 40
+                stone -= 25
+                land++
+                rebuildCastle()
+                status = "کارگران به‌طور خودکار دیوارها و بخش تازه‌ای از قلعه را ساختند."
+            }
         }
         // Villagers automatically gather supplies; scouts improve gold and water production.
         resourceTimer += dt
