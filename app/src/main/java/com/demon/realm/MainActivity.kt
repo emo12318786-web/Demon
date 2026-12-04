@@ -23,7 +23,7 @@ class MainActivity : Activity() {
     }
 }
 
-private data class UnitPawn(val kind: String, var x: Float, var y: Float, var task: String)
+private data class UnitPawn(var kind: String, var x: Float, var y: Float, var task: String, var targetX: Float = x, var targetY: Float = y, var phase: Float = Random.nextFloat() * 6.28f)
 private data class Structure(val kind: String, val x: Float, val y: Float)
 private data class Enemy(var x: Float, var y: Float, var alive: Boolean = true)
 
@@ -123,15 +123,38 @@ private class DemonRealmView(activity: Activity) : View(activity) {
         }
         val cx = screenW * .5f
         val cy = screenH * .5f
-        // قلعهٔ اهریمن: سایه، دیوارهای بلند و برج‌های مرتفع
-        rect(canvas, cx - 112f * scale, cy - 52f * scale, cx + 108f * scale, cy + 76f * scale, "#101820", 8f * scale)
-        rect(canvas, cx - 108f * scale, cy - 72f * scale, cx + 104f * scale, cy + 57f * scale, "#536174", 7f * scale)
-        rect(canvas, cx - 91f * scale, cy - 60f * scale, cx + 88f * scale, cy + 43f * scale, "#A5B1C5", 5f * scale)
-        for (tx in listOf(cx - 98f * scale, cx + 80f * scale)) {
-            rect(canvas, tx, cy - 91f * scale, tx + 22f * scale, cy - 26f * scale, "#68788F", 3f * scale)
-            rect(canvas, tx - 4f * scale, cy - 98f * scale, tx + 26f * scale, cy - 83f * scale, "#2C3548", 3f * scale)
-            rect(canvas, tx + 3f * scale, cy - 80f * scale, tx + 18f * scale, cy - 37f * scale, "#8796AB", 2f * scale)
+        // قلعهٔ سه‌بعدی‌نما: سایهٔ عمیق، نمای جانبی دیوار، آجرهای روشن و برج‌های چندلایه
+        val castleGrow = (1f + (land - 1).coerceAtMost(12) * .035f).coerceAtMost(1.42f)
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.scale(castleGrow, castleGrow)
+        canvas.translate(-cx, -cy)
+        rect(canvas, cx - 125f * scale, cy - 42f * scale, cx + 119f * scale, cy + 88f * scale, "#0A1219", 10f * scale)
+        // نمای جلویی و دیوار جانبی برای عمق سه‌بعدی
+        val wall = android.graphics.Path()
+        wall.moveTo(cx - 108f * scale, cy - 72f * scale)
+        wall.lineTo(cx + 104f * scale, cy - 72f * scale)
+        wall.lineTo(cx + 119f * scale, cy - 55f * scale)
+        wall.lineTo(cx + 119f * scale, cy + 57f * scale)
+        wall.lineTo(cx + 104f * scale, cy + 72f * scale)
+        wall.lineTo(cx - 108f * scale, cy + 57f * scale)
+        wall.close()
+        paint.color = color("#536174"); canvas.drawPath(wall, paint)
+        rect(canvas, cx - 108f * scale, cy - 76f * scale, cx + 104f * scale, cy + 54f * scale, "#65758C", 6f * scale)
+        rect(canvas, cx - 91f * scale, cy - 61f * scale, cx + 88f * scale, cy + 39f * scale, "#B8C5D8", 5f * scale)
+        // سنگ‌چینی جلوی قلعه
+        for (i in 0..7) {
+            val bx = cx - 83f * scale + i * 23f * scale
+            rect(canvas, bx, cy + 43f * scale, bx + 18f * scale, cy + 50f * scale, if (i % 2 == 0) "#7F8DA3" else "#96A4B8", 1.5f * scale)
         }
+        for (tx in listOf(cx - 98f * scale, cx + 80f * scale)) {
+            rect(canvas, tx + 4f * scale, cy - 30f * scale, tx + 27f * scale, cy - 22f * scale, "#293649", 2f * scale)
+            rect(canvas, tx, cy - 91f * scale, tx + 22f * scale, cy - 24f * scale, "#71839C", 3f * scale)
+            rect(canvas, tx + 4f * scale, cy - 86f * scale, tx + 17f * scale, cy - 30f * scale, "#9EACC0", 2f * scale)
+            rect(canvas, tx - 4f * scale, cy - 100f * scale, tx + 26f * scale, cy - 83f * scale, "#313D53", 3f * scale)
+            rect(canvas, tx + 1f * scale, cy - 99f * scale, tx + 21f * scale, cy - 94f * scale, "#8B9AAF", 1f * scale)
+        }
+        canvas.restore()
         rect(canvas, cx - 35f * scale, cy - 45f * scale, cx + 35f * scale, cy + 15f * scale, "#493B68", 6f * scale)
         circle(canvas, cx, cy - 16f * scale, 23f * scale, "#A20F35")
         circle(canvas, cx, cy - 16f * scale, 16f * scale, "#FF3155")
@@ -197,19 +220,22 @@ private class DemonRealmView(activity: Activity) : View(activity) {
     }
 
     private fun drawPerson(c: Canvas, x: Float, y: Float, s: Float, shirt: String, armed: Boolean) {
-        // سایه، پاها، تنه، دست‌ها، سر و سلاح
-        paint.color = color("#101C22")
-        c.drawOval(x-6f*s, y+2f*s, x+6f*s, y+7f*s, paint)
-        rect(c, x-4f*s, y-2f*s, x-1f*s, y+7f*s, "#262B35", 1.5f*s)
-        rect(c, x+1f*s, y-2f*s, x+4f*s, y+7f*s, "#262B35", 1.5f*s)
-        rect(c, x-5f*s, y-13f*s, x+5f*s, y+1f*s, shirt, 2f*s)
-        rect(c, x-8f*s, y-11f*s, x-5f*s, y-3f*s, shirt, 1f*s)
-        rect(c, x+5f*s, y-11f*s, x+8f*s, y-3f*s, shirt, 1f*s)
-        circle(c, x, y-17f*s, 5f*s, "#D8A47C")
-        rect(c, x-5f*s, y-22f*s, x+5f*s, y-19f*s, if (armed) "#34313F" else "#704A35", 1f*s)
+        // سایهٔ بیضی، پاهای جدا، دست‌ها، بدن چندلایه و نور روی سر برای حس سه‌بعدی
+        paint.color = color("#0B1718")
+        c.drawOval(x-8f*s, y+3f*s, x+8f*s, y+9f*s, paint)
+        rect(c, x-5f*s, y-3f*s, x-1f*s, y+7f*s, "#202735", 1.5f*s)
+        rect(c, x+1f*s, y-3f*s, x+5f*s, y+7f*s, "#202735", 1.5f*s)
+        rect(c, x-6f*s, y-15f*s, x+6f*s, y+2f*s, "#20313A", 2f*s)
+        rect(c, x-5f*s, y-15f*s, x+4f*s, y, shirt, 2f*s)
+        rect(c, x-7f*s, y-12f*s, x-5f*s, y-4f*s, shirt, 1f*s)
+        rect(c, x+5f*s, y-12f*s, x+8f*s, y-4f*s, "#D8A47C", 1f*s)
+        circle(c, x+0.5f*s, y-18f*s, 5.6f*s, "#B98261")
+        circle(c, x-1f*s, y-19f*s, 4.3f*s, "#E4B68D")
+        rect(c, x-5f*s, y-23f*s, x+5f*s, y-20f*s, if (armed) "#292B3B" else "#62412F", 1f*s)
         if (armed) {
-            rect(c, x+8f*s, y-16f*s, x+10f*s, y-1f*s, "#D9DDE7", 1f*s)
-            circle(c, x+9f*s, y-17f*s, 2f*s, "#F3D28B")
+            rect(c, x+8f*s, y-17f*s, x+10f*s, y-1f*s, "#D8E3F0", 1f*s)
+            rect(c, x+7f*s, y-19f*s, x+11f*s, y-16f*s, "#F1D69C", 1f*s)
+            circle(c, x+9f*s, y-18f*s, 2f*s, "#FFF0C4")
         }
     }
 
@@ -223,11 +249,11 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             gold += units.count { it.kind == "scout" }
             crystal += buildings.count { it.kind == "WORKSHOP" }
             iron += buildings.count { it.kind == "WORKSHOP" } * 2
-            if (food < 70) food += units.count { it.kind == "worker" } * 3 + units.count { it.kind == "scout" } * 2
+            if (food < 150) food += units.count { it.kind == "worker" } * 3 + units.count { it.kind == "scout" } * 2 + units.count { it.kind == "guard" }
             water = (water - maxOf(1, units.size / 4)).coerceAtLeast(0)
-            water += buildings.count { it.kind == "WELL" } * 4
+            water += buildings.count { it.kind == "WELL" } * 4 + units.count { it.kind == "scout" }
             water = water.coerceAtMost(200)
-            if (day % 3 == 0 && food >= 35 && water >= 25 && units.size < 40) {
+            if (day % 3 == 0 && food >= 35 && water >= 25 && units.size < 150) {
                 units.add(UnitPawn("worker", .48f + Random.nextFloat() * .06f, .66f, "gather"))
                 food -= 8; water -= 5
                 status = "خانواده‌ای تازه در قلمرو شکل گرفت؛ یک کودک به جمع مردم اضافه شد."
@@ -259,26 +285,32 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             lastTick = now
             save()
         }
-        units.forEachIndexed { index, u ->
-            // افراد برای کار خود هدف دارند: کارگران به رودخانه و جنگل، نگهبانان به قلعه، جاسوسان به حاشیهٔ قلمرو می‌روند
-            val targetX: Float
-            val targetY: Float
-            when (u.kind) {
-                "worker" -> {
-                    targetX = if ((index + day) % 2 == 0) .28f else .40f
-                    targetY = if ((index + day) % 3 == 0) .43f else .68f
-                }
-                "guard" -> {
-                    targetX = .5f + ((index % 3) - 1) * .075f
-                    targetY = .57f + (index % 2) * .10f
-                }
-                else -> {
-                    targetX = if ((index + day) % 2 == 0) .17f else .80f
-                    targetY = if ((index + day) % 3 == 0) .28f else .72f
+        units.forEach { u ->
+            // حرکت آزاد و پرسه‌زنی با مقصدهای متغیر؛ افراد در مسیرهای مستقیم و تکراری راه نمی‌روند.
+            u.phase += .055f + Random.nextFloat() * .025f
+            val dx = u.targetX - u.x
+            val dy = u.targetY - u.y
+            if (dx * dx + dy * dy < .0012f || Random.nextFloat() < .008f) {
+                when (u.kind) {
+                    "worker" -> {
+                        u.targetX = (.22f + Random.nextFloat() * .22f)
+                        u.targetY = (.38f + Random.nextFloat() * .38f)
+                    }
+                    "guard" -> {
+                        val angle = Random.nextFloat() * 6.283f
+                        val radius = .13f + Random.nextFloat() * .07f
+                        u.targetX = .5f + kotlin.math.cos(angle) * radius
+                        u.targetY = .55f + kotlin.math.sin(angle) * radius * .75f
+                    }
+                    else -> {
+                        u.targetX = if (Random.nextBoolean()) .12f + Random.nextFloat() * .15f else .73f + Random.nextFloat() * .15f
+                        u.targetY = .24f + Random.nextFloat() * .54f
+                    }
                 }
             }
-            u.x += (targetX - u.x) * .012f + Random.nextFloat() * .0015f - .00075f
-            u.y += (targetY - u.y) * .012f + Random.nextFloat() * .0015f - .00075f
+            val speed = when (u.kind) { "scout" -> .0022f; "guard" -> .0015f; else -> .0012f }
+            u.x += dx * speed * 7f + kotlin.math.sin(u.phase) * .00045f
+            u.y += dy * speed * 7f + kotlin.math.cos(u.phase * .83f) * .00038f
             u.x = u.x.coerceIn(.08f, .90f); u.y = u.y.coerceIn(.18f, .84f)
         }
     }
