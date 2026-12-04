@@ -67,6 +67,9 @@ class DemonGame : ApplicationAdapter() {
     private val enemies = mutableListOf<Enemy3D>()
     private var wave = 0
     private var waveTimer = 8f
+    private var wallRepairTimer = 0f
+    private var autoRecruitTimer = 0f
+    private var resourceTimer = 0f
     private val castleParts = mutableListOf<ModelInstance>()
     private var lastTick = 0f
     private var time = 0f
@@ -243,7 +246,7 @@ class DemonGame : ApplicationAdapter() {
             water=(water+scouts/2).coerceAtLeast(0).coerceAtMost(9999)-maxOf(1,people3d.size/10)
             wood+=workers/3;stone+=workers/5;gold+=scouts/3
             if(food<0)food=0;if(water<0)water=0
-            if(day%3==0 && food>20 && water>20 && people3d.size<100) {
+            if(day%3==0 && food>20 && water>20 && people3d.size<500) {
                 addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
                 food-=5;water-=4;status="خانواده‌ای تازه در قلمرو متولد شد."
             }
@@ -266,6 +269,41 @@ class DemonGame : ApplicationAdapter() {
             p.z+=(p.tz-p.z)*dt*speed
             p.x=p.x.coerceIn(-23f,23f);p.z=p.z.coerceIn(-23f,23f)
         }
+        // Automatic workers rebuild damaged walls after a raid when materials are available.
+        wallRepairTimer += dt
+        if(castleHp < 100 && wood >= 2 && stone >= 1 && wallRepairTimer >= 2.5f) {
+            wood -= 2
+            stone -= 1
+            castleHp = (castleHp + 2).coerceAtMost(100)
+            wallRepairTimer = 0f
+            if(castleHp == 100) status = "کارگران دیوارهای آسیب‌دیده را خودکار تعمیر کردند."
+        }
+        // Villagers automatically gather supplies; scouts improve gold and water production.
+        resourceTimer += dt
+        if(resourceTimer >= 6f) {
+            resourceTimer = 0f
+            val workersNow = people3d.count { it.kind == "worker" }
+            val scoutsNow = people3d.count { it.kind == "scout" }
+            wood = (wood + workersNow.coerceAtMost(30) / 3).coerceAtMost(9999)
+            stone = (stone + workersNow.coerceAtMost(30) / 5).coerceAtMost(9999)
+            food = (food + workersNow.coerceAtMost(30) / 4).coerceAtMost(9999)
+            water = (water + scoutsNow.coerceAtMost(20) / 3).coerceAtMost(9999)
+            gold = (gold + scoutsNow.coerceAtMost(20) / 5).coerceAtMost(9999)
+        }
+        // During an attack, some able villagers automatically join the guard force.
+        autoRecruitTimer += dt
+        if(enemies.isNotEmpty() && autoRecruitTimer >= 10f) {
+            autoRecruitTimer = 0f
+            val guardsNow = people3d.count { it.kind == "guard" }
+            val workersNow = people3d.count { it.kind == "worker" }
+            if(workersNow > 3 && guardsNow < (people3d.size / 3).coerceAtLeast(3)) {
+                val recruit = people3d.firstOrNull { it.kind == "worker" }
+                if(recruit != null) {
+                    recruit.kind = "guard"
+                    status = "یک روستایی خودکار به نگهبانان پیوست تا از برج دفاع کند."
+                }
+            }
+        }
         val enemyIter=enemies.iterator()
         while(enemyIter.hasNext()) {
             val e=enemyIter.next()
@@ -282,6 +320,10 @@ class DemonGame : ApplicationAdapter() {
         }
         enemies.forEach { e -> if(kotlin.math.sqrt(e.x*e.x+e.z*e.z)<9f && Random.nextFloat()<dt*.55f) e.hp-- }
         enemies.removeAll { it.hp<=0 }
+        if(enemies.isEmpty() && wave > 0) {
+            // After the wave, guards return to village work so the economy recovers.
+            people3d.filter { it.kind == "guard" }.take(1).forEach { it.kind = "worker" }
+        }
         Gdx.gl.glViewport(0,0,Gdx.graphics.width,Gdx.graphics.height)
         Gdx.gl.glClearColor(.035f,.09f,.075f,1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
@@ -318,7 +360,7 @@ class DemonGame : ApplicationAdapter() {
         stone=p.getInteger("stone",90);food=p.getInteger("food",100);water=p.getInteger("water",100)
         iron=p.getInteger("iron",30);gold=p.getInteger("gold",50);army=p.getInteger("army",8)
         castleHp=p.getInteger("castleHp",100)
-        val count=p.getInteger("people",people3d.size).coerceIn(1,250)
+        val count=p.getInteger("people",people3d.size).coerceIn(1,500)
         while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
         rebuildCastle()
     }
