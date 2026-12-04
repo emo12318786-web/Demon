@@ -226,10 +226,27 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             lastTick = now
             save()
         }
-        units.forEach { u ->
-            u.x += Random.nextFloat() * .004f - .002f
-            u.y += Random.nextFloat() * .004f - .002f
-            u.x = u.x.coerceIn(.25f, .75f); u.y = u.y.coerceIn(.3f, .78f)
+        units.forEachIndexed { index, u ->
+            // افراد برای کار خود هدف دارند: کارگران به رودخانه و جنگل، نگهبانان به قلعه، جاسوسان به حاشیهٔ قلمرو می‌روند
+            val targetX: Float
+            val targetY: Float
+            when (u.kind) {
+                "worker" -> {
+                    targetX = if ((index + day) % 2 == 0) .28f else .40f
+                    targetY = if ((index + day) % 3 == 0) .43f else .68f
+                }
+                "guard" -> {
+                    targetX = .5f + ((index % 3) - 1) * .075f
+                    targetY = .57f + (index % 2) * .10f
+                }
+                else -> {
+                    targetX = if ((index + day) % 2 == 0) .17f else .80f
+                    targetY = if ((index + day) % 3 == 0) .28f else .72f
+                }
+            }
+            u.x += (targetX - u.x) * .012f + Random.nextFloat() * .0015f - .00075f
+            u.y += (targetY - u.y) * .012f + Random.nextFloat() * .0015f - .00075f
+            u.x = u.x.coerceIn(.08f, .90f); u.y = u.y.coerceIn(.18f, .84f)
         }
     }
 
@@ -237,8 +254,10 @@ private class DemonRealmView(activity: Activity) : View(activity) {
         when (key) {
             "ساخت" -> if (wood >= 15 && stone >= 8) {
                 wood -= 15; stone -= 8
-                buildings.add(Structure("HOUSE", .36f + Random.nextFloat() * .28f, .36f + Random.nextFloat() * .28f))
-                status = "خانه‌ای تازه در قلمرو اهریمن ساخته شد."
+                val spots = listOf(.37f to .43f, .63f to .43f, .35f to .61f, .65f to .61f, .29f to .50f, .71f to .50f)
+                val spot = spots[buildings.count { it.kind == "HOUSE" } % spots.size]
+                buildings.add(Structure("HOUSE", spot.first, spot.second))
+                status = "خانه‌ای تازه نزدیک قلعه ساخته شد."
             } else status = "برای ساخت، ۱۵ چوب و ۸ سنگ لازم است."
             "سربازگیری" -> if (food >= 12 && gold >= 5) {
                 food -= 12; gold -= 5; army += 1
