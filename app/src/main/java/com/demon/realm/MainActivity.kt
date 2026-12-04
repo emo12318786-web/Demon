@@ -58,7 +58,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         p.color = Color.WHITE; p.textSize=16*s; p.typeface=Typeface.create("sans-serif", Typeface.BOLD)
         c.drawText("DEMON — قلمرو اهریمن", 18*s, 29*s, p)
         p.textSize=10*s
-        c.drawText("روز ${game.day} • سرزمین ${game.land} • جمعیت ${game.people}", 18*s, 48*s, p)
+        c.drawText("روز ${game.day} • موج ${game.wave} • قلمرو ${game.land} • جمعیت ${game.people}", 18*s, 48*s, p)
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  سلامت قلعه ${game.castleHp}٪", width*.36f, 48*s, p)
         buttons.clear()
