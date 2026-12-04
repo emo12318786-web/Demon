@@ -37,6 +37,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
     private var wood = 120
     private var stone = 90
     private var food = 100
+    private var water = 100
     private var iron = 30
     private var crystal = 20
     private var gold = 50
@@ -142,6 +143,11 @@ private class DemonRealmView(activity: Activity) : View(activity) {
                     rect(canvas, x - 17f * scale, yy - 12f * scale, x + 17f * scale, yy + 12f * scale, "#7C9B48")
                     for (i in -2..2) rect(canvas, x + i * 5f * scale, yy - 8f * scale, x + (i * 5 + 2) * scale, yy + 8f * scale, "#D6C56B")
                 }
+                "WELL" -> {
+                    circle(canvas, x, yy, 13f * scale, "#8B929E")
+                    circle(canvas, x, yy, 8f * scale, "#246B91")
+                    rect(canvas, x - 15f * scale, yy - 17f * scale, x + 15f * scale, yy - 13f * scale, "#70513D")
+                }
                 "TOWER" -> rect(canvas, x - 12f * scale, yy - 16f * scale, x + 12f * scale, yy + 16f * scale, "#B7C1D0", 3f * scale)
                 "WORKSHOP" -> rect(canvas, x - 15f * scale, yy - 12f * scale, x + 15f * scale, yy + 12f * scale, "#8A6447", 3f * scale)
                 else -> rect(canvas, x - 14f * scale, yy - 10f * scale, x + 14f * scale, yy + 10f * scale, "#B77D52", 3f * scale)
@@ -166,7 +172,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
         rect(c, 8f * scale, 8f * scale, screenW - 8f * scale, 62f * scale, "#E51A2331", 10f * scale)
         text(c, "DEMON", 18f * scale, 29f * scale, 15f * scale, "#F4D26D")
         text(c, "قلمرو هراس • روز $day • سرزمین $land", 18f * scale, 48f * scale, 10f * scale, "#DCE9F6")
-        text(c, "چوب $wood  سنگ $stone  غذا $food  آهن $iron  بلور $crystal  طلا $gold", screenW * .34f, 29f * scale, 10f * scale)
+        text(c, "چوب $wood  سنگ $stone  غذا $food  آب $water  آهن $iron  طلا $gold", screenW * .34f, 29f * scale, 10f * scale)
         text(c, "مردم ${units.size}  سپاه $army  نیروی هراس ×۱۰", screenW * .34f, 47f * scale, 10f * scale, "#8CE8C7")
         rect(c, 12f * scale, screenH - 62f * scale, screenW - 12f * scale, screenH - 10f * scale, "#E51A2331", 9f * scale)
         text(c, status.take(100), 22f * scale, screenH - 40f * scale, 10f * scale, "#E5F0FA")
@@ -175,7 +181,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
 
     private fun drawButtons(c: Canvas) {
         hitboxes.clear()
-        val labels = listOf("ساخت", "سربازگیری", "جاسوسان", "فتح", "مزرعه", "ارتقا", "ذخیره", "راهنما")
+        val labels = listOf("ساخت", "سربازگیری", "جاسوسان", "فتح", "آب‌وآذوقه", "ارتقا", "ذخیره", "راهنما")
         val bw = 88f * scale; val bh = 30f * scale; val gap = 5f * scale
         val x0 = screenW - (bw + gap) * 4 - 10f * scale
         labels.forEachIndexed { i, label ->
@@ -213,8 +219,10 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             food = (food - units.size / 3).coerceAtLeast(0)
             wood += units.count { it.kind == "worker" } * 2
             stone += units.count { it.kind == "worker" }
-            if (food < 25) food += units.count { it.task == "farm" } * 4
-            if (food <= 0) status = "غذا کم است؛ برای زنده ماندن قلمرو، مزرعه بساز."
+            if (food < 70) food += units.count { it.kind == "worker" } * 3 + units.count { it.kind == "scout" }
+            water = (water - maxOf(1, units.size / 4)).coerceAtLeast(0)
+            if (water < 60) water += units.count { it.kind == "worker" } * 2
+            if (food <= 0 || water <= 0) status = "آذوقه یا آب کم شده؛ مردم برای بقا به جست‌وجو می‌روند."
             lastTick = now
             save()
         }
@@ -252,15 +260,17 @@ private class DemonRealmView(activity: Activity) : View(activity) {
                     status = "سرزمینی تازه گرفتی؛ پایگاه دشمن در نزدیکی پدیدار شد."
                 }
             }
-            "مزرعه" -> if (wood >= 10) {
-                wood -= 10; buildings.add(Structure("FARM", .3f + Random.nextFloat() * .4f, .35f + Random.nextFloat() * .35f))
-                food += 10; status = "مزرعه ساخته شد؛ تولید غذا ادامه می‌یابد."
-            } else status = "برای ساخت مزرعه، ۱۰ چوب لازم است."
+            "آب‌وآذوقه" -> {
+                val gatherers = units.count { it.kind == "worker" }
+                food += gatherers * 3
+                water += gatherers * 2
+                status = "مردم برای پیدا کردن غذا و آب به اطراف رفتند؛ آذوقه جمع شد."
+            }
             "ارتقا" -> if (stone >= 20 && iron >= 8 && crystal >= 3) {
                 stone -= 20; iron -= 8; crystal -= 3; army += 2; status = "جادوی اهریمنی ارتقا یافت و سپاه نیرومندتر شد."
             } else status = "برای ارتقا، ۲۰ سنگ، ۸ آهن و ۳ بلور لازم است."
             "ذخیره" -> { save(); status = "قلمرو اهریمن روی این گوشی ذخیره شد." }
-            "راهنما" -> status = "کارگران منابع جمع می‌کنند؛ برای گسترش قلمرو، فتح را بزن."
+            "راهنما" -> status = "مردم خودشان برای غذا و آب جست‌وجو می‌کنند؛ با ساخت، خانه و پناهگاه را نزدیک قلعه بساز."
         }
         invalidate()
     }
@@ -276,7 +286,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
 
     private fun save() {
         val root = JSONObject()
-        root.put("wood", wood); root.put("stone", stone); root.put("food", food)
+        root.put("wood", wood); root.put("stone", stone); root.put("food", food); root.put("water", water)
         root.put("iron", iron); root.put("crystal", crystal); root.put("gold", gold)
         root.put("day", day); root.put("land", land); root.put("army", army)
         val us = JSONArray()
@@ -298,14 +308,14 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             repeat(4) { units.add(UnitPawn("guard", .46f + (it % 2) * .08f, .63f + (it / 2) * .035f, "patrol")) }
             repeat(2) { units.add(UnitPawn("scout", .56f, .62f, "explore")) }
             buildings.add(Structure("HOUSE", .39f, .39f))
-            buildings.add(Structure("FARM", .61f, .38f))
+            buildings.add(Structure("WELL", .61f, .38f))
             buildings.add(Structure("TOWER", .38f, .62f))
             enemies.add(Enemy(.17f, .3f)); enemies.add(Enemy(.82f, .68f))
             return
         }
         try {
             val r = JSONObject(raw)
-            wood = r.optInt("wood", 120); stone = r.optInt("stone", 90); food = r.optInt("food", 100)
+            wood = r.optInt("wood", 120); stone = r.optInt("stone", 90); food = r.optInt("food", 100); water = r.optInt("water", 100)
             iron = r.optInt("iron", 30); crystal = r.optInt("crystal", 20); gold = r.optInt("gold", 50)
             day = r.optInt("day", 1); land = r.optInt("land", 1); army = r.optInt("army", 8)
             val us = r.optJSONArray("units") ?: JSONArray()
