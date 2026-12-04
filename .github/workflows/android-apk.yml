@@ -43,6 +43,11 @@ jobs:
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Verify LibGDX native libraries are packaged
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | tee /tmp/demon-apk-files.txt
+          grep -q "lib/arm64-v8a/libgdx.so" /tmp/demon-apk-files.txt
+          grep -q "lib/armeabi-v7a/libgdx.so" /tmp/demon-apk-files.txt
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
