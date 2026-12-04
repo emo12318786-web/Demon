@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.TextView
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import kotlin.math.min
@@ -18,17 +19,30 @@ class MainActivity : AndroidApplication() {
         super.onCreate(savedInstanceState)
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
-        val game = DemonGame()
-        val config = AndroidApplicationConfiguration().apply {
-            useAccelerometer = false
-            useCompass = false
-            useWakelock = true
-            numSamples = 2
-        }
         val root = FrameLayout(this)
-        root.addView(initializeForView(game, config), FrameLayout.LayoutParams(-1, -1))
-        root.addView(DemonHudView(this, game), FrameLayout.LayoutParams(-1, -1))
-        setContentView(root)
+        try {
+            val game = DemonGame()
+            val config = AndroidApplicationConfiguration().apply {
+                useAccelerometer = false
+                useCompass = false
+                useWakelock = true
+                // Avoid requesting multisampled EGL buffers; some device/GPU combinations fail during startup.
+                numSamples = 0
+            }
+            root.addView(initializeForView(game, config), FrameLayout.LayoutParams(-1, -1))
+            root.addView(DemonHudView(this, game), FrameLayout.LayoutParams(-1, -1))
+            setContentView(root)
+        } catch (t: Throwable) {
+            android.util.Log.e("DEMON_STARTUP", "Failed while creating game view", t)
+            val error = TextView(this).apply {
+                setBackgroundColor(Color.rgb(20, 24, 31))
+                setTextColor(Color.WHITE)
+                textSize = 17f
+                setPadding(32, 48, 32, 32)
+                text = "بازی هنگام شروع با خطا روبه‌رو شد.\nگزارش خطا در گزارش سیستم ثبت شد."
+            }
+            setContentView(error)
+        }
     }
 }
 
