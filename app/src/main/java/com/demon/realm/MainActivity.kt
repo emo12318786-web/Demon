@@ -155,9 +155,8 @@ private class DemonRealmView(activity: Activity) : View(activity) {
         }
         enemies.filter { it.alive }.forEach { e ->
             val x = e.x * screenW; val yy = e.y * screenH
-            rect(canvas, x - 21f * scale, yy - 17f * scale, x + 21f * scale, yy + 17f * scale, "#A34F57", 4f * scale)
-            circle(canvas, x, yy, 5f * scale, "#F5A2A2")
-            text(canvas, "دشمن", x - 18f * scale, yy + 30f * scale, 9f * scale, "#FFB0B0")
+            drawPerson(canvas, x, yy, scale * 1.12f, "#C64F58", true)
+            circle(canvas, x, yy - 25f * scale, 3f * scale, "#FF6A72")
         }
         units.forEach { u ->
             val hex = when (u.kind) { "worker" -> "#65D28B"; "guard" -> "#70B5FF"; else -> "#F5C45E" }
@@ -222,6 +221,27 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             if (food < 70) food += units.count { it.kind == "worker" } * 3 + units.count { it.kind == "scout" }
             water = (water - maxOf(1, units.size / 4)).coerceAtLeast(0)
             if (water < 60) water += units.count { it.kind == "worker" } * 2
+            if (day % 3 == 0 && food >= 35 && water >= 25 && units.size < 40) {
+                units.add(UnitPawn("worker", .48f + Random.nextFloat() * .06f, .66f, "gather"))
+                food -= 8; water -= 5
+                status = "خانواده‌ای تازه در قلمرو شکل گرفت؛ یک کودک به جمع مردم اضافه شد."
+            }
+            val livingEnemies = enemies.filter { it.alive }
+            if (livingEnemies.isNotEmpty()) {
+                val guards = units.count { it.kind == "guard" }
+                livingEnemies.forEach { enemy ->
+                    enemy.x += (.5f - enemy.x) * .035f
+                    enemy.y += (.56f - enemy.y) * .035f
+                    if (guards >= livingEnemies.size * 2) {
+                        enemy.alive = false
+                        gold += 2
+                        status = "نگهبانان یورش دشمن را دفع کردند و قلعه محفوظ ماند."
+                    } else if (Random.nextInt(4) == 0) {
+                        food = (food - 3).coerceAtLeast(0)
+                        status = "دشمن به دیوارها نزدیک شد؛ نگهبان بیشتری استخدام کن!"
+                    }
+                }
+            }
             if (food <= 0 || water <= 0) status = "آذوقه یا آب کم شده؛ مردم برای بقا به جست‌وجو می‌روند."
             lastTick = now
             save()
@@ -272,11 +292,16 @@ private class DemonRealmView(activity: Activity) : View(activity) {
             "فتح" -> {
                 val target = enemies.firstOrNull { it.alive }
                 if (target != null) {
-                    target.alive = false; land++; gold += 20; iron += 8; crystal += 3
-                    status = "دشمن زانو زد! پایگاهش فتح شد و همگان از اهریمن می‌ترسند."
+                    val guards = units.count { it.kind == "guard" }
+                    if (guards >= 2) {
+                        target.alive = false; land++; gold += 20; iron += 8; crystal += 3
+                        status = "سپاه به دشمن حمله کرد و پایگاه را فتح کرد؛ غنیمت به دست آمد."
+                    } else {
+                        status = "برای حمله، دست‌کم دو نگهبان لازم است."
+                    }
                 } else {
-                    land++; gold += 10; enemies.add(Enemy(.16f + Random.nextFloat() * .68f, .2f + Random.nextFloat() * .6f))
-                    status = "سرزمینی تازه گرفتی؛ پایگاه دشمن در نزدیکی پدیدار شد."
+                    enemies.add(Enemy(.15f + Random.nextFloat() * .7f, .22f + Random.nextFloat() * .58f))
+                    status = "دیده‌بانان دشمن را پیدا کردند؛ مراقب باش، ممکن است به قلعه یورش بیاورند."
                 }
             }
             "آب‌وآذوقه" -> {
@@ -289,7 +314,7 @@ private class DemonRealmView(activity: Activity) : View(activity) {
                 stone -= 20; iron -= 8; crystal -= 3; army += 2; status = "جادوی اهریمنی ارتقا یافت و سپاه نیرومندتر شد."
             } else status = "برای ارتقا، ۲۰ سنگ، ۸ آهن و ۳ بلور لازم است."
             "ذخیره" -> { save(); status = "قلمرو اهریمن روی این گوشی ذخیره شد." }
-            "راهنما" -> status = "مردم خودشان برای غذا و آب جست‌وجو می‌کنند؛ با ساخت، خانه و پناهگاه را نزدیک قلعه بساز."
+            "راهنما" -> status = "مردم با غذای کافی زاد و ولد می‌کنند؛ دشمن یورش می‌آورد و نگهبانان از قلعه دفاع می‌کنند."
         }
         invalidate()
     }
