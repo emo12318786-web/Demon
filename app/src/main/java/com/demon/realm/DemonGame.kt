@@ -21,6 +21,7 @@ import com.badlogic.gdx.math.Vector3
 import kotlin.random.Random
 
 private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance)
+private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
 
 private data class Person3D(
     var kind: String,
@@ -53,6 +54,10 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var roofModel: Model
     private lateinit var spikeModel: Model
     private lateinit var enemyModel: Model
+    private lateinit var defenseTowerModel: Model
+    private lateinit var campModel: Model
+    private lateinit var boltModel: Model
+    private lateinit var blackMagicModel: Model
     private lateinit var orbModel: Model
     private lateinit var treeModel: Model
     private lateinit var workerBody: Model
@@ -65,6 +70,12 @@ class DemonGame : ApplicationAdapter() {
     private val scene = mutableListOf<ModelInstance>()
     private val people3d = mutableListOf<Person3D>()
     private val enemies = mutableListOf<Enemy3D>()
+    private val bolts = mutableListOf<Bolt3D>()
+    private var towerFireTimer = 0f
+    private var guardFireTimer = 0f
+    private var blackMagicTimer = 0f
+    private var magicFlash = 0f
+    private val magicEffects = mutableListOf<ModelInstance>()
     var wave = 0; private set
     private var waveTimer = 8f
     private var wallRepairTimer = 0f
@@ -122,6 +133,10 @@ class DemonGame : ApplicationAdapter() {
         roofModel = box(3.2f,.65f,3.2f, Color.valueOf("5b263d"), attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
         enemyModel = sphere(.62f, Color.valueOf("8f293e"), attr)
+        defenseTowerModel = box(1.35f,3.8f,1.35f,Color.valueOf("3b304d"),attr)
+        campModel = box(4.2f,1.2f,3.2f,Color.valueOf("51403a"),attr)
+        boltModel = sphere(.22f,Color.valueOf("ffd36a"),attr)
+        blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
         treeModel = sphere(.8f, Color.valueOf("327650"), attr)
         workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
@@ -147,6 +162,13 @@ class DemonGame : ApplicationAdapter() {
             }
         }
         rebuildCastle()
+        // Automated defense towers and a soldier camp around the keep.
+        for (x in listOf(-8.2f,8.2f)) for (z in listOf(-6.8f,6.8f)) {
+            scene.add(ModelInstance(defenseTowerModel).apply { transform.setToTranslation(x,1.9f,z) })
+            scene.add(ModelInstance(spikeModel).apply { transform.setToTranslation(x,4.8f,z) })
+        }
+        scene.add(ModelInstance(campModel).apply { transform.setToTranslation(8.5f,.65f,10f) })
+        scene.add(ModelInstance(roofModel).apply { transform.setToTranslation(8.5f,1.45f,10f).scale(1.1f,.8f,1f) })
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
     }
@@ -270,6 +292,57 @@ class DemonGame : ApplicationAdapter() {
             p.z+=(p.tz-p.z)*dt*speed
             p.x=p.x.coerceIn(-23f,23f);p.z=p.z.coerceIn(-23f,23f)
         }
+        // Defense towers automatically fire bolts at enemies within range.
+        towerFireTimer += dt
+        if(towerFireTimer >= 1.1f && enemies.isNotEmpty()) {
+            towerFireTimer = 0f
+            listOf(-8.2f to -6.8f, -8.2f to 6.8f, 8.2f to -6.8f, 8.2f to 6.8f).forEach { (tx,tz) ->
+                val target = enemies.minByOrNull { (it.x-tx)*(it.x-tx)+(it.z-tz)*(it.z-tz) }
+                if(target != null && (target.x-tx)*(target.x-tx)+(target.z-tz)*(target.z-tz) < 400f) {
+                    bolts.add(Bolt3D(tx,tz,target,ModelInstance(boltModel),2))
+                }
+            }
+        }
+        // Guards sortie from the camp and damage nearby attackers.
+        guardFireTimer += dt
+        if(guardFireTimer >= 1.4f && enemies.isNotEmpty()) {
+            guardFireTimer = 0f
+            val guards = people3d.filter { it.kind == "guard" }
+            guards.forEach { g ->
+                val target = enemies.minByOrNull { (it.x-g.x)*(it.x-g.x)+(it.z-g.z)*(it.z-g.z) }
+                if(target != null && (target.x-g.x)*(target.x-g.x)+(target.z-g.z)*(target.z-g.z) < 100f) {
+                    target.hp -= 1
+                    g.tx = target.x
+                    g.tz = target.z
+                }
+            }
+        }
+        // Black magic periodically blasts a group of enemies near the tower crystal.
+        blackMagicTimer += dt
+        magicFlash = (magicFlash-dt).coerceAtLeast(0f)
+        if(blackMagicTimer >= 12f && enemies.isNotEmpty()) {
+            blackMagicTimer = 0f
+            var hit = 0
+            enemies.forEach { e ->
+                if(e.x*e.x+e.z*e.z < 196f) { e.hp -= 5; hit++ }
+            }
+            magicFlash = .8f
+            status = "جادوی سیاه از کریستال آزاد شد؛ $hit دشمن آسیب دیدند!"
+        }
+        val boltIter = bolts.iterator()
+        while(boltIter.hasNext()) {
+            val b = boltIter.next()
+            if(!enemies.contains(b.target)) { boltIter.remove(); continue }
+            val dx=b.target.x-b.x; val dz=b.target.z-b.z
+            val dist=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
+            if(dist < .8f) {
+                b.target.hp -= b.damage
+                boltIter.remove()
+            } else {
+                b.x += dx/dist*dt*14f
+                b.z += dz/dist*dt*14f
+            }
+        }
         // Automatic workers rebuild damaged walls after a raid when materials are available.
         wallRepairTimer += dt
         if(castleHp < 100 && wood >= 2 && stone >= 1 && wallRepairTimer >= 2.5f) {
@@ -349,6 +422,16 @@ class DemonGame : ApplicationAdapter() {
             e.model.transform.setToTranslation(e.x,.55f,e.z)
             batch.render(e.model,env)
         }
+        bolts.forEach { b ->
+            b.model.transform.setToTranslation(b.x,1.4f,b.z)
+            batch.render(b.model,env)
+        }
+        if(magicFlash > 0f) {
+            val magic = ModelInstance(blackMagicModel)
+            magic.transform.setToTranslation(0f,1.8f,0f)
+            magic.transform.scale(1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f)
+            batch.render(magic,env)
+        }
         people3d.forEach { p ->
             val bob=MathUtils.sin(p.phase)*.045f
             p.shadow.transform.setToTranslation(p.x,.08f,p.z)
@@ -380,6 +463,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,boltModel,blackMagicModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
