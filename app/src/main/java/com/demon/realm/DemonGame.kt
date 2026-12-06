@@ -534,7 +534,7 @@ class DemonGame : ApplicationAdapter() {
                 wall.instance.transform.setToTranslation(wall.x,if(wall.hp>0) .85f else .25f,wall.z)
                 wall.instance.transform.scale(1f,if(wall.hp>0) (0.45f+wall.hp/180f) else .12f,1f)
                 villageWallHp=villageWalls.sumOf { it.hp }/villageWalls.size
-                enemyIter.remove()
+                if(wall.hp==0) enemyIter.remove()
                 status=if(wall.hp==0) "یک بخش دیوار فرو ریخت؛ کارگران برای بازسازی می‌روند." else "دشمن به دیوار ضربه زد؛ سلامت این بخش ${wall.hp}٪ است."
             } else if(dist<3.2f) {
                 castleHp=(castleHp-1).coerceAtLeast(0)
