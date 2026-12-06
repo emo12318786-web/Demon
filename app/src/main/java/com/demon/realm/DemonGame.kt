@@ -403,6 +403,13 @@ class DemonGame : ApplicationAdapter() {
         }
         // Automatic workers rebuild damaged walls after a raid when materials are available.
         wallRepairTimer += dt
+        if(villageWallHp < 100 && wood >= 2 && stone >= 1 && wallRepairTimer >= 2.5f) {
+            wood -= 2
+            stone -= 1
+            villageWallHp = (villageWallHp + 3).coerceAtMost(100)
+            wallRepairTimer = 0f
+            status = "کارگران دیوارهای روستا را خودکار تعمیر کردند."
+        }
         if(castleHp < 100 && wood >= 2 && stone >= 1 && wallRepairTimer >= 2.5f) {
             wood -= 2
             stone -= 1
@@ -481,6 +488,14 @@ class DemonGame : ApplicationAdapter() {
             val e=enemyIter.next()
             val dx=-e.x; val dz=-e.z
             val dist=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
+            val nearbyGuard = people3d.firstOrNull { it.kind == "guard" && (it.x-e.x)*(it.x-e.x)+(it.z-e.z)*(it.z-e.z) < 1.5f }
+            if(nearbyGuard != null && Random.nextFloat() < dt*1.8f) {
+                people3d.remove(nearbyGuard)
+                army = (army - 1).coerceAtLeast(0)
+                status = "یکی از مدافعان در نبرد سقوط کرد؛ کارگاه برای جایگزینی او سلاح می‌سازد."
+                enemyIter.remove()
+                continue
+            }
             if(dist<3.2f) {
                 castleHp=(castleHp-1).coerceAtLeast(0)
                 villageWallHp=(villageWallHp-2).coerceAtLeast(0)
