@@ -22,6 +22,7 @@ import kotlin.random.Random
 
 private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance)
 private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
+private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
 
 private data class Person3D(
     var kind: String,
@@ -93,6 +94,7 @@ class DemonGame : ApplicationAdapter() {
     private var resourceTimer = 0f
     private var autoBuildTimer = 0f
     private val castleParts = mutableListOf<ModelInstance>()
+    private val villageWalls = mutableListOf<VillageWallSegment>()
     private var lastTick = 0f
     private var time = 0f
     @Volatile private var fatalError = false
@@ -235,17 +237,23 @@ class DemonGame : ApplicationAdapter() {
         scene.add(ModelInstance(model).apply { transform.setToTranslation(x,y,z) })
     }
 
+    private fun addWallSegment(x: Float, z: Float) {
+        val inst = ModelInstance(villageWallModel)
+        inst.transform.setToTranslation(x,.85f,z)
+        scene.add(inst)
+        villageWalls.add(VillageWallSegment(x,z,inst))
+    }
+
     private fun buildVillageWalls() {
-        // Defensive low stone wall around the settlement, leaving a gate on the south side.
+        // Every wall piece has independent health and can visibly collapse and rebuild.
         for (x in -18..18 step 3) {
-            addStructure(villageWallModel,x.toFloat(),.85f,-15f)
-            if (x !in -3..3) addStructure(villageWallModel,x.toFloat(),.85f,15f)
+            addWallSegment(x.toFloat(),-15f)
+            if (x !in -3..3) addWallSegment(x.toFloat(),15f)
         }
         for (z in -12..12 step 3) {
-            addStructure(villageWallModel,-18f,.85f,z.toFloat()).also { }
-            addStructure(villageWallModel,18f,.85f,z.toFloat()).also { }
+            addWallSegment(-18f,z.toFloat())
+            addWallSegment(18f,z.toFloat())
         }
-        // Archer platforms sit above the village wall.
         for (x in listOf(-12f,0f,12f)) {
             addStructure(archerPostModel,x,1.9f,-15f)
             addStructure(archerPostModel,x,1.9f,15f)
@@ -332,18 +340,31 @@ class DemonGame : ApplicationAdapter() {
                 if(army>people3d.count{it.kind=="guard"}) { castleHp=(castleHp+3).coerceAtMost(100);status="نگهبانان یورش دشمن را دفع کردند." }
             }
         }
-        people3d.forEach { p ->
-            p.phase+=dt*3f
-            if((p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z)<.35f || Random.nextFloat()<dt*.025f) {
+        // Individual workers, hunters and scouts take separate routes into the surrounding forest.
+        people3d.forEachIndexed { index, p ->
+            p.phase += dt*3f
+            val arrived = (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z) < 1.2f
+            if(arrived || Random.nextFloat() < dt*.008f) {
                 val angle=Random.nextFloat()*MathUtils.PI2
-                val radius=if(p.kind=="guard") 5f else 10f
+                val radius=when(p.kind) { "guard"->14f+Random.nextFloat()*3f; "scout"->19f+Random.nextFloat()*4f; else->12f+Random.nextFloat()*10f }
                 p.tx=MathUtils.cos(angle)*radius
                 p.tz=MathUtils.sin(angle)*radius
+                if(p.kind=="worker") when(index%3) {
+                    0 -> { p.tx=if(p.tx<0f) -22f else 22f; p.tz*=.65f }
+                    1 -> { p.tx*=.65f; p.tz=if(p.tz<0f) -22f else 22f }
+                    else -> { p.tx=MathUtils.cos(angle)*16f; p.tz=MathUtils.sin(angle)*16f }
+                }
             }
-            val speed=when(p.kind){"scout"->2.4f;"guard"->1.35f;else->1.7f}
-            p.x+=(p.tx-p.x)*dt*speed
-            p.z+=(p.tz-p.z)*dt*speed
-            p.x=p.x.coerceIn(-23f,23f);p.z=p.z.coerceIn(-23f,23f)
+            val speed=when(p.kind) { "scout"->2.7f; "guard"->1.65f; else->1.9f }
+            p.x+=(p.tx-p.x).coerceIn(-speed*dt,speed*dt)
+            p.z+=(p.tz-p.z).coerceIn(-speed*dt,speed*dt)
+            p.x=p.x.coerceIn(-27f,27f); p.z=p.z.coerceIn(-27f,27f)
+            if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
+                when(p.kind) {
+                    "scout" -> { gold=(gold+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
+                    "worker" -> when(index%3) { 0->wood=(wood+1).coerceAtMost(9999); 1->food=(food+1).coerceAtMost(9999); else->stone=(stone+1).coerceAtMost(9999) }
+                }
+            }
         }
         // Defense towers automatically fire bolts at enemies within range.
         towerFireTimer += dt
@@ -405,13 +426,21 @@ class DemonGame : ApplicationAdapter() {
         }
         // Automatic workers rebuild damaged walls after a raid when materials are available.
         wallRepairTimer += dt
-        if(villageWallHp < 100 && wood >= 2 && stone >= 1 && wallRepairTimer >= 2.5f) {
-            wood -= 2
-            stone -= 1
-            villageWallHp = (villageWallHp + 3).coerceAtMost(100)
-            wallRepairTimer = 0f
-            status = "کارگران دیوارهای روستا را خودکار تعمیر کردند."
+        // Workers repair individual wall segments; each segment visibly grows back.
+        villageWalls.forEach { wall ->
+            if(wall.hp < 100 && wood >= 2 && stone >= 1) {
+                wall.repair += dt
+                if(wall.repair >= 2.2f) {
+                    wood -= 2; stone -= 1
+                    wall.hp = (wall.hp + 25).coerceAtMost(100)
+                    wall.repair = 0f
+                    wall.instance.transform.setToTranslation(wall.x, if(wall.hp > 0) .85f else .25f, wall.z)
+                    wall.instance.transform.scale(1f, if(wall.hp > 0) (0.45f + wall.hp/180f) else .12f, 1f)
+                    status = if(wall.hp == 100) "کارگران بخش آسیب‌دیدهٔ دیوار را دوباره ساختند." else "کارگران در حال تعمیر دیوار شکسته هستند."
+                }
+            }
         }
+        villageWallHp = if(villageWalls.isEmpty()) 100 else villageWalls.sumOf { it.hp } / villageWalls.size
         if(castleHp < 100 && wood >= 2 && stone >= 1 && wallRepairTimer >= 2.5f) {
             wood -= 2
             stone -= 1
@@ -498,14 +527,22 @@ class DemonGame : ApplicationAdapter() {
                 enemyIter.remove()
                 continue
             }
-            if(dist<3.2f) {
-                castleHp=(castleHp-1).coerceAtLeast(0)
-                villageWallHp=(villageWallHp-2).coerceAtLeast(0)
+            val wall = villageWalls.filter { it.hp > 0 }.minByOrNull { (it.x-e.x)*(it.x-e.x)+(it.z-e.z)*(it.z-e.z) }
+            val wallDist = if(wall == null) 999f else kotlin.math.sqrt((wall.x-e.x)*(wall.x-e.x)+(wall.z-e.z)*(wall.z-e.z))
+            if(wall != null && wallDist < 1.8f) {
+                wall.hp=(wall.hp-18).coerceAtLeast(0)
+                wall.instance.transform.setToTranslation(wall.x,if(wall.hp>0) .85f else .25f,wall.z)
+                wall.instance.transform.scale(1f,if(wall.hp>0) (0.45f+wall.hp/180f) else .12f,1f)
+                villageWallHp=villageWalls.sumOf { it.hp }/villageWalls.size
                 enemyIter.remove()
-                status="دشمن به دیوارهای قلمرو رسید؛ سلامت برج $castleHp٪، دیوار روستا $villageWallHp٪"
+                status=if(wall.hp==0) "یک بخش دیوار فرو ریخت؛ کارگران برای بازسازی می‌روند." else "دشمن به دیوار ضربه زد؛ سلامت این بخش ${wall.hp}٪ است."
+            } else if(dist<3.2f) {
+                castleHp=(castleHp-1).coerceAtLeast(0)
+                enemyIter.remove()
+                status="دشمن به برج رسید؛ سلامت قلعه $castleHp٪"
             } else {
-                e.x += dx/dist*dt*(.65f+wave*.025f)
-                e.z += dz/dist*dt*(.65f+wave*.025f)
+                e.x += dx/dist*dt*.65f
+                e.z += dz/dist*dt*.65f
             }
         }
         enemies.forEach { e -> if(kotlin.math.sqrt(e.x*e.x+e.z*e.z)<9f && Random.nextFloat()<dt*.55f) e.hp-- }
