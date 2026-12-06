@@ -107,6 +107,8 @@ class DemonGame : ApplicationAdapter() {
     var army = 8; private set
     var castleHp = 100; private set
     val people: Int get() = people3d.size
+    val enemyCount: Int get() = enemies.size
+    val villageWallHealth: Int get() = villageWallHp
     var status = "قلمرو اهریمن آماده است؛ مردم برای بقا تلاش می‌کنند."
         private set
 
