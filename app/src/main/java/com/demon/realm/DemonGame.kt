@@ -56,6 +56,13 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var enemyModel: Model
     private lateinit var defenseTowerModel: Model
     private lateinit var campModel: Model
+    private lateinit var houseModel: Model
+    private lateinit var fountainModel: Model
+    private lateinit var farmModel: Model
+    private lateinit var workshopModel: Model
+    private lateinit var kitchenModel: Model
+    private lateinit var villageWallModel: Model
+    private lateinit var archerPostModel: Model
     private lateinit var boltModel: Model
     private lateinit var blackMagicModel: Model
     private lateinit var orbModel: Model
@@ -77,7 +84,10 @@ class DemonGame : ApplicationAdapter() {
     private var magicFlash = 0f
     private val magicEffects = mutableListOf<ModelInstance>()
     var wave = 0; private set
-    private var waveTimer = 8f
+    private var enemySpawnTimer = 28f
+    private var autoGuardTimer = 0f
+    private var autoStructureTimer = 0f
+    private var villageWallHp = 100
     private var wallRepairTimer = 0f
     private var autoRecruitTimer = 0f
     private var resourceTimer = 0f
@@ -135,6 +145,13 @@ class DemonGame : ApplicationAdapter() {
         enemyModel = sphere(.62f, Color.valueOf("8f293e"), attr)
         defenseTowerModel = box(1.35f,3.8f,1.35f,Color.valueOf("3b304d"),attr)
         campModel = box(4.2f,1.2f,3.2f,Color.valueOf("51403a"),attr)
+        houseModel = box(2.4f,2.1f,2.4f,Color.valueOf("9b6848"),attr)
+        fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
+        farmModel = box(4.2f,.15f,3.4f,Color.valueOf("6b8c42"),attr)
+        workshopModel = box(3.2f,1.8f,2.8f,Color.valueOf("7a6551"),attr)
+        kitchenModel = box(2.8f,1.7f,2.4f,Color.valueOf("a45a39"),attr)
+        villageWallModel = box(3.6f,1.7f,.55f,Color.valueOf("626d7a"),attr)
+        archerPostModel = box(1.6f,.6f,1.6f,Color.valueOf("40364a"),attr)
         boltModel = sphere(.22f,Color.valueOf("ffd36a"),attr)
         blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
@@ -169,6 +186,15 @@ class DemonGame : ApplicationAdapter() {
         }
         scene.add(ModelInstance(campModel).apply { transform.setToTranslation(8.5f,.65f,10f) })
         scene.add(ModelInstance(roofModel).apply { transform.setToTranslation(8.5f,1.45f,10f).scale(1.1f,.8f,1f) })
+        // Initial village: homes, spring, farms, workshop and communal kitchen.
+        addStructure(houseModel,-13f,0f,-9f)
+        addStructure(houseModel,-16f,0f,-5f)
+        addStructure(houseModel,13f,0f,9f)
+        addStructure(fountainModel,-12f,.35f,1f)
+        addStructure(farmModel,-17f,.12f,7f)
+        addStructure(workshopModel,14f,.9f,-7f)
+        addStructure(kitchenModel,-7f,.85f,13f)
+        buildVillageWalls()
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
     }
@@ -201,6 +227,31 @@ class DemonGame : ApplicationAdapter() {
         part(spikeModel,0f,9.0f,0f,1.15f,1.25f,1.15f)
         part(throneBaseModel,0f,3.3f,0f)
         part(orbModel,0f,4.7f,0f,1.2f,1.2f,1.2f)
+    }
+
+    private fun addStructure(model: Model, x: Float, y: Float, z: Float) {
+        scene.add(ModelInstance(model).apply { transform.setToTranslation(x,y,z) })
+    }
+
+    private fun buildVillageWalls() {
+        // Defensive low stone wall around the settlement, leaving a gate on the south side.
+        for (x in -18..18 step 3) {
+            addStructure(villageWallModel,x.toFloat(),.85f,-15f)
+            if (x !in -3..3) addStructure(villageWallModel,x.toFloat(),.85f,15f)
+        }
+        for (z in -12..12 step 3) {
+            addStructure(villageWallModel,-18f,.85f,z.toFloat()).also { }
+            addStructure(villageWallModel,18f,.85f,z.toFloat()).also { }
+        }
+        // Archer platforms sit above the village wall.
+        for (x in listOf(-12f,0f,12f)) {
+            addStructure(archerPostModel,x,1.9f,-15f)
+            addStructure(archerPostModel,x,1.9f,15f)
+        }
+        for (z in listOf(-6f,6f)) {
+            addStructure(archerPostModel,-18f,1.9f,z)
+            addStructure(archerPostModel,18f,1.9f,z)
+        }
     }
 
     private fun addPerson(kind:String,x:Float,z:Float) {
@@ -247,19 +298,19 @@ class DemonGame : ApplicationAdapter() {
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f)
         time+=dt
-        waveTimer-=dt
-        if(waveTimer<=0f) {
-            wave++
-            val count=(3+wave).coerceAtMost(18)
+        // No numbered waves: small enemy patrols arrive occasionally and unpredictably.
+        enemySpawnTimer -= dt
+        if(enemySpawnTimer <= 0f) {
+            val count = if(Random.nextFloat() < .72f) 1 else 2
             repeat(count) {
                 val side=Random.nextInt(4)
-                val edge=Random.nextFloat()*30f-15f
-                val ex=when(side){0->-25f;1->25f;else->edge}
-                val ez=when(side){2->-25f;3->25f;else->edge}
-                enemies.add(Enemy3D(ex,ez,2+wave/3,ModelInstance(enemyModel)))
+                val edge=Random.nextFloat()*32f-16f
+                val ex=when(side){0->-27f;1->27f;else->edge}
+                val ez=when(side){2->-27f;3->27f;else->edge}
+                enemies.add(Enemy3D(ex,ez,3,ModelInstance(enemyModel)))
             }
-            waveTimer=18f
-            status="موج $wave دشمنان به برج اهریمنی حمله می‌کند!"
+            enemySpawnTimer = 24f + Random.nextFloat()*28f
+            status = "چند دشمن در اطراف قلمرو دیده شدند؛ مدافعان آماده شوند."
         }
         if(time-lastTick>12f) {
             lastTick=time;day++
@@ -301,6 +352,13 @@ class DemonGame : ApplicationAdapter() {
                 if(target != null && (target.x-tx)*(target.x-tx)+(target.z-tz)*(target.z-tz) < 400f) {
                     bolts.add(Bolt3D(tx,tz,target,ModelInstance(boltModel),2))
                 }
+            }
+        }
+        // Wall archers fire at nearby enemies independently of the mobile guard squad.
+        if(enemies.isNotEmpty() && Random.nextFloat() < dt*1.5f) {
+            val target = enemies.minByOrNull { it.x*it.x + it.z*it.z }
+            if(target != null && target.x*target.x + target.z*target.z < 625f) {
+                bolts.add(Bolt3D(if(target.x < 0f) -12f else 12f, if(target.z < 0f) -15f else 15f, target, ModelInstance(boltModel), 1))
             }
         }
         // Guards sortie from the camp and damage nearby attackers.
@@ -352,6 +410,33 @@ class DemonGame : ApplicationAdapter() {
             wallRepairTimer = 0f
             if(castleHp == 100) status = "کارگران دیوارهای آسیب‌دیده را خودکار تعمیر کردند."
         }
+        // Villagers autonomously add homes, farms, workshops and kitchens as the population grows.
+        autoStructureTimer += dt
+        if(autoStructureTimer >= 38f) {
+            autoStructureTimer = 0f
+            val workersForBuild = people3d.count { it.kind == "worker" }
+            if(workersForBuild >= 3 && wood >= 18 && stone >= 10) {
+                wood -= 18; stone -= 10
+                when {
+                    people3d.size >= 24 && food < 120 -> { addStructure(farmModel,Random.nextFloat()*22f-11f,.12f,Random.nextFloat()*22f-11f); status="روستاییان زمین کشاورزی تازه‌ای ساختند." }
+                    people3d.size >= 18 && gold < 100 -> { addStructure(workshopModel,Random.nextFloat()*22f-11f,.9f,Random.nextFloat()*22f-11f); status="کارگاه تازه‌ای برای ساخت ابزار و سلاح ساخته شد." }
+                    people3d.size >= 12 -> { addStructure(kitchenModel,Random.nextFloat()*22f-11f,.85f,Random.nextFloat()*22f-11f); status="آشپزخانهٔ عمومی تازه‌ای ساخته شد." }
+                    else -> { addStructure(houseModel,Random.nextFloat()*22f-11f,1.05f,Random.nextFloat()*22f-11f); status="خانهٔ تازه‌ای برای خانواده‌ها ساخته شد." }
+                }
+            }
+        }
+        // Auto-replace lost defenders with trained workers and craft basic weapons.
+        autoGuardTimer += dt
+        val currentGuards = people3d.count { it.kind == "guard" }
+        if(autoGuardTimer >= 30f && currentGuards < (army.coerceAtMost(24))) {
+            autoGuardTimer = 0f
+            val worker = people3d.firstOrNull { it.kind == "worker" }
+            if(worker != null && wood >= 3 && iron >= 1) {
+                wood -= 3; iron -= 1
+                worker.kind = "guard"
+                status = "کارگاه خودکار سلاح ساخت و یک مدافع تازه جایگزین شد."
+            }
+        }
         // Workers automatically expand the settlement when enough materials have been collected.
         autoBuildTimer += dt
         if(autoBuildTimer >= 45f) {
@@ -398,8 +483,9 @@ class DemonGame : ApplicationAdapter() {
             val dist=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
             if(dist<3.2f) {
                 castleHp=(castleHp-1).coerceAtLeast(0)
+                villageWallHp=(villageWallHp-2).coerceAtLeast(0)
                 enemyIter.remove()
-                status="دشمن به پای برج رسید! سلامت برج: $castleHp٪"
+                status="دشمن به دیوارهای قلمرو رسید؛ سلامت برج $castleHp٪، دیوار روستا $villageWallHp٪"
             } else {
                 e.x += dx/dist*dt*(.65f+wave*.025f)
                 e.z += dz/dist*dt*(.65f+wave*.025f)
@@ -407,7 +493,7 @@ class DemonGame : ApplicationAdapter() {
         }
         enemies.forEach { e -> if(kotlin.math.sqrt(e.x*e.x+e.z*e.z)<9f && Random.nextFloat()<dt*.55f) e.hp-- }
         enemies.removeAll { it.hp<=0 }
-        if(enemies.isEmpty() && wave > 0) {
+        if(enemies.isEmpty() && people3d.any { it.kind == "guard" }) {
             // After the wave, guards return to village work so the economy recovers.
             people3d.filter { it.kind == "guard" }.take(1).forEach { it.kind = "worker" }
         }
@@ -463,6 +549,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,boltModel,blackMagicModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
