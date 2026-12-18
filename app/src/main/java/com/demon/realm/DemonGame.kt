@@ -132,6 +132,10 @@ class DemonGame : ApplicationAdapter() {
     private var selectedRivalCastle = -1
     @Volatile private var fatalError = false
     var day = 1; private set
+    var season = "بهار"; private set
+    var happiness = 72; private set
+    var research = 0; private set
+    var allies = 0; private set
     var land = 1; private set
     var wood = 120; private set
     var stone = 90; private set
@@ -473,6 +477,18 @@ class DemonGame : ApplicationAdapter() {
             "ذخیره" -> save()
             "قلعه‌ها" -> focusCastle(selectedRivalCastle+1)
             "بازگشت" -> returnToHomeCastle()
+            "اتحاد" -> {
+                if(gold>=12 && food>=10) {
+                    gold-=12; food-=10; allies=(allies+1).coerceAtMost(4)
+                    status="پیمان با قلعه همسایه بسته شد؛ متحدان "+allies+"/4."
+                } else status="برای پیمان، ۱۲ طلا و ۱۰ غذا لازم است."
+            }
+            "پژوهش" -> {
+                if(gold>=10 && iron>=5) {
+                    gold-=10; iron-=5; research++
+                    status="دانش اهریمنی به سطح "+research+" رسید؛ بهره‌وری قلمرو افزایش یافت."
+                } else status="برای پژوهش ۱۰ طلا و ۵ آهن لازم است."
+            }
             "معدن‌ها" -> {
                 if(selectedRivalCastle < 0) focusCastle(0)
                 status = "معدن‌های سنگ و بلور در کنار جاده‌های تجاری ساخته شده‌اند؛ برای دیدن آن‌ها دوربین را پایین‌تر بیاور."
@@ -525,7 +541,13 @@ class DemonGame : ApplicationAdapter() {
             val scouts=people3d.count{it.kind=="scout"}
             food=(food+workers/2+scouts).coerceAtMost(9999)-maxOf(1,people3d.size/8)
             water=(water+scouts/2).coerceAtLeast(0).coerceAtMost(9999)-maxOf(1,people3d.size/10)
-            wood+=workers/3;stone+=workers/5;gold+=scouts/3
+            wood+=(workers/3)*(1+research/3);stone+=(workers/5)*(1+research/3);gold+=scouts/3
+            if(day%4==0) {
+                season=when(season) {"بهار"->"تابستان";"تابستان"->"پاییز";"پاییز"->"زمستان";else->"بهار"}
+                status="فصل تازه: "+season+". منابع و نیازهای مردم را بررسی کن."
+            }
+            if(season=="زمستان") { food=(food-workers/3).coerceAtLeast(0); happiness=(happiness-2).coerceAtLeast(0) }
+            else happiness=(happiness+1).coerceAtMost(100)
             if(food<0)food=0;if(water<0)water=0
             if(day%3==0 && food>20 && water>20 && people3d.size<500) {
                 addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
@@ -806,6 +828,13 @@ class DemonGame : ApplicationAdapter() {
             magic.transform.setToTranslation(0f,1.8f,0f)
             magic.transform.scale(1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f)
             batch.render(magic,env)
+        }
+        // The guardian dragon actively defends the keep against nearby enemies.
+        enemies.removeAll { e ->
+            if(e.x*e.x+e.z*e.z < 100f) {
+                e.hp -= 1
+                if(e.hp<=0) { gold+=2; status="اژدهای نگهبان مهاجمی را سوزاند؛ ۲ طلا به دست آمد."; true } else false
+            } else false
         }
         val dragonX=MathUtils.cos(time*.24f)*9.5f
         val dragonZ=MathUtils.sin(time*.24f)*8f
