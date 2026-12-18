@@ -30,6 +30,9 @@ private data class Person3D(
     var z: Float,
     var tx: Float,
     var tz: Float,
+    var destinationX: Float = tx,
+    var destinationZ: Float = tz,
+    var gateTransit: Boolean = false,
     var phase: Float = Random.nextFloat() * 6.28f,
     val body: ModelInstance,
     val head: ModelInstance,
@@ -272,13 +275,23 @@ class DemonGame : ApplicationAdapter() {
 
     private fun buildVillageWalls() {
         // Every wall piece has independent health and can visibly collapse and rebuild.
+        // Four deliberate gate openings. Citizens must use these instead of walking through masonry.
         for (x in -18..18 step 3) {
-            addWallSegment(x.toFloat(),-15f)
+            if (x !in -3..3) addWallSegment(x.toFloat(),-15f)
             if (x !in -3..3) addWallSegment(x.toFloat(),15f)
         }
         for (z in -12..12 step 3) {
-            addWallSegment(-18f,z.toFloat())
-            addWallSegment(18f,z.toFloat())
+            if (z !in -3..3) addWallSegment(-18f,z.toFloat())
+            if (z !in -3..3) addWallSegment(18f,z.toFloat())
+        }
+        // Stone gateposts make the openings readable in the world.
+        for (z in listOf(-15f,15f)) for (x in listOf(-3.2f,3.2f)) {
+            addStructure(towerModel,x,.95f,z)
+            addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
+        }
+        for (x in listOf(-18f,18f)) for (z in listOf(-3.2f,3.2f)) {
+            addStructure(towerModel,x,.95f,z)
+            addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
         }
         for (x in listOf(-12f,0f,12f)) {
             addStructure(archerPostModel,x,1.9f,-15f)
@@ -372,19 +385,37 @@ class DemonGame : ApplicationAdapter() {
             val arrived = (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z) < 1.2f
             if(arrived || Random.nextFloat() < dt*.008f) {
                 val angle=Random.nextFloat()*MathUtils.PI2
-                val radius=when(p.kind) { "guard"->14f+Random.nextFloat()*3f; "scout"->19f+Random.nextFloat()*4f; else->12f+Random.nextFloat()*10f }
-                p.tx=MathUtils.cos(angle)*radius
-                p.tz=MathUtils.sin(angle)*radius
+                val radius=when(p.kind) { "guard"->10f+Random.nextFloat()*5f; "scout"->21f+Random.nextFloat()*5f; else->7f+Random.nextFloat()*11f }
+                var dx=MathUtils.cos(angle)*radius
+                var dz=MathUtils.sin(angle)*radius
                 if(p.kind=="worker") when(index%3) {
-                    0 -> { p.tx=if(p.tx<0f) -22f else 22f; p.tz*=.65f }
-                    1 -> { p.tx*=.65f; p.tz=if(p.tz<0f) -22f else 22f }
-                    else -> { p.tx=MathUtils.cos(angle)*16f; p.tz=MathUtils.sin(angle)*16f }
+                    0 -> { dx=if(dx<0f) -23f else 23f; dz*=.55f }
+                    1 -> { dx*=.55f; dz=if(dz<0f) -22f else 22f }
+                    else -> { dx=MathUtils.cos(angle)*14f; dz=MathUtils.sin(angle)*14f }
                 }
+                p.destinationX=dx.coerceIn(-26f,26f); p.destinationZ=dz.coerceIn(-26f,26f)
+                val inside=kotlin.math.abs(p.x)<18f && kotlin.math.abs(p.z)<15f
+                val outside=kotlin.math.abs(p.destinationX)>18f || kotlin.math.abs(p.destinationZ)>15f
+                if(inside && outside) {
+                    p.gateTransit=true
+                    when {
+                        kotlin.math.abs(p.destinationZ)>15f -> { p.tx=0f; p.tz=if(p.destinationZ<0f) -16.5f else 16.5f }
+                        else -> { p.tx=if(p.destinationX<0f) -19.5f else 19.5f; p.tz=0f }
+                    }
+                } else { p.gateTransit=false; p.tx=p.destinationX; p.tz=p.destinationZ }
+            }
+            // Once a citizen reaches the gate waypoint, continue to the forest destination.
+            if(p.gateTransit && (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z)<1.1f) {
+                p.tx=p.destinationX; p.tz=p.destinationZ; p.gateTransit=false
             }
             val speed=when(p.kind) { "scout"->2.7f; "guard"->1.65f; else->1.9f }
-            p.x+=(p.tx-p.x).coerceIn(-speed*dt,speed*dt)
-            p.z+=(p.tz-p.z).coerceIn(-speed*dt,speed*dt)
-            p.x=p.x.coerceIn(-27f,27f); p.z=p.z.coerceIn(-27f,27f)
+            val stepX=(p.tx-p.x).coerceIn(-speed*dt,speed*dt)
+            val stepZ=(p.tz-p.z).coerceIn(-speed*dt,speed*dt)
+            var nextX=p.x+stepX; var nextZ=p.z+stepZ
+            // Collision against the wall line: only the central gates are passable.
+            if((p.x<18f && nextX>=18f || p.x> -18f && nextX<=-18f) && kotlin.math.abs(p.z)>3f) nextX=p.x
+            if((p.z<15f && nextZ>=15f || p.z> -15f && nextZ<=-15f) && kotlin.math.abs(p.x)>3f) nextZ=p.z
+            p.x=nextX.coerceIn(-27f,27f); p.z=nextZ.coerceIn(-27f,27f)
             if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
                 when(p.kind) {
                     "scout" -> { gold=(gold+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
