@@ -20,8 +20,8 @@ android {
         applicationId = "com.demon.realm"
         minSdk = 23
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.5.0"
+        versionCode = 25
+        versionName = "1.6.0"
     }
 
     buildTypes {
