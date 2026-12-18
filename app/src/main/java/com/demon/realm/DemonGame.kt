@@ -480,10 +480,10 @@ class DemonGame : ApplicationAdapter() {
                 val side = Random.nextInt(4)
                 p.gateTransit = true
                 when(side) {
-                    0 -> { p.destinationX=Random.nextFloat()*28f-14f; p.destinationZ=-24f; p.tx=p.destinationX; p.tz=-16.5f }
-                    1 -> { p.destinationX=Random.nextFloat()*28f-14f; p.destinationZ=24f; p.tx=p.destinationX; p.tz=16.5f }
-                    2 -> { p.destinationX=-26f; p.destinationZ=Random.nextFloat()*22f-11f; p.tx=-19.5f; p.tz=p.destinationZ }
-                    else -> { p.destinationX=26f; p.destinationZ=Random.nextFloat()*22f-11f; p.tx=19.5f; p.tz=p.destinationZ }
+                    0 -> { p.destinationX=Random.nextFloat()*4f-2f; p.destinationZ=-24f; p.tx=p.destinationX; p.tz=-16.5f }
+                    1 -> { p.destinationX=Random.nextFloat()*4f-2f; p.destinationZ=24f; p.tx=p.destinationX; p.tz=16.5f }
+                    2 -> { p.destinationX=-26f; p.destinationZ=Random.nextFloat()*4f-2f; p.tx=-19.5f; p.tz=p.destinationZ }
+                    else -> { p.destinationX=26f; p.destinationZ=Random.nextFloat()*4f-2f; p.tx=19.5f; p.tz=p.destinationZ }
                 }
                 if(p.kind=="guard") {
                     p.gateTransit=false
