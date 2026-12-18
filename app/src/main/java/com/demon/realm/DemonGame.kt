@@ -80,6 +80,14 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var roadModel: Model
     private lateinit var mineModel: Model
     private lateinit var oreModel: Model
+    private lateinit var ironOreModel: Model
+    private lateinit var forgeModel: Model
+    private lateinit var forgeRoofModel: Model
+    private lateinit var anvilModel: Model
+    private lateinit var chimneyModel: Model
+    private lateinit var dragonSnoutModel: Model
+    private lateinit var dragonHornModel: Model
+    private lateinit var dragonSpikeModel: Model
     private lateinit var dragonBodyModel: Model
     private lateinit var dragonWingModel: Model
     private lateinit var dragonHeadModel: Model
@@ -100,6 +108,10 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var dragonWingLeft: ModelInstance
     private lateinit var dragonWingRight: ModelInstance
     private lateinit var dragonTail: ModelInstance
+    private lateinit var dragonSnout: ModelInstance
+    private lateinit var dragonHornLeft: ModelInstance
+    private lateinit var dragonHornRight: ModelInstance
+    private lateinit var dragonSpine: ModelInstance
     private val enemies = mutableListOf<Enemy3D>()
     private val bolts = mutableListOf<Bolt3D>()
     private var towerFireTimer = 0f
@@ -206,10 +218,18 @@ class DemonGame : ApplicationAdapter() {
         roadModel = box(2.8f,.12f,58f,Color.valueOf("594d48"),attr)
         mineModel = box(3.2f,2.4f,2.8f,Color.valueOf("3d4149"),attr)
         oreModel = sphere(.62f,Color.valueOf("68a9bd"),attr)
+        ironOreModel = sphere(.58f,Color.valueOf("687b8b"),attr)
+        forgeModel = box(3.5f,2.25f,3f,Color.valueOf("55434a"),attr)
+        forgeRoofModel = builder.createCone(2.65f,.9f,2.45f,4,Material(ColorAttribute.createDiffuse(Color.valueOf("392b38"))),attr)
+        anvilModel = box(1.15f,.38f,.62f,Color.valueOf("353d49"),attr)
+        chimneyModel = box(.62f,2.25f,.62f,Color.valueOf("272631"),attr)
         dragonBodyModel = sphere(2.2f,Color.valueOf("3b202f"),attr)
-        dragonWingModel = box(4.4f,.22f,2.3f,Color.valueOf("632a42"),attr)
-        dragonHeadModel = sphere(1.05f,Color.valueOf("542236"),attr)
-        dragonTailModel = box(.5f,.55f,3.8f,Color.valueOf("2b1c2a"),attr)
+        dragonWingModel = builder.createCone(4.8f,.18f,2.9f,3,Material(ColorAttribute.createDiffuse(Color.valueOf("76263f"))),attr)
+        dragonHeadModel = sphere(.9f,Color.valueOf("542236"),attr)
+        dragonSnoutModel = box(.72f,.42f,1.05f,Color.valueOf("713047"),attr)
+        dragonHornModel = builder.createCone(.38f,1.0f,.38f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("c3a6a0"))),attr)
+        dragonSpikeModel = builder.createCone(.42f,.9f,.42f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("d04757"))),attr)
+        dragonTailModel = box(.42f,.48f,3.5f,Color.valueOf("2b1c2a"),attr)
         workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
         guardBody = box(.62f,1.12f,.42f, Color.valueOf("69adf5"), attr)
         scoutBody = box(.55f,1.02f,.36f, Color.valueOf("f4c25c"), attr)
@@ -262,6 +282,10 @@ class DemonGame : ApplicationAdapter() {
         dragonWingLeft = ModelInstance(dragonWingModel)
         dragonWingRight = ModelInstance(dragonWingModel)
         dragonTail = ModelInstance(dragonTailModel)
+        dragonSnout = ModelInstance(dragonSnoutModel)
+        dragonHornLeft = ModelInstance(dragonHornModel)
+        dragonHornRight = ModelInstance(dragonHornModel)
+        dragonSpine = ModelInstance(dragonSpikeModel)
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
     }
@@ -394,7 +418,17 @@ class DemonGame : ApplicationAdapter() {
             val mz = pos.second*.62f + if(pos.second<0) -3f else 3f
             addStructure(mineModel,mx,1.15f,mz)
             addStructure(roofModel,mx,2.55f,mz,.65f,.7f,.65f)
-            repeat(3) { n -> addStructure(oreModel,mx-1.1f+n*1.1f,.72f,mz+1.65f) }
+            repeat(3) { n ->
+                addStructure(oreModel,mx-1.1f+n*1.1f,.72f,mz+1.65f)
+                addStructure(ironOreModel,mx-1.0f+n*1.0f,.62f,mz-1.7f)
+            }
+            // A working-looking forge district sits beside each rival mine.
+            val fx=mx + if(pos.first<0) 5.2f else -5.2f
+            val fz=mz + if(pos.second<0) 2.8f else -2.8f
+            addStructure(forgeModel,fx,1.15f,fz)
+            addStructure(forgeRoofModel,fx,2.55f,fz,.78f,.8f,.78f)
+            addStructure(chimneyModel,fx+1.0f,3.1f,fz-.65f,.8f,1f,.8f)
+            addStructure(anvilModel,fx-1.65f,.48f,fz+1.0f)
             for(t in 1..3) {
                 addStructure(bannerModel,pos.first*t*.22f,.8f,pos.second*t*.22f,.55f,.65f,.55f)
             }
@@ -841,15 +875,29 @@ class DemonGame : ApplicationAdapter() {
         val dragonY=8.5f+MathUtils.sin(time*1.7f)*.45f
         val dragonFacing= -time*.24f*MathUtils.radiansToDegrees+90f
         dragonBody.transform.setToTranslation(dragonX,dragonY,dragonZ)
+        dragonBody.transform.scale(1.45f,.78f,1.05f)
         dragonBody.transform.rotate(Vector3.Y,dragonFacing)
-        dragonHead.transform.setToTranslation(dragonX+MathUtils.cos(time*.24f)*1.25f,dragonY+.15f,dragonZ-MathUtils.sin(time*.24f)*1.25f)
+        val headX=dragonX+MathUtils.cos(time*.24f)*1.45f
+        val headZ=dragonZ-MathUtils.sin(time*.24f)*1.45f
+        dragonHead.transform.setToTranslation(headX,dragonY+.2f,headZ)
+        dragonHead.transform.scale(1.05f,.85f,1.15f)
+        dragonHead.transform.rotate(Vector3.Y,dragonFacing)
+        dragonSnout.transform.setToTranslation(headX+MathUtils.sin(time*.24f)*.55f,dragonY+.02f,headZ+MathUtils.cos(time*.24f)*.55f)
+        dragonSnout.transform.rotate(Vector3.Y,dragonFacing)
+        dragonHornLeft.transform.setToTranslation(headX-.45f,dragonY+.82f,headZ-.18f)
+        dragonHornLeft.transform.rotate(Vector3.X,180f)
+        dragonHornRight.transform.setToTranslation(headX+.45f,dragonY+.82f,headZ-.18f)
+        dragonHornRight.transform.rotate(Vector3.X,180f)
         dragonWingLeft.transform.setToTranslation(dragonX-1.25f,dragonY+.15f,dragonZ)
-        dragonWingLeft.transform.rotate(Vector3.Z,22f+MathUtils.sin(time*7f)*18f)
+        dragonWingLeft.transform.rotate(Vector3.Z,22f+MathUtils.sin(time*7f)*30f)
         dragonWingRight.transform.setToTranslation(dragonX+1.25f,dragonY+.15f,dragonZ)
-        dragonWingRight.transform.rotate(Vector3.Z,-22f-MathUtils.sin(time*7f)*18f)
-        dragonTail.transform.setToTranslation(dragonX,dragonY-.15f,dragonZ+2.35f)
+        dragonWingRight.transform.rotate(Vector3.Z,-22f-MathUtils.sin(time*7f)*30f)
+        dragonTail.transform.setToTranslation(dragonX,dragonY-.15f,dragonZ+2.55f)
         dragonTail.transform.rotate(Vector3.Y,dragonFacing)
-        batch.render(dragonBody,env); batch.render(dragonHead,env)
+        dragonSpine.transform.setToTranslation(dragonX,dragonY+1.1f,dragonZ+.25f)
+        dragonSpine.transform.rotate(Vector3.X,180f)
+        batch.render(dragonBody,env); batch.render(dragonHead,env); batch.render(dragonSnout,env)
+        batch.render(dragonHornLeft,env); batch.render(dragonHornRight,env); batch.render(dragonSpine,env)
         batch.render(dragonWingLeft,env); batch.render(dragonWingRight,env); batch.render(dragonTail,env)
         realmResidents.forEach { r ->
             r.body.transform.setToTranslation(r.x,.95f,r.z)
@@ -902,6 +950,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
