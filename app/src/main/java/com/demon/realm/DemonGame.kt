@@ -262,8 +262,14 @@ class DemonGame : ApplicationAdapter() {
         part(orbModel,0f,4.7f,0f,1.2f,1.2f,1.2f)
     }
 
-    private fun addStructure(model: Model, x: Float, y: Float, z: Float) {
-        scene.add(ModelInstance(model).apply { transform.setToTranslation(x,y,z) })
+    private fun addStructure(
+        model: Model, x: Float, y: Float, z: Float,
+        sx: Float = 1f, sy: Float = 1f, sz: Float = 1f
+    ) {
+        scene.add(ModelInstance(model).apply {
+            transform.setToTranslation(x,y,z)
+            transform.scale(sx,sy,sz)
+        })
     }
 
     private fun addWallSegment(x: Float, z: Float) {
@@ -635,14 +641,15 @@ class DemonGame : ApplicationAdapter() {
             val stride = MathUtils.sin(p.phase * 2.4f) * 18f
             val facing = MathUtils.atan2(p.tx - p.x, p.tz - p.z) * MathUtils.radiansToDegrees
             p.legs.transform.setToTranslation(p.x, .34f+bob,p.z)
+            p.legs.transform.rotate(Vector3.Y, facing)
             p.legs.transform.rotate(Vector3.X, stride)
             p.body.transform.setToTranslation(p.x,.98f+bob,p.z)
             p.body.transform.rotate(Vector3.Y, facing)
             p.head.transform.setToTranslation(p.x,1.78f+bob,p.z)
             p.head.transform.rotate(Vector3.Y, facing)
             p.arms.transform.setToTranslation(p.x,.98f+bob,p.z)
-            p.arms.transform.rotate(Vector3.X, -stride * .65f)
             p.arms.transform.rotate(Vector3.Y, facing)
+            p.arms.transform.rotate(Vector3.X, -stride * .65f)
             batch.render(p.shadow,env);batch.render(p.legs,env);batch.render(p.body,env);batch.render(p.arms,env);batch.render(p.head,env)
         }
         batch.end()
