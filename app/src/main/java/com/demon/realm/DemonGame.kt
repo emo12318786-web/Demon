@@ -21,7 +21,7 @@ import com.badlogic.gdx.math.Vector3
 import kotlin.random.Random
 
 private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance)
-private data class DefenseTower3D(val x: Float, val z: Float, var level: Int = 1)
+private data class DefenseTower3D(val x: Float, val z: Float, var level: Int = 1, val type: String = "کماندار")
 private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
 private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
 private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Float, var z: Float, var tx: Float, var tz: Float, val body: ModelInstance, val head: ModelInstance, var timer: Float = 0f)
@@ -503,6 +503,23 @@ class DemonGame : ApplicationAdapter() {
         status = "نمای قلعه همسایه " + (selectedRivalCastle+1) + "؛ با کشیدن انگشت دوربین را بچرخان و با دو انگشت بزرگ‌نمایی کن."
     }
 
+    private fun buildSpecialTower(type:String) {
+        val cost = when(type) { "کماندار" -> Triple(10,12,3); "جادویی" -> Triple(14,12,8); else -> Triple(16,18,10) }
+        if(wood<cost.first || stone<cost.second || iron<cost.third) {
+            status="منابع برای ساخت برج $type کافی نیست."
+            return
+        }
+        val spots=listOf(-15f to -12f,15f to -12f,-15f to 12f,15f to 12f,-22f to 0f,22f to 0f,-18f to -18f,18f to 18f)
+        val spot=spots.firstOrNull { (x,z)-> defenseTowers.none { kotlin.math.abs(it.x-x)<2f && kotlin.math.abs(it.z-z)<2f } }
+        if(spot==null) { status="جای خالی برای برج تازه نداریم؛ برج‌ها را ارتقا بده."; return }
+        wood-=cost.first; stone-=cost.second; iron-=cost.third
+        defenseTowers.add(DefenseTower3D(spot.first,spot.second,towerUpgradeLevel,type))
+        val model=when(type) { "کماندار" -> defenseTowerModel; "جادویی" -> towerDarkModel; else -> towerModel }
+        scene.add(ModelInstance(model).apply { transform.setToTranslation(spot.first,1.9f,spot.second) })
+        scene.add(ModelInstance(spikeModel).apply { transform.setToTranslation(spot.first,4.1f,spot.second) })
+        status="برج $type ساخته شد؛ ${defenseTowers.size} برج از قلمرو دفاع می‌کنند."
+    }
+
     private fun addPerson(kind:String,x:Float,z:Float) {
         val bodyModel=when(kind){"guard"->guardBody;"scout"->scoutBody;else->workerBody}
         val p=Person3D(kind,x,z,x+Random.nextFloat()*5f-2.5f,z+Random.nextFloat()*5f-2.5f,
@@ -536,6 +553,9 @@ class DemonGame : ApplicationAdapter() {
                     status="برج دفاعی تازه ساخته شد؛ اکنون ${defenseTowers.size} برج از قلمرو محافظت می‌کنند."
                 } else status="برای ساخت برج به ۱۲ چوب، ۱۵ سنگ و ۵ آهن نیاز داری."
             }
+            "برج کماندار" -> buildSpecialTower("کماندار")
+            "برج جادویی" -> buildSpecialTower("جادویی")
+            "برج توپخانه" -> buildSpecialTower("توپخانه")
             "ارتقای برج" -> if(gold>=18 && iron>=10 && stone>=10) {
                 gold-=18;iron-=10;stone-=10;towerUpgradeLevel=(towerUpgradeLevel+1).coerceAtMost(5)
                 defenseTowers.forEach { it.level=towerUpgradeLevel }
@@ -739,9 +759,10 @@ class DemonGame : ApplicationAdapter() {
             defenseTowers.forEach { tower ->
                 val tx=tower.x; val tz=tower.z
                 val target = enemies.minByOrNull { (it.x-tx)*(it.x-tx)+(it.z-tz)*(it.z-tz) }
-                val range=18f+tower.level*3f
+                val range=when(tower.type) { "کماندار" -> 20f+tower.level*2f; "جادویی" -> 15f+tower.level*2f; else -> 12f+tower.level*1.5f }
                 if(target != null && (target.x-tx)*(target.x-tx)+(target.z-tz)*(target.z-tz) < range*range) {
-                    bolts.add(Bolt3D(tx,tz,target,ModelInstance(boltModel),1+tower.level))
+                    val damage=when(tower.type) { "کماندار" -> 1+tower.level; "جادویی" -> 3+tower.level*2; else -> 6+tower.level*3 }
+                    bolts.add(Bolt3D(tx,tz,target,ModelInstance(boltModel),damage))
                 }
             }
         }
