@@ -601,10 +601,17 @@ class DemonGame : ApplicationAdapter() {
         people3d.forEach { p ->
             val bob=MathUtils.sin(p.phase)*.045f
             p.shadow.transform.setToTranslation(p.x,.08f,p.z)
+            val stride = MathUtils.sin(p.phase * 2.4f) * 18f
+            val facing = MathUtils.atan2(p.tx - p.x, p.tz - p.z) * MathUtils.radiansToDegrees
             p.legs.transform.setToTranslation(p.x, .34f+bob,p.z)
+            p.legs.transform.rotate(Vector3.X, stride)
             p.body.transform.setToTranslation(p.x,.98f+bob,p.z)
+            p.body.transform.rotate(Vector3.Y, facing)
             p.head.transform.setToTranslation(p.x,1.78f+bob,p.z)
+            p.head.transform.rotate(Vector3.Y, facing)
             p.arms.transform.setToTranslation(p.x,.98f+bob,p.z)
+            p.arms.transform.rotate(Vector3.X, -stride * .65f)
+            p.arms.transform.rotate(Vector3.Y, facing)
             batch.render(p.shadow,env);batch.render(p.legs,env);batch.render(p.body,env);batch.render(p.arms,env);batch.render(p.head,env)
         }
         batch.end()
