@@ -113,6 +113,13 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var dragonHornRight: ModelInstance
     private lateinit var dragonSpine: ModelInstance
     private val enemies = mutableListOf<Enemy3D>()
+    private lateinit var heroBody: ModelInstance
+    private lateinit var heroHead: ModelInstance
+    private lateinit var heroLegs: ModelInstance
+    private var heroX = 0f
+    private var heroZ = 11f
+    private var heroAutoCombat = false
+    private var heroAttackTimer = 0f
     private val bolts = mutableListOf<Bolt3D>()
     private var towerFireTimer = 0f
     private var guardFireTimer = 0f
@@ -200,6 +207,9 @@ class DemonGame : ApplicationAdapter() {
         roofModel = builder.createCone(3.2f,.95f,3.2f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("5b263d"))),attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
         enemyModel = sphere(.62f, Color.valueOf("8f293e"), attr)
+        heroBody = ModelInstance(guardBody)
+        heroHead = ModelInstance(skinModel)
+        heroLegs = ModelInstance(legModel)
         defenseTowerModel = box(1.35f,3.8f,1.35f,Color.valueOf("3b304d"),attr)
         campModel = box(4.2f,1.2f,3.2f,Color.valueOf("51403a"),attr)
         houseModel = box(2.4f,2.1f,2.4f,Color.valueOf("9b6848"),attr)
@@ -548,6 +558,10 @@ class DemonGame : ApplicationAdapter() {
                     status="جادوی شفا فعال شد؛ استحکام قلعه افزایش یافت."
                 } else status=if(food<5) "برای شفا ۵ غذا لازم است." else "قدرت قهرمان هنوز در حال بازیابی است."
             }
+            "قهرمان" -> {
+                heroAutoCombat = !heroAutoCombat
+                status = if(heroAutoCombat) "قهرمان وارد حالت نبرد خودکار شد؛ به دشمن نزدیک می‌شود و حمله می‌کند." else "قهرمان در کنار قلعه ایستاد؛ نبرد خودکار خاموش شد."
+            }
             "یورش" -> {
                 if(heroSkillTimer<=0f) {
                     army+=2
@@ -599,6 +613,16 @@ class DemonGame : ApplicationAdapter() {
         }
         ironMineTimer=(ironMineTimer-dt).coerceAtLeast(0f)
         heroSkillTimer=(heroSkillTimer-dt).coerceAtLeast(0f)
+        heroAttackTimer=(heroAttackTimer-dt).coerceAtLeast(0f)
+        if(heroAutoCombat && enemies.isNotEmpty()) {
+            val target=enemies.minByOrNull { (it.x-heroX)*(it.x-heroX)+(it.z-heroZ)*(it.z-heroZ) }
+            if(target!=null) {
+                val dx=target.x-heroX; val dz=target.z-heroZ
+                val dist=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
+                if(dist>1.5f) { heroX+=dx/dist*dt*4.2f; heroZ+=dz/dist*dt*4.2f }
+                else if(heroAttackTimer<=0f) { target.hp-=2; heroAttackTimer=1.1f; status="قهرمان به دشمن ضربه زد!" }
+            }
+        }
         if(time-lastTick>12f) {
             lastTick=time;day++
             val workers=people3d.count{it.kind=="worker"}
@@ -884,6 +908,14 @@ class DemonGame : ApplicationAdapter() {
             e.model.transform.setToTranslation(e.x,.55f,e.z)
             batch.render(e.model,env)
         }
+        // A visible player-hero silhouette, scaled larger than ordinary guards.
+        heroBody.transform.setToTranslation(heroX,.95f,heroZ)
+        heroBody.transform.scale(1.25f,1.3f,1.25f)
+        heroHead.transform.setToTranslation(heroX,1.85f,heroZ)
+        heroHead.transform.scale(1.15f,1.15f,1.15f)
+        heroLegs.transform.setToTranslation(heroX,.28f,heroZ)
+        heroLegs.transform.scale(1.25f,1.1f,1.25f)
+        batch.render(heroBody,env); batch.render(heroHead,env); batch.render(heroLegs,env)
         bolts.forEach { b ->
             b.model.transform.setToTranslation(b.x,1.4f,b.z)
             batch.render(b.model,env)
