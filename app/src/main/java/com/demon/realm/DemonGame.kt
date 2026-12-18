@@ -21,6 +21,7 @@ import com.badlogic.gdx.math.Vector3
 import kotlin.random.Random
 
 private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance)
+private data class DefenseTower3D(val x: Float, val z: Float, var level: Int = 1)
 private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
 private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
 private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Float, var z: Float, var tx: Float, var tz: Float, val body: ModelInstance, val head: ModelInstance, var timer: Float = 0f)
@@ -121,6 +122,8 @@ class DemonGame : ApplicationAdapter() {
     private var heroAutoCombat = false
     private var heroAttackTimer = 0f
     private val bolts = mutableListOf<Bolt3D>()
+    private val defenseTowers = mutableListOf<DefenseTower3D>()
+    private var towerUpgradeLevel = 1
     private var towerFireTimer = 0f
     private var guardFireTimer = 0f
     private var blackMagicTimer = 0f
@@ -272,6 +275,7 @@ class DemonGame : ApplicationAdapter() {
         rebuildCastle()
         // Automated defense towers and a soldier camp around the keep.
         for (x in listOf(-8.2f,8.2f)) for (z in listOf(-6.8f,6.8f)) {
+            defenseTowers.add(DefenseTower3D(x,z))
             scene.add(ModelInstance(defenseTowerModel).apply { transform.setToTranslation(x,1.9f,z) })
             scene.add(ModelInstance(spikeModel).apply { transform.setToTranslation(x,4.8f,z) })
         }
@@ -519,7 +523,24 @@ class DemonGame : ApplicationAdapter() {
             "جاسوسان" -> if(food>=3) {food-=3;addPerson("scout",Random.nextFloat()*12f-6f,Random.nextFloat()*12f-6f);status="جاسوس تازه برای یافتن منابع فرستاده شد."} else status="غذای کافی برای جاسوس نداریم."
             "فتح" -> {land=(land+1).coerceAtMost(30);wood+=12;stone+=8;gold+=5;rebuildCastle();status="سرزمین تازه فتح شد و منابع به دست آمد."}
             "آب‌وآذوقه" -> {food+=25;water+=20;status="مردم برای بقا به جست‌وجوی آب و غذا فرستاده شدند."}
-            "ارتقا" -> if(gold>=20 && stone>=10){gold-=20;stone-=10;castleHp=(castleHp+20).coerceAtMost(100);army+=2;status="برج اهریمنی ارتقا یافت؛ دو نگهبان جادویی اضافه شدند."}else status="برای ارتقا ۲۰ طلا و ۱۰ سنگ لازم است."
+            "ارتقا" -> if(gold>=20 && stone>=10){gold-=20;stone-=10;castleHp=(castleHp+20).coerceAtMost(100);army+=2;status="قلعه ارتقا یافت؛ دو نگهبان جادویی اضافه شدند."}else status="برای ارتقا ۲۰ طلا و ۱۰ سنگ لازم است."
+            "برج‌ها" -> {
+                val spots=listOf(-15f to -12f,15f to -12f,-15f to 12f,15f to 12f,-22f to 0f,22f to 0f)
+                val spot=spots.firstOrNull { (x,z)-> defenseTowers.none { kotlin.math.abs(it.x-x)<2f && kotlin.math.abs(it.z-z)<2f } }
+                if(spot==null) status="تمام جایگاه‌های دفاعی پر شده‌اند؛ برج‌های موجود را ارتقا بده."
+                else if(wood>=12 && stone>=15 && iron>=5) {
+                    wood-=12;stone-=15;iron-=5
+                    defenseTowers.add(DefenseTower3D(spot.first,spot.second,towerUpgradeLevel))
+                    scene.add(ModelInstance(defenseTowerModel).apply { transform.setToTranslation(spot.first,1.9f,spot.second) })
+                    scene.add(ModelInstance(spikeModel).apply { transform.setToTranslation(spot.first,4.1f,spot.second) })
+                    status="برج دفاعی تازه ساخته شد؛ اکنون ${defenseTowers.size} برج از قلمرو محافظت می‌کنند."
+                } else status="برای ساخت برج به ۱۲ چوب، ۱۵ سنگ و ۵ آهن نیاز داری."
+            }
+            "ارتقای برج" -> if(gold>=18 && iron>=10 && stone>=10) {
+                gold-=18;iron-=10;stone-=10;towerUpgradeLevel=(towerUpgradeLevel+1).coerceAtMost(5)
+                defenseTowers.forEach { it.level=towerUpgradeLevel }
+                status="برج‌ها به سطح $towerUpgradeLevel رسیدند؛ برد و قدرت تیرها افزایش یافت."
+            } else status="برای ارتقای برج‌ها به ۱۸ طلا، ۱۰ آهن و ۱۰ سنگ نیاز داری."
             "ذخیره" -> save()
             "قلعه‌ها" -> focusCastle(selectedRivalCastle+1)
             "بازگشت" -> returnToHomeCastle()
@@ -715,10 +736,12 @@ class DemonGame : ApplicationAdapter() {
         towerFireTimer += dt
         if(towerFireTimer >= 1.1f && enemies.isNotEmpty()) {
             towerFireTimer = 0f
-            listOf(-8.2f to -6.8f, -8.2f to 6.8f, 8.2f to -6.8f, 8.2f to 6.8f).forEach { (tx,tz) ->
+            defenseTowers.forEach { tower ->
+                val tx=tower.x; val tz=tower.z
                 val target = enemies.minByOrNull { (it.x-tx)*(it.x-tx)+(it.z-tz)*(it.z-tz) }
-                if(target != null && (target.x-tx)*(target.x-tx)+(target.z-tz)*(target.z-tz) < 400f) {
-                    bolts.add(Bolt3D(tx,tz,target,ModelInstance(boltModel),2))
+                val range=18f+tower.level*3f
+                if(target != null && (target.x-tx)*(target.x-tx)+(target.z-tz)*(target.z-tz) < range*range) {
+                    bolts.add(Bolt3D(tx,tz,target,ModelInstance(boltModel),1+tower.level))
                 }
             }
         }
