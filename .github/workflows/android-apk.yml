@@ -2,7 +2,7 @@ name: Build Demon APK
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "graphics-dark-fantasy-upgrade"]
   workflow_dispatch:
 
 permissions:

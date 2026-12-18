@@ -30,6 +30,9 @@ private data class Person3D(
     var z: Float,
     var tx: Float,
     var tz: Float,
+    var destinationX: Float = tx,
+    var destinationZ: Float = tz,
+    var gateTransit: Boolean = false,
     var phase: Float = Random.nextFloat() * 6.28f,
     val body: ModelInstance,
     val head: ModelInstance,
@@ -68,6 +71,10 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var blackMagicModel: Model
     private lateinit var orbModel: Model
     private lateinit var treeModel: Model
+    private lateinit var treeTrunkModel: Model
+    private lateinit var treeCrownModel: Model
+    private lateinit var windowGlowModel: Model
+    private lateinit var bannerModel: Model
     private lateinit var workerBody: Model
     private lateinit var guardBody: Model
     private lateinit var scoutBody: Model
@@ -128,23 +135,25 @@ class DemonGame : ApplicationAdapter() {
         batch = ModelBatch()
         builder = ModelBuilder()
         env = Environment()
-        env.set(ColorAttribute(ColorAttribute.AmbientLight, .72f, .72f, .78f, 1f))
-        env.add(DirectionalLight().set(Color(1f, .92f, .78f, 1f), Vector3(-.6f, -1f, -.4f)))
+        // Dark-fantasy lighting: cool moonlight with a restrained warm key light.
+        env.set(ColorAttribute(ColorAttribute.AmbientLight, .38f, .39f, .48f, 1f))
+        env.add(DirectionalLight().set(Color(.62f, .70f, .94f, 1f), Vector3(-.6f, -1f, -.4f)))
+        env.add(DirectionalLight().set(Color(.42f, .18f, .24f, 1f), Vector3(.8f, -.45f, .2f)))
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.position.set(17f, 22f, 25f)
         camera.lookAt(0f, 0f, 0f)
         camera.near = .1f; camera.far = 150f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
-        groundModel = box(60f,.3f,60f, Color.valueOf("183e32"), attr)
-        tileA = box(2f,.035f,2f, Color.valueOf("285643"), attr)
-        tileB = box(2f,.035f,2f, Color.valueOf("214b3a"), attr)
-        wallModel = box(8f,2.4f,7f, Color.valueOf("74849b"), attr)
-        platformModel = box(7.2f,.55f,6.2f,Color.valueOf("aab8cd"),attr)
-        throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("43345f"),attr)
-        towerModel = box(1.25f,4f,1.25f, Color.valueOf("9aaac0"), attr)
-        towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("292638"), attr)
-        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("63506b"), attr)
-        roofModel = box(3.2f,.65f,3.2f, Color.valueOf("5b263d"), attr)
+        groundModel = box(60f,.3f,60f, Color.valueOf("101b22"), attr)
+        tileA = box(2f,.035f,2f, Color.valueOf("263b3b"), attr)
+        tileB = box(2f,.035f,2f, Color.valueOf("1b2d32"), attr)
+        wallModel = box(8f,2.4f,7f, Color.valueOf("424956"), attr)
+        platformModel = box(7.2f,.55f,6.2f,Color.valueOf("727887"),attr)
+        throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("30263e"),attr)
+        towerModel = box(1.25f,4f,1.25f, Color.valueOf("626b79"), attr)
+        towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("20202c"), attr)
+        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("493344"), attr)
+        roofModel = builder.createCone(3.2f,.95f,3.2f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("5b263d"))),attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
         enemyModel = sphere(.62f, Color.valueOf("8f293e"), attr)
         defenseTowerModel = box(1.35f,3.8f,1.35f,Color.valueOf("3b304d"),attr)
@@ -159,7 +168,11 @@ class DemonGame : ApplicationAdapter() {
         boltModel = sphere(.22f,Color.valueOf("ffd36a"),attr)
         blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
-        treeModel = sphere(.8f, Color.valueOf("327650"), attr)
+        treeModel = sphere(.8f, Color.valueOf("263f38"), attr)
+        treeTrunkModel = cylinder(.38f,1.7f,.38f,Color.valueOf("49352e"),attr)
+        treeCrownModel = sphere(.62f,Color.valueOf("35584a"),attr)
+        windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
+        bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
         workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
         guardBody = box(.62f,1.12f,.42f, Color.valueOf("69adf5"), attr)
         scoutBody = box(.55f,1.02f,.36f, Color.valueOf("f4c25c"), attr)
@@ -175,11 +188,16 @@ class DemonGame : ApplicationAdapter() {
         // رودخانه، درختان و تخته‌سنگ‌ها
         val river = box(1.25f,.08f,27f,Color.valueOf("287b9b"),attr)
         scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
-        for (i in 0 until 24) {
-            val x = Random.nextFloat()*48f-24f
-            val z = Random.nextFloat()*48f-24f
-            if (kotlin.math.abs(x)>8f || kotlin.math.abs(z)>8f) {
-                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,.8f,z); transform.scale(1f,1f+Random.nextFloat(),1f) })
+        // Layered trees replace the old single-sphere forest with trunks and overlapping crowns.
+        for (i in 0 until 42) {
+            val x = Random.nextFloat()*50f-25f
+            val z = Random.nextFloat()*50f-25f
+            if (kotlin.math.abs(x)>9f || kotlin.math.abs(z)>9f) {
+                val h = .85f + Random.nextFloat()*.75f
+                scene.add(ModelInstance(treeTrunkModel).apply { transform.setToTranslation(x,.82f,z); transform.scale(1f,h,1f) })
+                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,1.75f*h,z); transform.scale(1f,h,1f) })
+                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x-.34f,1.45f*h,z+.08f); transform.scale(.9f,1.05f,.9f) })
+                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x+.32f,1.48f*h,z-.12f); transform.scale(.82f,.9f,.82f) })
             }
         }
         rebuildCastle()
@@ -229,30 +247,59 @@ class DemonGame : ApplicationAdapter() {
         part(towerDarkModel,0f,6.65f,0f,.72f*scale,.9f,.72f*scale)
         part(roofModel,0f,7.65f,0f,.85f*scale,1f,.85f*scale)
         part(spikeModel,0f,9.0f,0f,1.15f,1.25f,1.15f)
+        // Crown-like battlements and blood-red windows give the keep a readable silhouette.
+        for (x in listOf(-3.1f,-1.55f,0f,1.55f,3.1f)) {
+            part(spikeModel,x,3.55f,-3.18f,.42f,.42f,.42f)
+            part(spikeModel,x,3.55f,3.18f,.42f,.42f,.42f)
+        }
+        for (z in listOf(-2.2f,0f,2.2f)) {
+            part(windowGlowModel,-2.43f,4.35f,z,1f,1f,1f)
+            part(windowGlowModel,2.43f,4.35f,z,1f,1f,1f)
+        }
+        part(bannerModel,-4.55f,3.2f,0f)
+        part(bannerModel,4.55f,3.2f,0f)
         part(throneBaseModel,0f,3.3f,0f)
         part(orbModel,0f,4.7f,0f,1.2f,1.2f,1.2f)
     }
 
-    private fun addStructure(model: Model, x: Float, y: Float, z: Float) {
-        scene.add(ModelInstance(model).apply { transform.setToTranslation(x,y,z) })
+    private fun addStructure(
+        model: Model, x: Float, y: Float, z: Float,
+        sx: Float = 1f, sy: Float = 1f, sz: Float = 1f
+    ) {
+        scene.add(ModelInstance(model).apply {
+            transform.setToTranslation(x,y,z)
+            transform.scale(sx,sy,sz)
+        })
     }
 
     private fun addWallSegment(x: Float, z: Float) {
         val inst = ModelInstance(villageWallModel)
         inst.transform.setToTranslation(x,.85f,z)
+        // Rotate east/west wall pieces so they follow the perimeter rather than all facing one way.
+        if (kotlin.math.abs(x) == 18f) inst.transform.rotate(Vector3.Y, 90f)
         scene.add(inst)
         villageWalls.add(VillageWallSegment(x,z,inst))
     }
 
     private fun buildVillageWalls() {
         // Every wall piece has independent health and can visibly collapse and rebuild.
+        // Four deliberate gate openings. Citizens must use these instead of walking through masonry.
         for (x in -18..18 step 3) {
-            addWallSegment(x.toFloat(),-15f)
+            if (x !in -3..3) addWallSegment(x.toFloat(),-15f)
             if (x !in -3..3) addWallSegment(x.toFloat(),15f)
         }
         for (z in -12..12 step 3) {
-            addWallSegment(-18f,z.toFloat())
-            addWallSegment(18f,z.toFloat())
+            if (z !in -3..3) addWallSegment(-18f,z.toFloat())
+            if (z !in -3..3) addWallSegment(18f,z.toFloat())
+        }
+        // Stone gateposts make the openings readable in the world.
+        for (z in listOf(-15f,15f)) for (x in listOf(-3.2f,3.2f)) {
+            addStructure(towerModel,x,.95f,z)
+            addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
+        }
+        for (x in listOf(-18f,18f)) for (z in listOf(-3.2f,3.2f)) {
+            addStructure(towerModel,x,.95f,z)
+            addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
         }
         for (x in listOf(-12f,0f,12f)) {
             addStructure(archerPostModel,x,1.9f,-15f)
@@ -346,19 +393,37 @@ class DemonGame : ApplicationAdapter() {
             val arrived = (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z) < 1.2f
             if(arrived || Random.nextFloat() < dt*.008f) {
                 val angle=Random.nextFloat()*MathUtils.PI2
-                val radius=when(p.kind) { "guard"->14f+Random.nextFloat()*3f; "scout"->19f+Random.nextFloat()*4f; else->12f+Random.nextFloat()*10f }
-                p.tx=MathUtils.cos(angle)*radius
-                p.tz=MathUtils.sin(angle)*radius
+                val radius=when(p.kind) { "guard"->10f+Random.nextFloat()*5f; "scout"->21f+Random.nextFloat()*5f; else->7f+Random.nextFloat()*11f }
+                var dx=MathUtils.cos(angle)*radius
+                var dz=MathUtils.sin(angle)*radius
                 if(p.kind=="worker") when(index%3) {
-                    0 -> { p.tx=if(p.tx<0f) -22f else 22f; p.tz*=.65f }
-                    1 -> { p.tx*=.65f; p.tz=if(p.tz<0f) -22f else 22f }
-                    else -> { p.tx=MathUtils.cos(angle)*16f; p.tz=MathUtils.sin(angle)*16f }
+                    0 -> { dx=if(dx<0f) -23f else 23f; dz*=.55f }
+                    1 -> { dx*=.55f; dz=if(dz<0f) -22f else 22f }
+                    else -> { dx=MathUtils.cos(angle)*14f; dz=MathUtils.sin(angle)*14f }
                 }
+                p.destinationX=dx.coerceIn(-26f,26f); p.destinationZ=dz.coerceIn(-26f,26f)
+                val inside=kotlin.math.abs(p.x)<18f && kotlin.math.abs(p.z)<15f
+                val outside=kotlin.math.abs(p.destinationX)>18f || kotlin.math.abs(p.destinationZ)>15f
+                if(inside && outside) {
+                    p.gateTransit=true
+                    when {
+                        kotlin.math.abs(p.destinationZ)>15f -> { p.tx=0f; p.tz=if(p.destinationZ<0f) -16.5f else 16.5f }
+                        else -> { p.tx=if(p.destinationX<0f) -19.5f else 19.5f; p.tz=0f }
+                    }
+                } else { p.gateTransit=false; p.tx=p.destinationX; p.tz=p.destinationZ }
+            }
+            // Once a citizen reaches the gate waypoint, continue to the forest destination.
+            if(p.gateTransit && (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z)<1.1f) {
+                p.tx=p.destinationX; p.tz=p.destinationZ; p.gateTransit=false
             }
             val speed=when(p.kind) { "scout"->2.7f; "guard"->1.65f; else->1.9f }
-            p.x+=(p.tx-p.x).coerceIn(-speed*dt,speed*dt)
-            p.z+=(p.tz-p.z).coerceIn(-speed*dt,speed*dt)
-            p.x=p.x.coerceIn(-27f,27f); p.z=p.z.coerceIn(-27f,27f)
+            val stepX=(p.tx-p.x).coerceIn(-speed*dt,speed*dt)
+            val stepZ=(p.tz-p.z).coerceIn(-speed*dt,speed*dt)
+            var nextX=p.x+stepX; var nextZ=p.z+stepZ
+            // Collision against the wall line: only the central gates are passable.
+            if((p.x<18f && nextX>=18f || p.x> -18f && nextX<=-18f) && kotlin.math.abs(p.z)>3f) nextX=p.x
+            if((p.z<15f && nextZ>=15f || p.z> -15f && nextZ<=-15f) && kotlin.math.abs(p.x)>3f) nextZ=p.z
+            p.x=nextX.coerceIn(-27f,27f); p.z=nextZ.coerceIn(-27f,27f)
             if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
                 when(p.kind) {
                     "scout" -> { gold=(gold+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
@@ -575,10 +640,18 @@ class DemonGame : ApplicationAdapter() {
         people3d.forEach { p ->
             val bob=MathUtils.sin(p.phase)*.045f
             p.shadow.transform.setToTranslation(p.x,.08f,p.z)
+            val stride = MathUtils.sin(p.phase * 2.4f) * 18f
+            val facing = MathUtils.atan2(p.tx - p.x, p.tz - p.z) * MathUtils.radiansToDegrees
             p.legs.transform.setToTranslation(p.x, .34f+bob,p.z)
+            p.legs.transform.rotate(Vector3.Y, facing)
+            p.legs.transform.rotate(Vector3.X, stride)
             p.body.transform.setToTranslation(p.x,.98f+bob,p.z)
+            p.body.transform.rotate(Vector3.Y, facing)
             p.head.transform.setToTranslation(p.x,1.78f+bob,p.z)
+            p.head.transform.rotate(Vector3.Y, facing)
             p.arms.transform.setToTranslation(p.x,.98f+bob,p.z)
+            p.arms.transform.rotate(Vector3.Y, facing)
+            p.arms.transform.rotate(Vector3.X, -stride * .65f)
             batch.render(p.shadow,env);batch.render(p.legs,env);batch.render(p.body,env);batch.render(p.arms,env);batch.render(p.head,env)
         }
         batch.end()
@@ -603,6 +676,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
