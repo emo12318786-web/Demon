@@ -127,6 +127,8 @@ class DemonGame : ApplicationAdapter() {
     private var wallRepairTimer = 0f
     private var autoRecruitTimer = 0f
     private var resourceTimer = 0f
+    private var ironMineTimer = 0f
+    private var heroSkillTimer = 0f
     private var autoBuildTimer = 0f
     private val castleParts = mutableListOf<ModelInstance>()
     private val villageWalls = mutableListOf<VillageWallSegment>()
@@ -153,7 +155,7 @@ class DemonGame : ApplicationAdapter() {
     var stone = 90; private set
     var food = 100; private set
     var water = 100; private set
-    var iron = 30; private set
+    var iron = 60; private set
     var gold = 50; private set
     var army = 8; private set
     var castleHp = 100; private set
@@ -524,8 +526,34 @@ class DemonGame : ApplicationAdapter() {
                 } else status="برای پژوهش ۱۰ طلا و ۵ آهن لازم است."
             }
             "معدن‌ها" -> {
-                if(selectedRivalCastle < 0) focusCastle(0)
-                status = "معدن‌های سنگ و بلور در کنار جاده‌های تجاری ساخته شده‌اند؛ برای دیدن آن‌ها دوربین را پایین‌تر بیاور."
+                if(ironMineTimer<=0f) {
+                    val mined=15+land*2
+                    iron=(iron+mined).coerceAtMost(9999)
+                    ironMineTimer=18f
+                    status="معدن آهن فعال شد: $mined آهن استخراج شد. تولید خودکار هم هر روز ادامه دارد."
+                } else status="معدن در حال استخراج است؛ ${ironMineTimer.toInt()} ثانیه دیگر آماده می‌شود."
+            }
+            "آذرخش" -> {
+                if(heroSkillTimer<=0f && gold>=8) {
+                    gold-=8
+                    val defeated=minOf(enemies.size,3)
+                    repeat(defeated){if(enemies.isNotEmpty()) enemies.removeAt(enemies.lastIndex)}
+                    heroSkillTimer=12f
+                    status="قدرت اهریمنی آذرخش فعال شد؛ $defeated دشمن نابود شدند."
+                } else status=if(gold<8) "برای آذرخش ۸ طلا لازم است." else "قدرت قهرمان هنوز در حال بازیابی است."
+            }
+            "شفا" -> {
+                if(heroSkillTimer<=0f && food>=5) {
+                    food-=5;castleHp=(castleHp+18).coerceAtMost(100);heroSkillTimer=12f
+                    status="جادوی شفا فعال شد؛ استحکام قلعه افزایش یافت."
+                } else status=if(food<5) "برای شفا ۵ غذا لازم است." else "قدرت قهرمان هنوز در حال بازیابی است."
+            }
+            "یورش" -> {
+                if(heroSkillTimer<=0f) {
+                    army+=2
+                    heroSkillTimer=12f
+                    status="فرمان یورش صادر شد؛ دو جنگجوی اهریمنی به سپاه پیوستند."
+                } else status="فرمان قهرمان در حال بازیابی است."
             }
             "تجارت" -> {
                 if(selectedRivalCastle < 0) status = "ابتدا «قلعه‌ها» را بزن و یک همسایه را انتخاب کن؛ سپس تجارت کن."
@@ -569,6 +597,8 @@ class DemonGame : ApplicationAdapter() {
             enemySpawnTimer = 24f + Random.nextFloat()*28f
             status = "چند دشمن در اطراف قلمرو دیده شدند؛ مدافعان آماده شوند."
         }
+        ironMineTimer=(ironMineTimer-dt).coerceAtLeast(0f)
+        heroSkillTimer=(heroSkillTimer-dt).coerceAtLeast(0f)
         if(time-lastTick>12f) {
             lastTick=time;day++
             val workers=people3d.count{it.kind=="worker"}
@@ -576,6 +606,7 @@ class DemonGame : ApplicationAdapter() {
             food=(food+workers/2+scouts).coerceAtMost(9999)-maxOf(1,people3d.size/8)
             water=(water+scouts/2).coerceAtLeast(0).coerceAtMost(9999)-maxOf(1,people3d.size/10)
             wood+=(workers/3)*(1+research/3);stone+=(workers/5)*(1+research/3);gold+=scouts/3
+            iron=(iron+maxOf(2, land + workers/18 + research)).coerceAtMost(9999)
             if(day%4==0) {
                 season=when(season) {"بهار"->"تابستان";"تابستان"->"پاییز";"پاییز"->"زمستان";else->"بهار"}
                 status="فصل تازه: "+season+". منابع و نیازهای مردم را بررسی کن."
