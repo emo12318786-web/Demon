@@ -68,6 +68,10 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var blackMagicModel: Model
     private lateinit var orbModel: Model
     private lateinit var treeModel: Model
+    private lateinit var treeTrunkModel: Model
+    private lateinit var treeCrownModel: Model
+    private lateinit var windowGlowModel: Model
+    private lateinit var bannerModel: Model
     private lateinit var workerBody: Model
     private lateinit var guardBody: Model
     private lateinit var scoutBody: Model
@@ -128,23 +132,25 @@ class DemonGame : ApplicationAdapter() {
         batch = ModelBatch()
         builder = ModelBuilder()
         env = Environment()
-        env.set(ColorAttribute(ColorAttribute.AmbientLight, .72f, .72f, .78f, 1f))
-        env.add(DirectionalLight().set(Color(1f, .92f, .78f, 1f), Vector3(-.6f, -1f, -.4f)))
+        // Dark-fantasy lighting: cool moonlight with a restrained warm key light.
+        env.set(ColorAttribute(ColorAttribute.AmbientLight, .38f, .39f, .48f, 1f))
+        env.add(DirectionalLight().set(Color(.62f, .70f, .94f, 1f), Vector3(-.6f, -1f, -.4f)))
+        env.add(DirectionalLight().set(Color(.42f, .18f, .24f, 1f), Vector3(.8f, -.45f, .2f)))
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.position.set(17f, 22f, 25f)
         camera.lookAt(0f, 0f, 0f)
         camera.near = .1f; camera.far = 150f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
-        groundModel = box(60f,.3f,60f, Color.valueOf("183e32"), attr)
-        tileA = box(2f,.035f,2f, Color.valueOf("285643"), attr)
-        tileB = box(2f,.035f,2f, Color.valueOf("214b3a"), attr)
-        wallModel = box(8f,2.4f,7f, Color.valueOf("74849b"), attr)
-        platformModel = box(7.2f,.55f,6.2f,Color.valueOf("aab8cd"),attr)
-        throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("43345f"),attr)
-        towerModel = box(1.25f,4f,1.25f, Color.valueOf("9aaac0"), attr)
-        towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("292638"), attr)
-        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("63506b"), attr)
-        roofModel = box(3.2f,.65f,3.2f, Color.valueOf("5b263d"), attr)
+        groundModel = box(60f,.3f,60f, Color.valueOf("101b22"), attr)
+        tileA = box(2f,.035f,2f, Color.valueOf("263b3b"), attr)
+        tileB = box(2f,.035f,2f, Color.valueOf("1b2d32"), attr)
+        wallModel = box(8f,2.4f,7f, Color.valueOf("424956"), attr)
+        platformModel = box(7.2f,.55f,6.2f,Color.valueOf("727887"),attr)
+        throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("30263e"),attr)
+        towerModel = box(1.25f,4f,1.25f, Color.valueOf("626b79"), attr)
+        towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("20202c"), attr)
+        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("493344"), attr)
+        roofModel = builder.createCone(3.2f,.95f,3.2f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("5b263d"))),attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
         enemyModel = sphere(.62f, Color.valueOf("8f293e"), attr)
         defenseTowerModel = box(1.35f,3.8f,1.35f,Color.valueOf("3b304d"),attr)
@@ -159,7 +165,11 @@ class DemonGame : ApplicationAdapter() {
         boltModel = sphere(.22f,Color.valueOf("ffd36a"),attr)
         blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
-        treeModel = sphere(.8f, Color.valueOf("327650"), attr)
+        treeModel = sphere(.8f, Color.valueOf("263f38"), attr)
+        treeTrunkModel = cylinder(.38f,1.7f,.38f,Color.valueOf("49352e"),attr)
+        treeCrownModel = sphere(.62f,Color.valueOf("35584a"),attr)
+        windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
+        bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
         workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
         guardBody = box(.62f,1.12f,.42f, Color.valueOf("69adf5"), attr)
         scoutBody = box(.55f,1.02f,.36f, Color.valueOf("f4c25c"), attr)
@@ -175,11 +185,16 @@ class DemonGame : ApplicationAdapter() {
         // رودخانه، درختان و تخته‌سنگ‌ها
         val river = box(1.25f,.08f,27f,Color.valueOf("287b9b"),attr)
         scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
-        for (i in 0 until 24) {
-            val x = Random.nextFloat()*48f-24f
-            val z = Random.nextFloat()*48f-24f
-            if (kotlin.math.abs(x)>8f || kotlin.math.abs(z)>8f) {
-                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,.8f,z); transform.scale(1f,1f+Random.nextFloat(),1f) })
+        // Layered trees replace the old single-sphere forest with trunks and overlapping crowns.
+        for (i in 0 until 42) {
+            val x = Random.nextFloat()*50f-25f
+            val z = Random.nextFloat()*50f-25f
+            if (kotlin.math.abs(x)>9f || kotlin.math.abs(z)>9f) {
+                val h = .85f + Random.nextFloat()*.75f
+                scene.add(ModelInstance(treeTrunkModel).apply { transform.setToTranslation(x,.82f,z); transform.scale(1f,h,1f) })
+                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,1.75f*h,z); transform.scale(1f,h,1f) })
+                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x-.34f,1.45f*h,z+.08f); transform.scale(.9f,1.05f,.9f) })
+                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x+.32f,1.48f*h,z-.12f); transform.scale(.82f,.9f,.82f) })
             }
         }
         rebuildCastle()
@@ -229,6 +244,17 @@ class DemonGame : ApplicationAdapter() {
         part(towerDarkModel,0f,6.65f,0f,.72f*scale,.9f,.72f*scale)
         part(roofModel,0f,7.65f,0f,.85f*scale,1f,.85f*scale)
         part(spikeModel,0f,9.0f,0f,1.15f,1.25f,1.15f)
+        // Crown-like battlements and blood-red windows give the keep a readable silhouette.
+        for (x in listOf(-3.1f,-1.55f,0f,1.55f,3.1f)) {
+            part(spikeModel,x,3.55f,-3.18f,.42f,.42f,.42f)
+            part(spikeModel,x,3.55f,3.18f,.42f,.42f,.42f)
+        }
+        for (z in listOf(-2.2f,0f,2.2f)) {
+            part(windowGlowModel,-2.43f,4.35f,z,1f,1f,1f)
+            part(windowGlowModel,2.43f,4.35f,z,1f,1f,1f)
+        }
+        part(bannerModel,-4.55f,3.2f,0f)
+        part(bannerModel,4.55f,3.2f,0f)
         part(throneBaseModel,0f,3.3f,0f)
         part(orbModel,0f,4.7f,0f,1.2f,1.2f,1.2f)
     }
@@ -603,6 +629,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
