@@ -23,6 +23,8 @@ import kotlin.random.Random
 private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance)
 private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
 private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
+private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Float, var z: Float, var tx: Float, var tz: Float, val body: ModelInstance, val head: ModelInstance, var timer: Float = 0f)
+private data class RealmTraveller(val realm: Int, var progress: Float, var direction: Float, val body: ModelInstance, val head: ModelInstance)
 
 private data class Person3D(
     var kind: String,
@@ -75,6 +77,13 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var treeCrownModel: Model
     private lateinit var windowGlowModel: Model
     private lateinit var bannerModel: Model
+    private lateinit var roadModel: Model
+    private lateinit var mineModel: Model
+    private lateinit var oreModel: Model
+    private lateinit var dragonBodyModel: Model
+    private lateinit var dragonWingModel: Model
+    private lateinit var dragonHeadModel: Model
+    private lateinit var dragonTailModel: Model
     private lateinit var workerBody: Model
     private lateinit var guardBody: Model
     private lateinit var scoutBody: Model
@@ -84,6 +93,13 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var shadowModel: Model
     private val scene = mutableListOf<ModelInstance>()
     private val people3d = mutableListOf<Person3D>()
+    private val realmResidents = mutableListOf<RealmResident>()
+    private val realmTravellers = mutableListOf<RealmTraveller>()
+    private lateinit var dragonBody: ModelInstance
+    private lateinit var dragonHead: ModelInstance
+    private lateinit var dragonWingLeft: ModelInstance
+    private lateinit var dragonWingRight: ModelInstance
+    private lateinit var dragonTail: ModelInstance
     private val enemies = mutableListOf<Enemy3D>()
     private val bolts = mutableListOf<Bolt3D>()
     private var towerFireTimer = 0f
@@ -183,6 +199,13 @@ class DemonGame : ApplicationAdapter() {
         treeCrownModel = sphere(.62f,Color.valueOf("35584a"),attr)
         windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
         bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
+        roadModel = box(2.8f,.12f,58f,Color.valueOf("594d48"),attr)
+        mineModel = box(3.2f,2.4f,2.8f,Color.valueOf("3d4149"),attr)
+        oreModel = sphere(.62f,Color.valueOf("68a9bd"),attr)
+        dragonBodyModel = sphere(2.2f,Color.valueOf("3b202f"),attr)
+        dragonWingModel = box(4.4f,.22f,2.3f,Color.valueOf("632a42"),attr)
+        dragonHeadModel = sphere(1.05f,Color.valueOf("542236"),attr)
+        dragonTailModel = box(.5f,.55f,3.8f,Color.valueOf("2b1c2a"),attr)
         workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
         guardBody = box(.62f,1.12f,.42f, Color.valueOf("69adf5"), attr)
         scoutBody = box(.55f,1.02f,.36f, Color.valueOf("f4c25c"), attr)
@@ -228,6 +251,13 @@ class DemonGame : ApplicationAdapter() {
         addStructure(kitchenModel,-7f,.85f,13f)
         buildVillageWalls()
         rivalCastlePositions.forEachIndexed { index, pos -> addRivalCastle(pos.first, pos.second, index) }
+        buildRealmRoadsAndMines()
+        createRealmResidents()
+        dragonBody = ModelInstance(dragonBodyModel)
+        dragonHead = ModelInstance(dragonHeadModel)
+        dragonWingLeft = ModelInstance(dragonWingModel)
+        dragonWingRight = ModelInstance(dragonWingModel)
+        dragonTail = ModelInstance(dragonTailModel)
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
     }
@@ -351,6 +381,45 @@ class DemonGame : ApplicationAdapter() {
         }
     }
 
+    private fun buildRealmRoadsAndMines() {
+        val rotations = listOf(-42f,42f,42f,-42f)
+        rivalCastlePositions.forEachIndexed { i, pos ->
+            addStructure(roadModel, pos.first*.48f, .025f, pos.second*.48f)
+            scene.last().transform.rotate(Vector3.Y, rotations[i])
+            val mx = pos.first*.62f + if(pos.first<0) -3f else 3f
+            val mz = pos.second*.62f + if(pos.second<0) -3f else 3f
+            addStructure(mineModel,mx,1.15f,mz)
+            addStructure(roofModel,mx,2.55f,mz,.65f,.7f,.65f)
+            repeat(3) { n -> addStructure(oreModel,mx-1.1f+n*1.1f,.72f,mz+1.65f) }
+            for(t in 1..3) {
+                addStructure(bannerModel,pos.first*t*.22f,.8f,pos.second*t*.22f,.55f,.65f,.55f)
+            }
+        }
+    }
+
+    private fun createRealmResidents() {
+        rivalCastlePositions.forEachIndexed { index, pos ->
+            repeat(7) { n ->
+                val x=pos.first+(Random.nextFloat()*7f-3.5f)
+                val z=pos.second+(Random.nextFloat()*7f-3.5f)
+                realmResidents.add(RealmResident(pos.first,pos.second,x,z,
+                    pos.first+(Random.nextFloat()*7f-3.5f),pos.second+(Random.nextFloat()*7f-3.5f),
+                    ModelInstance(if((n+index)%3==0) guardBody else workerBody),ModelInstance(skinModel)))
+            }
+            repeat(2) { n ->
+                realmTravellers.add(RealmTraveller(index,n*.45f,if(n%2==0) 1f else -1f,
+                    ModelInstance(if(index%2==0) scoutBody else workerBody),ModelInstance(skinModel)))
+            }
+        }
+    }
+
+    private fun returnToHomeCastle() {
+        selectedRivalCastle = -1
+        cameraTargetX = 0f; cameraTargetZ = 0f
+        cameraDistance = 38f; cameraYaw = 35f; cameraElevation = 38f
+        status = "به قلعه اصلی برگشتی؛ اژدهای نگهبان بالای قلمرو گشت می‌زند."
+    }
+
     fun queueCameraGesture(dx: Float, dy: Float, zoomFactor: Float = 1f) {
         pendingCameraDragX += dx
         pendingCameraDragY += dy
@@ -403,6 +472,11 @@ class DemonGame : ApplicationAdapter() {
             "ارتقا" -> if(gold>=20 && stone>=10){gold-=20;stone-=10;castleHp=(castleHp+20).coerceAtMost(100);army+=2;status="برج اهریمنی ارتقا یافت؛ دو نگهبان جادویی اضافه شدند."}else status="برای ارتقا ۲۰ طلا و ۱۰ سنگ لازم است."
             "ذخیره" -> save()
             "قلعه‌ها" -> focusCastle(selectedRivalCastle+1)
+            "بازگشت" -> returnToHomeCastle()
+            "معدن‌ها" -> {
+                if(selectedRivalCastle < 0) focusCastle(0)
+                status = "معدن‌های سنگ و بلور در کنار جاده‌های تجاری ساخته شده‌اند؛ برای دیدن آن‌ها دوربین را پایین‌تر بیاور."
+            }
             "تجارت" -> {
                 if(selectedRivalCastle < 0) status = "ابتدا «قلعه‌ها» را بزن و یک همسایه را انتخاب کن؛ سپس تجارت کن."
                 else if(wood >= 15) { wood -= 15; gold += 8; status = "با قلعه همسایه " + (selectedRivalCastle+1) + " دادوستد شد: ۱۵ چوب در برابر ۸ طلا." }
@@ -462,6 +536,22 @@ class DemonGame : ApplicationAdapter() {
                 status="مهاجمان به قلعه نزدیک شدند؛ نگهبانان دفاع می‌کنند."
                 if(army>people3d.count{it.kind=="guard"}) { castleHp=(castleHp+3).coerceAtMost(100);status="نگهبانان یورش دشمن را دفع کردند." }
             }
+        }
+        realmResidents.forEach { r ->
+            r.timer += dt
+            if(r.timer > 2.2f || (r.tx-r.x)*(r.tx-r.x)+(r.tz-r.z)*(r.tz-r.z) < .7f) {
+                r.timer = 0f
+                r.tx = r.homeX + Random.nextFloat()*9f-4.5f
+                r.tz = r.homeZ + Random.nextFloat()*9f-4.5f
+            }
+            val dx=r.tx-r.x; val dz=r.tz-r.z
+            val d=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
+            r.x += dx/d*dt*1.25f; r.z += dz/d*dt*1.25f
+        }
+        realmTravellers.forEach { t ->
+            t.progress += dt*.035f*t.direction
+            if(t.progress >= 1f) { t.progress=1f; t.direction=-1f; status="کاروان به قلعه همسایه ${t.realm+1} رسید." }
+            if(t.progress <= 0f) { t.progress=0f; t.direction=1f }
         }
         // Individual workers, hunters and scouts take separate routes into the surrounding forest.
         people3d.forEachIndexed { index, p ->
@@ -717,6 +807,33 @@ class DemonGame : ApplicationAdapter() {
             magic.transform.scale(1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f)
             batch.render(magic,env)
         }
+        val dragonX=MathUtils.cos(time*.24f)*9.5f
+        val dragonZ=MathUtils.sin(time*.24f)*8f
+        val dragonY=8.5f+MathUtils.sin(time*1.7f)*.45f
+        val dragonFacing= -time*.24f*MathUtils.radiansToDegrees+90f
+        dragonBody.transform.setToTranslation(dragonX,dragonY,dragonZ)
+        dragonBody.transform.rotate(Vector3.Y,dragonFacing)
+        dragonHead.transform.setToTranslation(dragonX+MathUtils.cos(time*.24f)*1.25f,dragonY+.15f,dragonZ-MathUtils.sin(time*.24f)*1.25f)
+        dragonWingLeft.transform.setToTranslation(dragonX-1.25f,dragonY+.15f,dragonZ)
+        dragonWingLeft.transform.rotate(Vector3.Z,22f+MathUtils.sin(time*7f)*18f)
+        dragonWingRight.transform.setToTranslation(dragonX+1.25f,dragonY+.15f,dragonZ)
+        dragonWingRight.transform.rotate(Vector3.Z,-22f-MathUtils.sin(time*7f)*18f)
+        dragonTail.transform.setToTranslation(dragonX,dragonY-.15f,dragonZ+2.35f)
+        dragonTail.transform.rotate(Vector3.Y,dragonFacing)
+        batch.render(dragonBody,env); batch.render(dragonHead,env)
+        batch.render(dragonWingLeft,env); batch.render(dragonWingRight,env); batch.render(dragonTail,env)
+        realmResidents.forEach { r ->
+            r.body.transform.setToTranslation(r.x,.95f,r.z)
+            r.head.transform.setToTranslation(r.x,1.72f,r.z)
+            batch.render(r.body,env); batch.render(r.head,env)
+        }
+        realmTravellers.forEach { t ->
+            val pos=rivalCastlePositions[t.realm]
+            val x=pos.first*t.progress; val z=pos.second*t.progress
+            t.body.transform.setToTranslation(x,.95f,z)
+            t.head.transform.setToTranslation(x,1.72f,z)
+            batch.render(t.body,env); batch.render(t.head,env)
+        }
         people3d.forEach { p ->
             val bob=MathUtils.sin(p.phase)*.045f
             p.shadow.transform.setToTranslation(p.x,.08f,p.z)
@@ -756,6 +873,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
