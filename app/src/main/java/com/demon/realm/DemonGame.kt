@@ -275,6 +275,8 @@ class DemonGame : ApplicationAdapter() {
     private fun addWallSegment(x: Float, z: Float) {
         val inst = ModelInstance(villageWallModel)
         inst.transform.setToTranslation(x,.85f,z)
+        // Rotate east/west wall pieces so they follow the perimeter rather than all facing one way.
+        if (kotlin.math.abs(x) == 18f) inst.transform.rotate(Vector3.Y, 90f)
         scene.add(inst)
         villageWalls.add(VillageWallSegment(x,z,inst))
     }
