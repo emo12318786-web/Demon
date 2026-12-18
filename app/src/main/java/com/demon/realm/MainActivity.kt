@@ -69,7 +69,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}", width*.36f, 48*s, p)
         buttons.clear()
-        val labels=listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","ذخیره","راهنما","قلعه‌ها","تجارت","بازگشت","معدن‌ها","اتحاد","پژوهش","آذرخش","شفا","یورش")
+        val labels=listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","ذخیره","راهنما","قلعه‌ها","تجارت","بازگشت","معدن‌ها","اتحاد","پژوهش","آذرخش","شفا","یورش","قهرمان")
         val columns=5
         val bw=88*s; val bh=30*s; val gap=5*s; val x0=width-(bw+gap)*columns-10*s
         labels.forEachIndexed { i,label ->
