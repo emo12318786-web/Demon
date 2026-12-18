@@ -69,8 +69,8 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}٪  دیوار روستا ${game.villageWallHealth}٪", width*.36f, 48*s, p)
         buttons.clear()
-        val labels=listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","ذخیره","راهنما","قلعه‌ها","تجارت")
-        val columns=5
+        val labels=listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","ذخیره","راهنما","قلعه‌ها","تجارت","بازگشت","معدن‌ها")
+        val columns=4
         val bw=88*s; val bh=30*s; val gap=5*s; val x0=width-(bw+gap)*columns-10*s
         labels.forEachIndexed { i,label ->
             val row=i/columns; val col=i%columns
