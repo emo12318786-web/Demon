@@ -104,6 +104,16 @@ class DemonGame : ApplicationAdapter() {
     private val villageWalls = mutableListOf<VillageWallSegment>()
     private var lastTick = 0f
     private var time = 0f
+    private var cameraYaw = 35f
+    private var cameraElevation = 38f
+    private var cameraDistance = 38f
+    private var cameraTargetX = 0f
+    private var cameraTargetZ = 0f
+    @Volatile private var pendingCameraDragX = 0f
+    @Volatile private var pendingCameraDragY = 0f
+    @Volatile private var pendingCameraZoom = 1f
+    private val rivalCastlePositions = listOf(-38f to -38f, 38f to -38f, -38f to 38f, 38f to 38f)
+    private var selectedRivalCastle = -1
     @Volatile private var fatalError = false
     var day = 1; private set
     var land = 1; private set
@@ -142,9 +152,9 @@ class DemonGame : ApplicationAdapter() {
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.position.set(17f, 22f, 25f)
         camera.lookAt(0f, 0f, 0f)
-        camera.near = .1f; camera.far = 150f; camera.update()
+        camera.near = .1f; camera.far = 220f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
-        groundModel = box(60f,.3f,60f, Color.valueOf("101b22"), attr)
+        groundModel = box(110f,.3f,110f, Color.valueOf("101b22"), attr)
         tileA = box(2f,.035f,2f, Color.valueOf("263b3b"), attr)
         tileB = box(2f,.035f,2f, Color.valueOf("1b2d32"), attr)
         wallModel = box(8f,2.4f,7f, Color.valueOf("424956"), attr)
@@ -217,6 +227,7 @@ class DemonGame : ApplicationAdapter() {
         addStructure(workshopModel,14f,.9f,-7f)
         addStructure(kitchenModel,-7f,.85f,13f)
         buildVillageWalls()
+        rivalCastlePositions.forEachIndexed { index, pos -> addRivalCastle(pos.first, pos.second, index) }
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
     }
@@ -311,6 +322,64 @@ class DemonGame : ApplicationAdapter() {
         }
     }
 
+    private fun addRivalCastle(x: Float, z: Float, index: Int) {
+        val scale = if(index % 2 == 0) 1f else .88f
+        addStructure(wallModel, x, 1.1f, z, scale, 1f, scale)
+        addStructure(platformModel, x, 2.45f, z, scale, 1f, scale)
+        addStructure(towerDarkModel, x, 3.8f, z, .72f*scale, .85f, .72f*scale)
+        addStructure(towerFloorModel, x, 4.9f, z, .8f*scale, 1f, .8f*scale)
+        addStructure(roofModel, x, 6.05f, z, .72f*scale, .9f, .72f*scale)
+        for (dx in listOf(-4.3f,4.3f)) for (dz in listOf(-3.8f,3.8f)) {
+            addStructure(towerModel, x+dx, 2.8f, z+dz, .82f, .9f, .82f)
+            addStructure(spikeModel, x+dx, 4.9f, z+dz, .55f, .8f, .55f)
+        }
+        for (dx in listOf(-7f, -3.5f, 0f, 3.5f, 7f)) {
+            addStructure(villageWallModel, x+dx, .85f, z-6.5f)
+            addStructure(villageWallModel, x+dx, .85f, z+6.5f)
+        }
+        for (dz in listOf(-3.25f,0f,3.25f)) {
+            addStructure(villageWallModel, x-7f, .85f, z+dz)
+            addStructure(villageWallModel, x+7f, .85f, z+dz)
+        }
+        addStructure(bannerModel, x-4.8f, 2.8f, z)
+        addStructure(bannerModel, x+4.8f, 2.8f, z)
+        repeat(4) { n ->
+            val px = x + (n%2)*2.2f - 1.1f
+            val pz = z + (n/2)*2.2f - 1.1f
+            scene.add(ModelInstance(if(index%2==0) guardBody else workerBody).apply { transform.setToTranslation(px,.65f,pz) })
+            scene.add(ModelInstance(skinModel).apply { transform.setToTranslation(px,1.45f,pz) })
+        }
+    }
+
+    fun queueCameraGesture(dx: Float, dy: Float, zoomFactor: Float = 1f) {
+        pendingCameraDragX += dx
+        pendingCameraDragY += dy
+        if(zoomFactor.isFinite() && zoomFactor > 0f) pendingCameraZoom = (pendingCameraZoom * zoomFactor).coerceIn(.75f,1.35f)
+    }
+
+    private fun updateCameraFromInput() {
+        val dx = pendingCameraDragX; val dy = pendingCameraDragY; val zoom = pendingCameraZoom
+        pendingCameraDragX = 0f; pendingCameraDragY = 0f; pendingCameraZoom = 1f
+        cameraYaw = (cameraYaw - dx*.28f) % 360f
+        cameraElevation = (cameraElevation + dy*.18f).coerceIn(18f,72f)
+        cameraDistance = (cameraDistance / zoom).coerceIn(14f,88f)
+        val elev = cameraElevation * MathUtils.degreesToRadians
+        val yaw = cameraYaw * MathUtils.degreesToRadians
+        val horizontal = cameraDistance * MathUtils.cos(elev)
+        camera.position.set(cameraTargetX + MathUtils.sin(yaw)*horizontal,
+            cameraDistance * MathUtils.sin(elev), cameraTargetZ + MathUtils.cos(yaw)*horizontal)
+        camera.lookAt(cameraTargetX, 0f, cameraTargetZ)
+        camera.update()
+    }
+
+    private fun focusCastle(index: Int) {
+        selectedRivalCastle = (index + rivalCastlePositions.size) % rivalCastlePositions.size
+        cameraTargetX = rivalCastlePositions[selectedRivalCastle].first
+        cameraTargetZ = rivalCastlePositions[selectedRivalCastle].second
+        cameraDistance = 25f
+        status = "نمای قلعه همسایه " + (selectedRivalCastle+1) + "؛ با کشیدن انگشت دوربین را بچرخان و با دو انگشت بزرگ‌نمایی کن."
+    }
+
     private fun addPerson(kind:String,x:Float,z:Float) {
         val bodyModel=when(kind){"guard"->guardBody;"scout"->scoutBody;else->workerBody}
         val p=Person3D(kind,x,z,x+Random.nextFloat()*5f-2.5f,z+Random.nextFloat()*5f-2.5f,
@@ -333,7 +402,14 @@ class DemonGame : ApplicationAdapter() {
             "آب‌وآذوقه" -> {food+=25;water+=20;status="مردم برای بقا به جست‌وجوی آب و غذا فرستاده شدند."}
             "ارتقا" -> if(gold>=20 && stone>=10){gold-=20;stone-=10;castleHp=(castleHp+20).coerceAtMost(100);army+=2;status="برج اهریمنی ارتقا یافت؛ دو نگهبان جادویی اضافه شدند."}else status="برای ارتقا ۲۰ طلا و ۱۰ سنگ لازم است."
             "ذخیره" -> save()
-            "راهنما" -> status="مردم خودکار منابع می‌یابند؛ خانه و چاه و برج با ساخت قلعه گسترش می‌یابند."
+            "قلعه‌ها" -> focusCastle(selectedRivalCastle+1)
+            "تجارت" -> {
+                if(selectedRivalCastle < 0) status = "ابتدا «قلعه‌ها» را بزن و یک همسایه را انتخاب کن؛ سپس تجارت کن."
+                else if(wood >= 15) { wood -= 15; gold += 8; status = "با قلعه همسایه " + (selectedRivalCastle+1) + " دادوستد شد: ۱۵ چوب در برابر ۸ طلا." }
+                else if(food >= 20) { food -= 20; stone += 8; status = "با قلعه همسایه " + (selectedRivalCastle+1) + " دادوستد شد: ۲۰ غذا در برابر ۸ سنگ." }
+                else status = "برای تجارت به ۱۵ چوب یا ۲۰ غذا نیاز داری."
+            }
+            "راهنما" -> status="با یک انگشت روی زمین بکش تا دوربین بچرخد؛ دو انگشت برای بزرگ‌نمایی. «قلعه‌ها» همسایه‌ها را نشان می‌دهد و «تجارت» مبادله منابع را انجام می‌دهد."
         }
     }
 
@@ -401,16 +477,19 @@ class DemonGame : ApplicationAdapter() {
                     1 -> { dx*=.55f; dz=if(dz<0f) -22f else 22f }
                     else -> { dx=MathUtils.cos(angle)*14f; dz=MathUtils.sin(angle)*14f }
                 }
-                p.destinationX=dx.coerceIn(-26f,26f); p.destinationZ=dz.coerceIn(-26f,26f)
-                val inside=kotlin.math.abs(p.x)<18f && kotlin.math.abs(p.z)<15f
-                val outside=kotlin.math.abs(p.destinationX)>18f || kotlin.math.abs(p.destinationZ)>15f
-                if(inside && outside) {
-                    p.gateTransit=true
-                    when {
-                        kotlin.math.abs(p.destinationZ)>15f -> { p.tx=0f; p.tz=if(p.destinationZ<0f) -16.5f else 16.5f }
-                        else -> { p.tx=if(p.destinationX<0f) -19.5f else 19.5f; p.tz=0f }
-                    }
-                } else { p.gateTransit=false; p.tx=p.destinationX; p.tz=p.destinationZ }
+                val side = Random.nextInt(4)
+                p.gateTransit = true
+                when(side) {
+                    0 -> { p.destinationX=Random.nextFloat()*28f-14f; p.destinationZ=-24f; p.tx=p.destinationX; p.tz=-16.5f }
+                    1 -> { p.destinationX=Random.nextFloat()*28f-14f; p.destinationZ=24f; p.tx=p.destinationX; p.tz=16.5f }
+                    2 -> { p.destinationX=-26f; p.destinationZ=Random.nextFloat()*22f-11f; p.tx=-19.5f; p.tz=p.destinationZ }
+                    else -> { p.destinationX=26f; p.destinationZ=Random.nextFloat()*22f-11f; p.tx=19.5f; p.tz=p.destinationZ }
+                }
+                if(p.kind=="guard") {
+                    p.gateTransit=false
+                    p.destinationX=Random.nextFloat()*24f-12f; p.destinationZ=Random.nextFloat()*20f-10f
+                    p.tx=p.destinationX; p.tz=p.destinationZ
+                }
             }
             // Once a citizen reaches the gate waypoint, continue to the forest destination.
             if(p.gateTransit && (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z)<1.1f) {
@@ -620,7 +699,8 @@ class DemonGame : ApplicationAdapter() {
         Gdx.gl.glClearColor(.035f,.09f,.075f,1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST)
-        camera.viewportWidth=Gdx.graphics.width.toFloat();camera.viewportHeight=Gdx.graphics.height.toFloat();camera.update()
+        camera.viewportWidth=Gdx.graphics.width.toFloat();camera.viewportHeight=Gdx.graphics.height.toFloat()
+        updateCameraFromInput()
         batch.begin(camera)
         scene.forEach { batch.render(it,env) }
         enemies.forEach { e ->
