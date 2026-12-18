@@ -65,12 +65,12 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         p.color = Color.WHITE; p.textSize=16*s; p.typeface=Typeface.create("sans-serif", Typeface.BOLD)
         c.drawText("DEMON — قلمرو اهریمن", 18*s, 29*s, p)
         p.textSize=10*s
-        c.drawText("روز ${game.day} • دشمنان ${game.enemyCount} • قلمرو ${game.land} • جمعیت ${game.people}", 18*s, 48*s, p)
+        c.drawText("روز ${game.day} • ${game.season} • رضایت ${game.happiness}% • دشمنان ${game.enemyCount}", 18*s, 48*s, p)
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
-        c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}٪  دیوار روستا ${game.villageWallHealth}٪", width*.36f, 48*s, p)
+        c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}", width*.36f, 48*s, p)
         buttons.clear()
-        val labels=listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","ذخیره","راهنما","قلعه‌ها","تجارت","بازگشت","معدن‌ها")
-        val columns=4
+        val labels=listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","ذخیره","راهنما","قلعه‌ها","تجارت","بازگشت","معدن‌ها","اتحاد","پژوهش")
+        val columns=5
         val bw=88*s; val bh=30*s; val gap=5*s; val x0=width-(bw+gap)*columns-10*s
         labels.forEachIndexed { i,label ->
             val row=i/columns; val col=i%columns
