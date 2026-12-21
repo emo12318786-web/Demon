@@ -87,7 +87,9 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var mineModel: Model
     private lateinit var oreModel: Model
     private lateinit var ironOreModel: Model
-    private lateinit var forgeModel: Model
+    private lateinit var stoneOreModel: Model
+    private lateinit var goldOreModel: Model
+    private lateinit var forgeModel
     private lateinit var forgeRoofModel: Model
     private lateinit var anvilModel: Model
     private lateinit var chimneyModel: Model
@@ -168,7 +170,7 @@ class DemonGame : ApplicationAdapter() {
     @Volatile private var pendingCameraDragX = 0f
     @Volatile private var pendingCameraDragY = 0f
     @Volatile private var pendingCameraZoom = 1f
-    private val rivalCastlePositions = listOf(-38f to -38f, 38f to -38f, -38f to 38f, 38f to 38f)
+    private val rivalCastlePositions = listOf(-40f to -40f, 40f to -40f, -40f to 40f, 40f to 40f, 0f to -43f, 43f to 0f, 0f to 43f, -43f to 0f)
     private var selectedRivalCastle = -1
     @Volatile private var fatalError = false
     var day = 1; private set
@@ -251,6 +253,8 @@ class DemonGame : ApplicationAdapter() {
         mineModel = box(3.2f,2.4f,2.8f,Color.valueOf("3d4149"),attr)
         oreModel = sphere(.62f,Color.valueOf("68a9bd"),attr)
         ironOreModel = sphere(.58f,Color.valueOf("687b8b"),attr)
+        stoneOreModel = sphere(.68f,Color.valueOf("858b98"),attr)
+        goldOreModel = sphere(.52f,Color.valueOf("f3c64f"),attr)
         forgeModel = box(3.5f,2.25f,3f,Color.valueOf("55434a"),attr)
         forgeRoofModel = builder.createCone(2.65f,.9f,2.45f,4,Material(ColorAttribute.createDiffuse(Color.valueOf("392b38"))),attr)
         anvilModel = box(1.15f,.38f,.62f,Color.valueOf("353d49"),attr)
@@ -349,7 +353,7 @@ class DemonGame : ApplicationAdapter() {
 
     private fun rebuildCastle() {
         castleParts.forEach { scene.remove(it) }; castleParts.clear()
-        val scale = 1f + (land-1).coerceAtMost(15)*.055f
+        val scale = 1f + (land-1).coerceAtMost(30)*.075f
         fun part(model:Model,x:Float,y:Float,z:Float,sx:Float=1f,sy:Float=1f,sz:Float=1f) {
             val i=ModelInstance(model); i.transform.setToTranslation(x,y,z); i.transform.scale(sx,sy,sz)
             castleParts.add(i); scene.add(i)
@@ -478,10 +482,10 @@ class DemonGame : ApplicationAdapter() {
     }
 
     private fun buildRealmRoadsAndMines() {
-        val rotations = listOf(-42f,42f,42f,-42f)
+        // Eight paved spokes connect every neighboring realm to the central trade crossroads.
         rivalCastlePositions.forEachIndexed { i, pos ->
-            addStructure(roadModel, pos.first*.48f, .025f, pos.second*.48f)
-            scene.last().transform.rotate(Vector3.Y, rotations[i])
+            addStructure(roadModel, pos.first*.49f, .035f, pos.second*.49f, 1f, 1f, .82f)
+            scene.last().transform.rotate(Vector3.Y, MathUtils.atan2(pos.first, pos.second) * MathUtils.radiansToDegrees)
             val mx = pos.first*.62f + if(pos.first<0) -3f else 3f
             val mz = pos.second*.62f + if(pos.second<0) -3f else 3f
             addStructure(mineModel,mx,1.15f,mz)
@@ -489,6 +493,8 @@ class DemonGame : ApplicationAdapter() {
             repeat(3) { n ->
                 addStructure(oreModel,mx-1.1f+n*1.1f,.72f,mz+1.65f)
                 addStructure(ironOreModel,mx-1.0f+n*1.0f,.62f,mz-1.7f)
+                addStructure(stoneOreModel,mx-1.0f+n*1.0f,.68f,mz+2.65f,.8f,.8f,.8f)
+                addStructure(goldOreModel,mx-1.0f+n*1.0f,.62f,mz-2.65f,.85f,.85f,.85f)
             }
             // A working-looking forge district sits beside each rival mine.
             val fx=mx + if(pos.first<0) 5.2f else -5.2f
@@ -595,7 +601,7 @@ class DemonGame : ApplicationAdapter() {
             "دفاع خودکار" -> { heroAutoCombat = !heroAutoCombat; status = if(heroAutoCombat) "فرمان دفاع خودکار فعال شد؛ قهرمان و سواره‌نظام به مهاجمان یورش می‌برند." else "دفاع خودکار قهرمان خاموش شد؛ برج‌ها و نگهبانان همچنان دفاع می‌کنند." }
             "ساخت" -> {
                 if(wood>=15 && stone>=8) {
-                    wood-=15; stone-=8; land=(land+1).coerceAtMost(30); rebuildCastle()
+                    wood-=15; stone-=8; land=(land+1).coerceAtMost(40); rebuildCastle()
                     status="قلمرو گسترش یافت؛ قلعه بزرگ‌تر شد."
                 } else status="برای گسترش قلعه چوب و سنگ کافی نیست."
             }
@@ -620,7 +626,7 @@ class DemonGame : ApplicationAdapter() {
             "برج جادویی" -> buildSpecialTower("جادویی")
             "برج توپخانه" -> buildSpecialTower("توپخانه")
             "ارتقای برج" -> if(gold>=18 && iron>=10 && stone>=10) {
-                gold-=18;iron-=10;stone-=10;towerUpgradeLevel=(towerUpgradeLevel+1).coerceAtMost(5)
+                gold-=18;iron-=10;stone-=10;towerUpgradeLevel=(towerUpgradeLevel+1).coerceAtMost(8)
                 defenseTowers.forEach { tower ->
                     tower.level=towerUpgradeLevel
                     buildTowerVisual(tower)
@@ -632,7 +638,7 @@ class DemonGame : ApplicationAdapter() {
             "بازگشت" -> returnToHomeCastle()
             "اتحاد" -> {
                 if(gold>=12 && food>=10) {
-                    gold-=12; food-=10; allies=(allies+1).coerceAtMost(4)
+                    gold-=12; food-=10; allies=(allies+1).coerceAtMost(8)
                     status="پیمان با قلعه همسایه بسته شد؛ متحدان "+allies+"/4."
                 } else status="برای پیمان، ۱۲ طلا و ۱۰ غذا لازم است."
             }
@@ -872,7 +878,7 @@ class DemonGame : ApplicationAdapter() {
         autoResearchTimer += dt
         if (autoResearchTimer >= 42f) {
             autoResearchTimer = 0f
-            if (research < 20 && gold >= 10 && iron >= 5) {
+            if (research < 50 && gold >= 10 && iron >= 5) {
                 gold -= 10; iron -= 5; research++
                 status = "پژوهش خودکار به سطح $research رسید؛ بهره‌وری منابع و دفاع بهتر شد."
             }
@@ -887,7 +893,7 @@ class DemonGame : ApplicationAdapter() {
         autoAllianceTimer += dt
         if (autoAllianceTimer >= 75f) {
             autoAllianceTimer = 0f
-            if (allies < 4 && gold >= 24 && food >= 20) {
+            if (allies < 8 && gold >= 24 && food >= 20) {
                 gold -= 24; food -= 20; allies++
                 status = "دیپلماسی خودکار با یکی از قلمروهای همسایه پیمان بست؛ متحدان $allies/4."
             }
@@ -1009,7 +1015,7 @@ class DemonGame : ApplicationAdapter() {
         if(autoBuildTimer >= 45f) {
             autoBuildTimer = 0f
             val workersForBuild = people3d.count { it.kind == "worker" }
-            if(workersForBuild >= 3 && wood >= 40 && stone >= 25 && land < 30) {
+            if(workersForBuild >= 3 && wood >= 40 && stone >= 25 && land < 40) {
                 wood -= 40
                 stone -= 25
                 land++
@@ -1027,7 +1033,10 @@ class DemonGame : ApplicationAdapter() {
             stone = (stone + workersNow.coerceAtMost(30) / 5).coerceAtMost(9999)
             food = (food + workersNow.coerceAtMost(30) / 4).coerceAtMost(9999)
             water = (water + scoutsNow.coerceAtMost(20) / 3).coerceAtMost(9999)
-            gold = (gold + scoutsNow.coerceAtMost(20) / 5).coerceAtMost(9999)
+            gold = (gold + scoutsNow.coerceAtMost(20) / 5 + if (land >= 3) 1 else 0).coerceAtMost(9999)
+            // Mines are real production systems, not decorative zero-stock props: iron, stone and gold replenish automatically.
+            iron = (iron + (workersNow / 6).coerceAtMost(5) + if (land >= 2) 1 else 0).coerceAtMost(9999)
+            stone = (stone + (workersNow / 4).coerceAtMost(6)).coerceAtMost(9999)
         }
         // During an attack, some able villagers automatically join the guard force.
         autoRecruitTimer += dt
