@@ -89,7 +89,7 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var ironOreModel: Model
     private lateinit var stoneOreModel: Model
     private lateinit var goldOreModel: Model
-    private lateinit var forgeModel
+    private lateinit var forgeModel: Model
     private lateinit var forgeRoofModel: Model
     private lateinit var anvilModel: Model
     private lateinit var chimneyModel: Model
