@@ -67,7 +67,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         p.textSize=10*s
         c.drawText("روز ${game.day} • ${game.season} • رضایت ${game.happiness}% • دشمنان ${game.enemyCount}", 18*s, 48*s, p)
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
-        c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}", width*.36f, 48*s, p)
+        c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}  سطح ${game.land}  یورش ${game.wave}", width*.36f, 48*s, p)
         buttons.clear()
         val labels=listOf("نمای خدا","سرعت","بازگشت","ذخیره","قلعه‌ها","راهنما")
         val columns=4
@@ -86,7 +86,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawRoundRect(12*s,height-62*s,width-12*s,height-10*s,9*s,9*s,p)
         p.color=Color.WHITE;p.textSize=10*s
         c.drawText(game.status.take(100),22*s,height-40*s,p)
-        c.drawText("خودکار: سربازگیری، برج‌سازی و ارتقا، پژوهش، تجارت، اتحاد، تعمیر دیوار و دفاع",22*s,height-23*s,p)
+        c.drawText("خودکار: آب‌انبار، معدن، سربازگیری، ارتقا، تجارت، اتحاد، تعمیر دیوار، اژدها و دفاع",22*s,height-23*s,p)
         postInvalidateDelayed(500)
     }
     private fun pinchDistance(e: MotionEvent): Float {
