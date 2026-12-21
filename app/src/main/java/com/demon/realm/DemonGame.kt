@@ -20,7 +20,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
 import kotlin.random.Random
 
-private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance)
+private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance, val head: ModelInstance)
 private data class DefenseTower3D(val x: Float, val z: Float, var level: Int = 1, val type: String = "کماندار")
 private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
 private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
@@ -61,6 +61,7 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var roofModel: Model
     private lateinit var spikeModel: Model
     private lateinit var enemyModel: Model
+    private lateinit var enemyHeadModel: Model
     private lateinit var defenseTowerModel: Model
     private lateinit var campModel: Model
     private lateinit var houseModel: Model
@@ -190,27 +191,28 @@ class DemonGame : ApplicationAdapter() {
         builder = ModelBuilder()
         env = Environment()
         // Dark-fantasy lighting: cool moonlight with a restrained warm key light.
-        env.set(ColorAttribute(ColorAttribute.AmbientLight, .38f, .39f, .48f, 1f))
-        env.add(DirectionalLight().set(Color(.62f, .70f, .94f, 1f), Vector3(-.6f, -1f, -.4f)))
+        env.set(ColorAttribute(ColorAttribute.AmbientLight, .62f, .65f, .58f, 1f))
+        env.add(DirectionalLight().set(Color(.96f, .91f, .77f, 1f), Vector3(-.6f, -1f, -.4f)))
         env.add(DirectionalLight().set(Color(.42f, .18f, .24f, 1f), Vector3(.8f, -.45f, .2f)))
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
-        camera.position.set(17f, 22f, 25f)
+        camera.position.set(22f, 29f, 30f)
         camera.lookAt(0f, 0f, 0f)
         camera.near = .1f; camera.far = 220f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
-        groundModel = box(110f,.3f,110f, Color.valueOf("101b22"), attr)
-        tileA = box(2f,.035f,2f, Color.valueOf("263b3b"), attr)
-        tileB = box(2f,.035f,2f, Color.valueOf("1b2d32"), attr)
+        groundModel = box(110f,.3f,110f, Color.valueOf("438b43"), attr)
+        tileA = box(2f,.035f,2f, Color.valueOf("4c9b49"), attr)
+        tileB = box(2f,.035f,2f, Color.valueOf("438d40"), attr)
         wallModel = box(8f,2.4f,7f, Color.valueOf("424956"), attr)
         platformModel = box(7.2f,.55f,6.2f,Color.valueOf("727887"),attr)
         throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("30263e"),attr)
-        towerModel = box(1.25f,4f,1.25f, Color.valueOf("626b79"), attr)
+        towerModel = box(1.55f,4.2f,1.55f, Color.valueOf("8b93a4"), attr)
         towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("20202c"), attr)
-        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("493344"), attr)
+        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("a9b4c6"), attr)
         roofModel = builder.createCone(3.2f,.95f,3.2f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("5b263d"))),attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
-        enemyModel = sphere(.62f, Color.valueOf("8f293e"), attr)
-        defenseTowerModel = box(1.35f,3.8f,1.35f,Color.valueOf("3b304d"),attr)
+        enemyModel = cylinder(.78f,.9f,.68f, Color.valueOf("b72d35"), attr)
+        enemyHeadModel = sphere(.31f, Color.valueOf("e6b59b"), attr)
+        defenseTowerModel = box(1.65f,4.2f,1.65f,Color.valueOf("777f91"),attr)
         campModel = box(4.2f,1.2f,3.2f,Color.valueOf("51403a"),attr)
         houseModel = box(2.4f,2.1f,2.4f,Color.valueOf("9b6848"),attr)
         fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
@@ -227,7 +229,7 @@ class DemonGame : ApplicationAdapter() {
         treeCrownModel = sphere(.62f,Color.valueOf("35584a"),attr)
         windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
         bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
-        roadModel = box(2.8f,.12f,58f,Color.valueOf("594d48"),attr)
+        roadModel = box(3.6f,.12f,58f,Color.valueOf("c9a77b"),attr)
         mineModel = box(3.2f,2.4f,2.8f,Color.valueOf("3d4149"),attr)
         oreModel = sphere(.62f,Color.valueOf("68a9bd"),attr)
         ironOreModel = sphere(.58f,Color.valueOf("687b8b"),attr)
@@ -258,7 +260,7 @@ class DemonGame : ApplicationAdapter() {
             scene.add(ModelInstance(m).apply { transform.setToTranslation(x*1.05f,0f,z*1.05f) })
         }
         // رودخانه، درختان و تخته‌سنگ‌ها
-        val river = box(1.25f,.08f,27f,Color.valueOf("287b9b"),attr)
+        val river = box(1.25f,.08f,27f,Color.valueOf("39b9df"),attr)
         scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
         // Layered trees replace the old single-sphere forest with trunks and overlapping crowns.
         for (i in 0 until 42) {
@@ -470,7 +472,7 @@ class DemonGame : ApplicationAdapter() {
     private fun returnToHomeCastle() {
         selectedRivalCastle = -1
         cameraTargetX = 0f; cameraTargetZ = 0f
-        cameraDistance = 38f; cameraYaw = 35f; cameraElevation = 38f
+        cameraDistance = 42f; cameraYaw = 35f; cameraElevation = 48f
         status = "به قلعه اصلی برگشتی؛ اژدهای نگهبان بالای قلمرو گشت می‌زند."
     }
 
@@ -558,8 +560,18 @@ class DemonGame : ApplicationAdapter() {
             "برج توپخانه" -> buildSpecialTower("توپخانه")
             "ارتقای برج" -> if(gold>=18 && iron>=10 && stone>=10) {
                 gold-=18;iron-=10;stone-=10;towerUpgradeLevel=(towerUpgradeLevel+1).coerceAtMost(5)
-                defenseTowers.forEach { it.level=towerUpgradeLevel }
-                status="برج‌ها به سطح $towerUpgradeLevel رسیدند؛ برد و قدرت تیرها افزایش یافت."
+                defenseTowers.forEach { tower ->
+                    tower.level=towerUpgradeLevel
+                    scene.add(ModelInstance(roofModel).apply {
+                        transform.setToTranslation(tower.x,5.25f+tower.level*.32f,tower.z)
+                        transform.scale(.34f+tower.level*.035f,.42f,.34f+tower.level*.035f)
+                    })
+                    scene.add(ModelInstance(bannerModel).apply {
+                        transform.setToTranslation(tower.x+.9f,4.1f+tower.level*.18f,tower.z)
+                        transform.scale(.8f+.12f*tower.level,.8f+.1f*tower.level,.8f)
+                    })
+                }
+                status="ارتقای سطح $towerUpgradeLevel انجام شد؛ تاج برج‌ها نمایان شد و برد و قدرت حمله بیشتر شد."
             } else status="برای ارتقای برج‌ها به ۱۸ طلا، ۱۰ آهن و ۱۰ سنگ نیاز داری."
             "ذخیره" -> save()
             "قلعه‌ها" -> focusCastle(selectedRivalCastle+1)
@@ -641,16 +653,17 @@ class DemonGame : ApplicationAdapter() {
         // No numbered waves: small enemy patrols arrive occasionally and unpredictably.
         enemySpawnTimer -= dt
         if(enemySpawnTimer <= 0f) {
-            val count = if(Random.nextFloat() < .72f) 1 else 2
+            wave++
+            val count = (3 + wave).coerceAtMost(10)
             repeat(count) {
                 val side=Random.nextInt(4)
                 val edge=Random.nextFloat()*32f-16f
                 val ex=when(side){0->-27f;1->27f;else->edge}
                 val ez=when(side){2->-27f;3->27f;else->edge}
-                enemies.add(Enemy3D(ex,ez,3,ModelInstance(enemyModel)))
+                enemies.add(Enemy3D(ex,ez,3 + wave/2,ModelInstance(enemyModel),ModelInstance(enemyHeadModel)))
             }
-            enemySpawnTimer = 24f + Random.nextFloat()*28f
-            status = "چند دشمن در اطراف قلمرو دیده شدند؛ مدافعان آماده شوند."
+            enemySpawnTimer = (38f - wave.coerceAtMost(20)*.7f).coerceAtLeast(22f) + Random.nextFloat()*7f
+            status = "موج $wave حمله آغاز شد؛ $count مهاجم به سوی دیوارها می‌آیند!"
         }
         ironMineTimer=(ironMineTimer-dt).coerceAtLeast(0f)
         heroSkillTimer=(heroSkillTimer-dt).coerceAtLeast(0f)
@@ -950,7 +963,9 @@ class DemonGame : ApplicationAdapter() {
         scene.forEach { batch.render(it,env) }
         enemies.forEach { e ->
             e.model.transform.setToTranslation(e.x,.55f,e.z)
+            e.head.transform.setToTranslation(e.x,1.12f,e.z)
             batch.render(e.model,env)
+            batch.render(e.head,env)
         }
         // A visible player-hero silhouette, scaled larger than ordinary guards.
         heroBody.transform.setToTranslation(heroX,.95f,heroZ)
