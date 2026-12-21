@@ -572,9 +572,9 @@ class DemonGame : ApplicationAdapter() {
                 if(spot==null) status="تمام جایگاه‌های دفاعی پر شده‌اند؛ برج‌های موجود را ارتقا بده."
                 else if(wood>=12 && stone>=15 && iron>=5) {
                     wood-=12;stone-=15;iron-=5
-                    defenseTowers.add(DefenseTower3D(spot.first,spot.second,towerUpgradeLevel))
-                    scene.add(ModelInstance(defenseTowerModel).apply { transform.setToTranslation(spot.first,1.9f,spot.second) })
-                    scene.add(ModelInstance(spikeModel).apply { transform.setToTranslation(spot.first,4.1f,spot.second) })
+                    val newTower = DefenseTower3D(spot.first,spot.second,towerUpgradeLevel)
+                    defenseTowers.add(newTower)
+                    buildTowerVisual(newTower)
                     status="برج دفاعی تازه ساخته شد؛ اکنون ${defenseTowers.size} برج از قلمرو محافظت می‌کنند."
                 } else status="برای ساخت برج به ۱۲ چوب، ۱۵ سنگ و ۵ آهن نیاز داری."
             }
@@ -586,14 +586,6 @@ class DemonGame : ApplicationAdapter() {
                 defenseTowers.forEach { tower ->
                     tower.level=towerUpgradeLevel
                     buildTowerVisual(tower)
-                    scene.add(ModelInstance(roofModel).apply {
-                        transform.setToTranslation(tower.x,5.25f+tower.level*.32f,tower.z)
-                        transform.scale(.34f+tower.level*.035f,.42f,.34f+tower.level*.035f)
-                    })
-                    scene.add(ModelInstance(bannerModel).apply {
-                        transform.setToTranslation(tower.x+.9f,4.1f+tower.level*.18f,tower.z)
-                        transform.scale(.8f+.12f*tower.level,.8f+.1f*tower.level,.8f)
-                    })
                 }
                 status="ارتقای سطح $towerUpgradeLevel انجام شد؛ تاج برج‌ها نمایان شد و برد و قدرت حمله بیشتر شد."
             } else status="برای ارتقای برج‌ها به ۱۸ طلا، ۱۰ آهن و ۱۰ سنگ نیاز داری."
