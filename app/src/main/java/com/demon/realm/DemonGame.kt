@@ -20,7 +20,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
 import kotlin.random.Random
 
-private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance, val head: ModelInstance, var attackCooldown: Float = 0f)
+private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance, val head: ModelInstance, var attackCooldown: Float = 0f, val isBoss: Boolean = false)
 private data class DefenseTower3D(val x: Float, val z: Float, var level: Int = 1, val type: String = "کماندار", val visuals: MutableList<ModelInstance> = mutableListOf())
 private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
 private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
@@ -717,6 +717,12 @@ class DemonGame : ApplicationAdapter() {
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f) * simulationSpeed
         time+=dt
+        waterSourceTimer += dt
+        if(waterSourceTimer >= 5f) {
+            waterSourceTimer = 0f
+            val workers = people3d.count { it.kind == "worker" }
+            water = (water + 2 + land/4 + workers/12).coerceAtMost(9999)
+        }
         // No numbered waves: small enemy patrols arrive occasionally and unpredictably.
         enemySpawnTimer -= dt
         if(enemySpawnTimer <= 0f) {
@@ -730,7 +736,23 @@ class DemonGame : ApplicationAdapter() {
                 enemies.add(Enemy3D(ex,ez,3 + wave/2,ModelInstance(enemyModel),ModelInstance(enemyHeadModel)))
             }
             enemySpawnTimer = (38f - wave.coerceAtMost(20)*.7f).coerceAtLeast(22f) + Random.nextFloat()*7f
-            status = "موج $wave حمله آغاز شد؛ $count مهاجم به سوی دیوارها می‌آیند!"
+            if(wave % 5 == 0) {
+                val bossX = if(Random.nextBoolean()) -26f else 26f
+                enemies.add(Enemy3D(bossX,0f,18+wave*2,ModelInstance(enemyModel),ModelInstance(enemyHeadModel),isBoss=true))
+                status = "فرماندهٔ دشمن ظاهر شد! همهٔ برج‌ها و اژدها به دفاع برخیزند."
+            }
+            status = if(wave % 5 == 0) "فرماندهٔ دشمن ظاهر شد؛ $count مهاجم نیز حمله می‌کنند!" else "موج $wave حمله آغاز شد؛ $count مهاجم به سوی دیوارها می‌آیند!"
+            // Every third raid is a rewarding realm milestone; growth and economy remain automatic.
+            if(wave % 3 == 0) {
+                gold = (gold + 12 + wave).coerceAtMost(9999)
+                iron = (iron + 8 + land).coerceAtMost(9999)
+                stone = (stone + 10).coerceAtMost(9999)
+                if(land < 40 && wood >= 18 && stone >= 18) {
+                    wood -= 18; stone -= 18; land++
+                    rebuildCastle()
+                    status = "پیروزی بزرگ! قلمرو به سطح $land رسید؛ قلعه گسترش یافت و پاداش منابع دریافت شد."
+                } else status = "پاداش یورش بزرگ دریافت شد: طلا، آهن و سنگ؛ قلعه برای سطح بعدی آماده می‌شود."
+            }
         }
         autoRecruitTimer += dt
         if(autoRecruitTimer >= 24f && people3d.count { it.kind == "guard" } < 36) {
@@ -1117,8 +1139,9 @@ class DemonGame : ApplicationAdapter() {
         batch.begin(camera)
         scene.forEach { batch.render(it,env) }
         enemies.forEach { e ->
-            e.model.transform.setToTranslation(e.x,.55f,e.z)
-            e.head.transform.setToTranslation(e.x,1.12f,e.z)
+            e.model.transform.setToTranslation(e.x,if(e.isBoss) .9f else .55f,e.z)
+            e.head.transform.setToTranslation(e.x,if(e.isBoss) 2.0f else 1.12f,e.z)
+            if(e.isBoss) { e.model.transform.scale(2.0f,2.0f,2.0f); e.head.transform.scale(1.6f,1.6f,1.6f) }
             batch.render(e.model,env)
             batch.render(e.head,env)
         }
