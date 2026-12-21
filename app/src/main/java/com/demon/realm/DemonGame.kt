@@ -20,8 +20,8 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector3
 import kotlin.random.Random
 
-private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance, val head: ModelInstance)
-private data class DefenseTower3D(val x: Float, val z: Float, var level: Int = 1, val type: String = "کماندار")
+private data class Enemy3D(var x: Float, var z: Float, var hp: Int = 3, val model: ModelInstance, val head: ModelInstance, var attackCooldown: Float = 0f)
+private data class DefenseTower3D(val x: Float, val z: Float, var level: Int = 1, val type: String = "کماندار", val visuals: MutableList<ModelInstance> = mutableListOf())
 private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val model: ModelInstance, val damage: Int)
 private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
 private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Float, var z: Float, var tx: Float, var tz: Float, val body: ModelInstance, val head: ModelInstance, var timer: Float = 0f)
@@ -63,6 +63,9 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var enemyModel: Model
     private lateinit var enemyHeadModel: Model
     private lateinit var defenseTowerModel: Model
+    private lateinit var towerBaseModel: Model
+    private lateinit var towerDeckModel: Model
+    private lateinit var crenelModel: Model
     private lateinit var campModel: Model
     private lateinit var houseModel: Model
     private lateinit var fountainModel: Model
@@ -212,7 +215,10 @@ class DemonGame : ApplicationAdapter() {
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
         enemyModel = cylinder(.78f,.9f,.68f, Color.valueOf("b72d35"), attr)
         enemyHeadModel = sphere(.31f, Color.valueOf("e6b59b"), attr)
-        defenseTowerModel = box(1.65f,4.2f,1.65f,Color.valueOf("777f91"),attr)
+        defenseTowerModel = box(1.65f,4.2f,1.65f,Color.valueOf("8b93a4"),attr)
+        towerBaseModel = box(2.65f,.55f,2.65f,Color.valueOf("4a5264"),attr)
+        towerDeckModel = box(2.15f,.35f,2.15f,Color.valueOf("c0c7d3"),attr)
+        crenelModel = box(.42f,.65f,.42f,Color.valueOf("d2d7df"),attr)
         campModel = box(4.2f,1.2f,3.2f,Color.valueOf("51403a"),attr)
         houseModel = box(2.4f,2.1f,2.4f,Color.valueOf("9b6848"),attr)
         fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
@@ -277,9 +283,9 @@ class DemonGame : ApplicationAdapter() {
         rebuildCastle()
         // Automated defense towers and a soldier camp around the keep.
         for (x in listOf(-8.2f,8.2f)) for (z in listOf(-6.8f,6.8f)) {
-            defenseTowers.add(DefenseTower3D(x,z))
-            scene.add(ModelInstance(defenseTowerModel).apply { transform.setToTranslation(x,1.9f,z) })
-            scene.add(ModelInstance(spikeModel).apply { transform.setToTranslation(x,4.8f,z) })
+            val tower = DefenseTower3D(x,z)
+            defenseTowers.add(tower)
+            buildTowerVisual(tower)
         }
         scene.add(ModelInstance(campModel).apply { transform.setToTranslation(8.5f,.65f,10f) })
         scene.add(ModelInstance(roofModel).apply { transform.setToTranslation(8.5f,1.45f,10f).scale(1.1f,.8f,1f) })
@@ -347,6 +353,24 @@ class DemonGame : ApplicationAdapter() {
         part(bannerModel,4.55f,3.2f,0f)
         part(throneBaseModel,0f,3.3f,0f)
         part(orbModel,0f,4.7f,0f,1.2f,1.2f,1.2f)
+    }
+
+    private fun buildTowerVisual(tower: DefenseTower3D) {
+        tower.visuals.forEach { scene.remove(it) }; tower.visuals.clear()
+        fun piece(model: Model, x: Float, y: Float, z: Float, sx: Float = 1f, sy: Float = 1f, sz: Float = 1f) {
+            val inst = ModelInstance(model)
+            inst.transform.setToTranslation(x,y,z); inst.transform.scale(sx,sy,sz)
+            tower.visuals.add(inst); scene.add(inst)
+        }
+        val h = 1f + (tower.level-1).coerceAtMost(5)*.32f
+        piece(towerBaseModel,tower.x,.35f,tower.z)
+        piece(if(tower.type=="جادویی") towerDarkModel else defenseTowerModel,tower.x,1.9f+h*.5f,tower.z,1f,1f+h*.18f,1f)
+        piece(towerDeckModel,tower.x,3.9f+h,tower.z)
+        for (dx in listOf(-.72f,.72f)) for (dz in listOf(-.72f,.72f)) piece(crenelModel,tower.x+dx,4.35f+h,tower.z+dz)
+        piece(roofModel,tower.x,4.65f+h,tower.z,.46f,.55f,.46f)
+        piece(bannerModel,tower.x+1.05f,3.9f+h,tower.z,.75f,.85f,.75f)
+        if(tower.type=="جادویی") piece(orbModel,tower.x,5.25f+h,tower.z,.5f,.5f,.5f)
+        if(tower.type=="توپخانه") piece(spikeModel,tower.x,5.1f+h,tower.z,.9f,.6f,.9f)
     }
 
     private fun addStructure(
@@ -517,8 +541,7 @@ class DemonGame : ApplicationAdapter() {
         wood-=cost.first; stone-=cost.second; iron-=cost.third
         defenseTowers.add(DefenseTower3D(spot.first,spot.second,towerUpgradeLevel,type))
         val model=when(type) { "کماندار" -> defenseTowerModel; "جادویی" -> towerDarkModel; else -> towerModel }
-        scene.add(ModelInstance(model).apply { transform.setToTranslation(spot.first,1.9f,spot.second) })
-        scene.add(ModelInstance(spikeModel).apply { transform.setToTranslation(spot.first,4.1f,spot.second) })
+        buildTowerVisual(defenseTowers.last())
         status="برج $type ساخته شد؛ ${defenseTowers.size} برج از قلمرو دفاع می‌کنند."
     }
 
@@ -562,6 +585,7 @@ class DemonGame : ApplicationAdapter() {
                 gold-=18;iron-=10;stone-=10;towerUpgradeLevel=(towerUpgradeLevel+1).coerceAtMost(5)
                 defenseTowers.forEach { tower ->
                     tower.level=towerUpgradeLevel
+                    buildTowerVisual(tower)
                     scene.add(ModelInstance(roofModel).apply {
                         transform.setToTranslation(tower.x,5.25f+tower.level*.32f,tower.z)
                         transform.scale(.34f+tower.level*.035f,.42f,.34f+tower.level*.035f)
@@ -929,22 +953,31 @@ class DemonGame : ApplicationAdapter() {
                 enemyIter.remove()
                 continue
             }
+            e.attackCooldown=(e.attackCooldown-dt).coerceAtLeast(0f)
             val wall = villageWalls.filter { it.hp > 0 }.minByOrNull { (it.x-e.x)*(it.x-e.x)+(it.z-e.z)*(it.z-e.z) }
-            val wallDist = if(wall == null) 999f else kotlin.math.sqrt((wall.x-e.x)*(wall.x-e.x)+(wall.z-e.z)*(wall.z-e.z))
-            if(wall != null && wallDist < 1.8f) {
-                wall.hp=(wall.hp-18).coerceAtLeast(0)
+            val wallDx = if(wall==null) -e.x else wall.x-e.x
+            val wallDz = if(wall==null) -e.z else wall.z-e.z
+            val wallDist = kotlin.math.sqrt(wallDx*wallDx+wallDz*wallDz)
+            if(wall != null && wallDist < 2.15f) {
+                if(e.attackCooldown<=0f) {
+                wall.hp=(wall.hp-12).coerceAtLeast(0)
+                e.attackCooldown=.85f
                 wall.instance.transform.setToTranslation(wall.x,if(wall.hp>0) .85f else .25f,wall.z)
                 wall.instance.transform.scale(1f,if(wall.hp>0) (0.45f+wall.hp/180f) else .12f,1f)
                 villageWallHp=villageWalls.sumOf { it.hp }/villageWalls.size
                 if(wall.hp==0) enemyIter.remove()
                 status=if(wall.hp==0) "یک بخش دیوار فرو ریخت؛ کارگران برای بازسازی می‌روند." else "دشمن به دیوار ضربه زد؛ سلامت این بخش ${wall.hp}٪ است."
+                }
+            } else if(wall != null) {
+                e.x += wallDx/wallDist.coerceAtLeast(.001f)*dt*.72f
+                e.z += wallDz/wallDist.coerceAtLeast(.001f)*dt*.72f
             } else if(dist<3.2f) {
                 castleHp=(castleHp-1).coerceAtLeast(0)
                 enemyIter.remove()
                 status="دشمن به برج رسید؛ سلامت قلعه $castleHp٪"
             } else {
-                e.x += dx/dist*dt*.65f
-                e.z += dz/dist*dt*.65f
+                e.x += dx/dist*dt*.72f
+                e.z += dz/dist*dt*.72f
             }
         }
         enemies.forEach { e -> if(kotlin.math.sqrt(e.x*e.x+e.z*e.z)<9f && Random.nextFloat()<dt*.55f) e.hp-- }
@@ -1072,6 +1105,6 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
     }
 }
