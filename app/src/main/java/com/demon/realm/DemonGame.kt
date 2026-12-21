@@ -26,6 +26,7 @@ private data class Bolt3D(var x: Float, var z: Float, val target: Enemy3D, val m
 private data class VillageWallSegment(val x: Float, val z: Float, val instance: ModelInstance, var hp: Int = 100, var repair: Float = 0f)
 private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Float, var z: Float, var tx: Float, var tz: Float, val body: ModelInstance, val head: ModelInstance, var timer: Float = 0f)
 private data class RealmTraveller(val realm: Int, var progress: Float, var direction: Float, val body: ModelInstance, val head: ModelInstance)
+private data class Cavalry3D(var x: Float, var z: Float, var cooldown: Float, val horse: ModelInstance, val neck: ModelInstance, val head: ModelInstance, val rider: ModelInstance, val riderHead: ModelInstance)
 
 private data class Person3D(
     var kind: String,
@@ -90,6 +91,13 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var forgeRoofModel: Model
     private lateinit var anvilModel: Model
     private lateinit var chimneyModel: Model
+    private lateinit var horseBodyModel: Model
+    private lateinit var horseHeadModel: Model
+    private lateinit var riderModel: Model
+    private lateinit var riderHeadModel: Model
+    private val cavalry = mutableListOf<Cavalry3D>()
+    private var godView = true
+    private var simulationSpeed = 1f
     private lateinit var dragonSnoutModel: Model
     private lateinit var dragonHornModel: Model
     private lateinit var dragonSpikeModel: Model
@@ -149,8 +157,8 @@ class DemonGame : ApplicationAdapter() {
     private var lastTick = 0f
     private var time = 0f
     private var cameraYaw = 35f
-    private var cameraElevation = 38f
-    private var cameraDistance = 38f
+    private var cameraElevation = 64f
+    private var cameraDistance = 54f
     private var cameraTargetX = 0f
     private var cameraTargetZ = 0f
     @Volatile private var pendingCameraDragX = 0f
@@ -198,7 +206,7 @@ class DemonGame : ApplicationAdapter() {
         env.add(DirectionalLight().set(Color(.96f, .91f, .77f, 1f), Vector3(-.6f, -1f, -.4f)))
         env.add(DirectionalLight().set(Color(.42f, .18f, .24f, 1f), Vector3(.8f, -.45f, .2f)))
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
-        camera.position.set(22f, 29f, 30f)
+        camera.position.set(0f, 48f, 24f)
         camera.lookAt(0f, 0f, 0f)
         camera.near = .1f; camera.far = 220f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
@@ -243,6 +251,10 @@ class DemonGame : ApplicationAdapter() {
         forgeRoofModel = builder.createCone(2.65f,.9f,2.45f,4,Material(ColorAttribute.createDiffuse(Color.valueOf("392b38"))),attr)
         anvilModel = box(1.15f,.38f,.62f,Color.valueOf("353d49"),attr)
         chimneyModel = box(.62f,2.25f,.62f,Color.valueOf("272631"),attr)
+        horseBodyModel = box(1.55f,.82f,.62f,Color.valueOf("4b2d24"),attr)
+        horseHeadModel = sphere(.38f,Color.valueOf("39231e"),attr)
+        riderModel = box(.42f,.82f,.38f,Color.valueOf("a52f45"),attr)
+        riderHeadModel = sphere(.27f,Color.valueOf("d7b08a"),attr)
         dragonBodyModel = sphere(2.2f,Color.valueOf("3b202f"),attr)
         dragonWingModel = builder.createCone(4.8f,.18f,2.9f,3,Material(ColorAttribute.createDiffuse(Color.valueOf("76263f"))),attr)
         dragonHeadModel = sphere(.9f,Color.valueOf("542236"),attr)
@@ -287,8 +299,18 @@ class DemonGame : ApplicationAdapter() {
             defenseTowers.add(tower)
             buildTowerVisual(tower)
         }
-        scene.add(ModelInstance(campModel).apply { transform.setToTranslation(8.5f,.65f,10f) })
-        scene.add(ModelInstance(roofModel).apply { transform.setToTranslation(8.5f,1.45f,10f).scale(1.1f,.8f,1f) })
+        // Barracks and cavalry staging ground deliberately sit OUTSIDE the main wall.
+        scene.add(ModelInstance(campModel).apply { transform.setToTranslation(13.5f,.65f,19.5f) })
+        scene.add(ModelInstance(roofModel).apply { transform.setToTranslation(13.5f,1.45f,19.5f).scale(1.1f,.8f,1f) })
+        scene.add(ModelInstance(forgeModel).apply { transform.setToTranslation(-13.5f,1.05f,19.5f) })
+        scene.add(ModelInstance(forgeRoofModel).apply { transform.setToTranslation(-13.5f,2.25f,19.5f) })
+        // Cavalry waits in a readable formation outside the gate; they sortie automatically.
+        repeat(6) { i ->
+            val x = (i - 2.5f) * 2.05f
+            val unit = Cavalry3D(x,22f,Random.nextFloat(),ModelInstance(horseBodyModel),ModelInstance(horseHeadModel),ModelInstance(horseHeadModel),ModelInstance(riderModel),ModelInstance(riderHeadModel))
+            cavalry.add(unit)
+            listOf(unit.horse,unit.neck,unit.head,unit.rider,unit.riderHead).forEach { scene.add(it) }
+        }
         // Initial village: homes, spring, farms, workshop and communal kitchen.
         addStructure(houseModel,-13f,0f,-9f)
         addStructure(houseModel,-16f,0f,-5f)
@@ -555,6 +577,18 @@ class DemonGame : ApplicationAdapter() {
 
     fun action(label:String) {
         when(label) {
+            "نمای خدا" -> {
+                godView = !godView
+                cameraTargetX = 0f; cameraTargetZ = 0f
+                cameraElevation = if(godView) 68f else 48f
+                cameraDistance = if(godView) 62f else 36f
+                status = if(godView) "نمای خدا فعال شد؛ تمام قلمرو را از بالا می‌بینی." else "نمای نزدیک فعال شد؛ با کشیدن انگشت زاویه را تغییر بده."
+            }
+            "سرعت" -> {
+                simulationSpeed = if(simulationSpeed < 1.5f) 2f else if(simulationSpeed < 2.5f) 3f else 1f
+                status = "سرعت شبیه‌سازی: ${simulationSpeed.toInt()} برابر."
+            }
+            "دفاع خودکار" -> { heroAutoCombat = !heroAutoCombat; status = if(heroAutoCombat) "فرمان دفاع خودکار فعال شد؛ قهرمان و سواره‌نظام به مهاجمان یورش می‌برند." else "دفاع خودکار قهرمان خاموش شد؛ برج‌ها و نگهبانان همچنان دفاع می‌کنند." }
             "ساخت" -> {
                 if(wood>=15 && stone>=8) {
                     wood-=15; stone-=8; land=(land+1).coerceAtMost(30); rebuildCastle()
@@ -644,7 +678,7 @@ class DemonGame : ApplicationAdapter() {
                 else if(food >= 20) { food -= 20; stone += 8; status = "با قلعه همسایه " + (selectedRivalCastle+1) + " دادوستد شد: ۲۰ غذا در برابر ۸ سنگ." }
                 else status = "برای تجارت به ۱۵ چوب یا ۲۰ غذا نیاز داری."
             }
-            "راهنما" -> status="با یک انگشت روی زمین بکش تا دوربین بچرخد؛ دو انگشت برای بزرگ‌نمایی. «قلعه‌ها» همسایه‌ها را نشان می‌دهد و «تجارت» مبادله منابع را انجام می‌دهد."
+            "راهنما" -> status="همه‌چیز خودکار است؛ با یک انگشت دوربین را بچرخان، با دو انگشت بزرگ‌نمایی کن. نمای خدا دید کلی می‌دهد."
         }
     }
 
@@ -664,7 +698,7 @@ class DemonGame : ApplicationAdapter() {
     }
 
     private fun renderScene() {
-        val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f)
+        val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f) * simulationSpeed
         time+=dt
         // No numbered waves: small enemy patrols arrive occasionally and unpredictably.
         enemySpawnTimer -= dt
@@ -680,6 +714,14 @@ class DemonGame : ApplicationAdapter() {
             }
             enemySpawnTimer = (38f - wave.coerceAtMost(20)*.7f).coerceAtLeast(22f) + Random.nextFloat()*7f
             status = "موج $wave حمله آغاز شد؛ $count مهاجم به سوی دیوارها می‌آیند!"
+        }
+        autoRecruitTimer += dt
+        if(autoRecruitTimer >= 24f && people3d.count { it.kind == "guard" } < 36) {
+            autoRecruitTimer = 0f
+            val gx = Random.nextFloat()*4f-2f
+            addPerson("guard",gx,18.5f)
+            army++
+            status = "سربازخانه خودکار یک نگهبان تازه به صف دفاع بیرونی فرستاد."
         }
         ironMineTimer=(ironMineTimer-dt).coerceAtLeast(0f)
         heroSkillTimer=(heroSkillTimer-dt).coerceAtLeast(0f)
@@ -734,6 +776,29 @@ class DemonGame : ApplicationAdapter() {
             if(t.progress >= 1f) { t.progress=1f; t.direction=-1f; status="کاروان به قلعه همسایه ${t.realm+1} رسید." }
             if(t.progress <= 0f) { t.progress=0f; t.direction=1f }
         }
+        // Cavalry forms up beyond the gate, charges nearby attackers, then regroups outside.
+        cavalry.forEachIndexed { index, unit ->
+            unit.cooldown = (unit.cooldown - dt).coerceAtLeast(0f)
+            val target = enemies.minByOrNull { (it.x-unit.x)*(it.x-unit.x) + (it.z-unit.z)*(it.z-unit.z) }
+            if(target != null) {
+                val dx = target.x-unit.x; val dz = target.z-unit.z
+                val dist = kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
+                if(dist < 2.8f) {
+                    if(unit.cooldown <= 0f) { target.hp -= 3; unit.cooldown = 1.1f }
+                } else { unit.x += dx/dist*dt*5.2f; unit.z += dz/dist*dt*5.2f }
+            } else {
+                val homeX=(index-2.5f)*2.05f; val homeZ=22f
+                val dx=homeX-unit.x; val dz=homeZ-unit.z
+                val dist=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
+                if(dist>.35f) { unit.x+=dx/dist*dt*3.5f; unit.z+=dz/dist*dt*3.5f }
+            }
+            unit.x=unit.x.coerceIn(-27f,27f); unit.z=unit.z.coerceIn(-28f,28f)
+            unit.horse.transform.setToTranslation(unit.x,.85f,unit.z)
+            unit.neck.transform.setToTranslation(unit.x+.55f,1.1f,unit.z-.05f)
+            unit.head.transform.setToTranslation(unit.x+.78f,1.32f,unit.z-.05f)
+            unit.rider.transform.setToTranslation(unit.x,1.58f,unit.z)
+            unit.riderHead.transform.setToTranslation(unit.x,2.08f,unit.z-.03f)
+        }
         // Individual workers, hunters and scouts take separate routes into the surrounding forest.
         people3d.forEachIndexed { index, p ->
             p.phase += dt*3f
@@ -758,7 +823,7 @@ class DemonGame : ApplicationAdapter() {
                 }
                 if(p.kind=="guard") {
                     p.gateTransit=false
-                    p.destinationX=Random.nextFloat()*24f-12f; p.destinationZ=Random.nextFloat()*20f-10f
+                    p.destinationX=Random.nextFloat()*22f-11f; p.destinationZ=17.5f+Random.nextFloat()*5f
                     p.tx=p.destinationX; p.tz=p.destinationZ
                 }
             }
