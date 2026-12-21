@@ -151,6 +151,9 @@ class DemonGame : ApplicationAdapter() {
     private var wallRepairTimer = 0f
     private var autoRecruitTimer = 0f
     private var resourceTimer = 0f
+    private var waterSourceTimer = 0f
+    private var dragonAttackTimer = 0f
+    private var realmMilestone = 0
     private var ironMineTimer = 0f
     private var heroSkillTimer = 0f
     private var autoBuildTimer = 0f
@@ -263,7 +266,8 @@ class DemonGame : ApplicationAdapter() {
         horseHeadModel = sphere(.38f,Color.valueOf("39231e"),attr)
         riderModel = box(.42f,.82f,.38f,Color.valueOf("a52f45"),attr)
         riderHeadModel = sphere(.27f,Color.valueOf("d7b08a"),attr)
-        dragonBodyModel = sphere(2.2f,Color.valueOf("3b202f"),attr)
+        // Elongated torso reads as a dragon silhouette instead of a round football-like orb.
+        dragonBodyModel = sphere(1.45f,Color.valueOf("3b202f"),attr)
         dragonWingModel = builder.createCone(4.8f,.18f,2.9f,3,Material(ColorAttribute.createDiffuse(Color.valueOf("76263f"))),attr)
         dragonHeadModel = sphere(.9f,Color.valueOf("542236"),attr)
         dragonSnoutModel = box(.72f,.42f,1.05f,Color.valueOf("713047"),attr)
@@ -324,6 +328,9 @@ class DemonGame : ApplicationAdapter() {
         addStructure(houseModel,-16f,0f,-5f)
         addStructure(houseModel,13f,0f,9f)
         addStructure(fountainModel,-12f,.35f,1f)
+        // Automatic cistern and waterworks beside the spring; villagers refill it continuously.
+        addStructure(cylinder(2.2f,1.65f,2.2f,Color.valueOf("557b91"),attr),-9.2f,.82f,2.5f)
+        addStructure(cylinder(2.35f,.18f,2.35f,Color.valueOf("4aaed0"),attr),-9.2f,1.7f,2.5f)
         addStructure(farmModel,-17f,.12f,7f)
         addStructure(workshopModel,14f,.9f,-7f)
         addStructure(kitchenModel,-7f,.85f,13f)
@@ -749,8 +756,11 @@ class DemonGame : ApplicationAdapter() {
             lastTick=time;day++
             val workers=people3d.count{it.kind=="worker"}
             val scouts=people3d.count{it.kind=="scout"}
-            food=(food+workers/2+scouts).coerceAtMost(9999)-maxOf(1,people3d.size/8)
-            water=(water+scouts/2).coerceAtLeast(0).coerceAtMost(9999)-maxOf(1,people3d.size/10)
+            food=(food+workers/2+scouts-maxOf(1,people3d.size/8)).coerceIn(0,9999)
+            // Spring + cistern produce water automatically every game day, independent of scout count.
+            val waterProduced = 12 + land + workers/4 + research/2
+            water=(water+waterProduced+scouts/2-maxOf(1,people3d.size/10)).coerceIn(0,9999)
+            if(water < 25) status="آب‌انبار خودکار در حال پرشدن است؛ چشمهٔ قلمرو آب تازه فراهم می‌کند."
             wood+=(workers/3)*(1+research/3);stone+=(workers/5)*(1+research/3);gold+=scouts/3
             iron=(iron+maxOf(2, land + workers/18 + research)).coerceAtMost(9999)
             if(day%4==0) {
@@ -1130,19 +1140,22 @@ class DemonGame : ApplicationAdapter() {
             magic.transform.scale(1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f)
             batch.render(magic,env)
         }
-        // The guardian dragon actively defends the keep against nearby enemies.
-        enemies.removeAll { e ->
-            if(e.x*e.x+e.z*e.z < 100f) {
-                e.hp -= 1
-                if(e.hp<=0) { gold+=2; status="اژدهای نگهبان مهاجمی را سوزاند؛ ۲ طلا به دست آمد."; true } else false
-            } else false
+        // The guardian dragon patrols close to the keep and launches visible firebolts at threats.
+        dragonAttackTimer=(dragonAttackTimer-dt).coerceAtLeast(0f)
+        val dragonX=MathUtils.cos(time*.17f)*6.2f
+        val dragonZ=MathUtils.sin(time*.17f)*5.4f
+        if(dragonAttackTimer<=0f && enemies.isNotEmpty()) {
+            val target=enemies.minByOrNull { (it.x-dragonX)*(it.x-dragonX)+(it.z-dragonZ)*(it.z-dragonZ) }
+            if(target!=null && (target.x-dragonX)*(target.x-dragonX)+(target.z-dragonZ)*(target.z-dragonZ)<24f*24f) {
+                bolts.add(Bolt3D(dragonX,dragonZ,target,ModelInstance(boltModel),6+land/5))
+                dragonAttackTimer=1.65f
+                status="اژدهای نگهبان آتش پرتاب کرد و از قلعه دفاع می‌کند!"
+            }
         }
-        val dragonX=MathUtils.cos(time*.24f)*9.5f
-        val dragonZ=MathUtils.sin(time*.24f)*8f
         val dragonY=8.5f+MathUtils.sin(time*1.7f)*.45f
         val dragonFacing= -time*.24f*MathUtils.radiansToDegrees+90f
         dragonBody.transform.setToTranslation(dragonX,dragonY,dragonZ)
-        dragonBody.transform.scale(1.45f,.78f,1.05f)
+        dragonBody.transform.scale(2.05f,.72f,1.0f)
         dragonBody.transform.rotate(Vector3.Y,dragonFacing)
         val headX=dragonX+MathUtils.cos(time*.24f)*1.45f
         val headZ=dragonZ-MathUtils.sin(time*.24f)*1.45f
