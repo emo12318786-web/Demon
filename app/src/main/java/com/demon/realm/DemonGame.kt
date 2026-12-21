@@ -131,7 +131,7 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var heroLegs: ModelInstance
     private var heroX = 0f
     private var heroZ = 11f
-    private var heroAutoCombat = false
+    private var heroAutoCombat = true
     private var heroAttackTimer = 0f
     private val bolts = mutableListOf<Bolt3D>()
     private val defenseTowers = mutableListOf<DefenseTower3D>()
@@ -152,6 +152,10 @@ class DemonGame : ApplicationAdapter() {
     private var ironMineTimer = 0f
     private var heroSkillTimer = 0f
     private var autoBuildTimer = 0f
+    private var autoTowerTimer = 0f
+    private var autoResearchTimer = 0f
+    private var autoTradeTimer = 0f
+    private var autoAllianceTimer = 0f
     private val castleParts = mutableListOf<ModelInstance>()
     private val villageWalls = mutableListOf<VillageWallSegment>()
     private var lastTick = 0f
@@ -844,6 +848,48 @@ class DemonGame : ApplicationAdapter() {
                     "scout" -> { gold=(gold+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
                     "worker" -> when(index%3) { 0->wood=(wood+1).coerceAtMost(9999); 1->food=(food+1).coerceAtMost(9999); else->stone=(stone+1).coerceAtMost(9999) }
                 }
+            }
+        }
+        // Autonomous kingdom director: expand, upgrade, research and trade without manual buttons.
+        autoTowerTimer += dt
+        if (autoTowerTimer >= 34f) {
+            autoTowerTimer = 0f
+            val spots = listOf(-15f to -12f, 15f to -12f, -15f to 12f, 15f to 12f, -22f to 0f, 22f to 0f, -18f to -18f, 18f to 18f, 0f to -21f, 0f to 21f)
+            val spot = spots.firstOrNull { (x,z) -> defenseTowers.none { kotlin.math.abs(it.x-x)<2f && kotlin.math.abs(it.z-z)<2f } }
+            if (spot != null && defenseTowers.size < 10 && wood >= 16 && stone >= 18 && iron >= 8) {
+                wood -= 16; stone -= 18; iron -= 8
+                val type = when (defenseTowers.size % 3) { 0 -> "کماندار"; 1 -> "جادویی"; else -> "توپخانه" }
+                val tower = DefenseTower3D(spot.first, spot.second, towerUpgradeLevel, type)
+                defenseTowers.add(tower); buildTowerVisual(tower)
+                status = "فرماندهی خودکار یک برج $type در جایگاه دفاعی ساخت."
+            } else if (towerUpgradeLevel < 5 && gold >= 18 && iron >= 10 && stone >= 10) {
+                gold -= 18; iron -= 10; stone -= 10
+                towerUpgradeLevel++
+                defenseTowers.forEach { it.level = towerUpgradeLevel; buildTowerVisual(it) }
+                status = "مهندسان خودکار تمام برج‌ها را به سطح $towerUpgradeLevel ارتقا دادند."
+            }
+        }
+        autoResearchTimer += dt
+        if (autoResearchTimer >= 42f) {
+            autoResearchTimer = 0f
+            if (research < 20 && gold >= 10 && iron >= 5) {
+                gold -= 10; iron -= 5; research++
+                status = "پژوهش خودکار به سطح $research رسید؛ بهره‌وری منابع و دفاع بهتر شد."
+            }
+        }
+        autoTradeTimer += dt
+        if (autoTradeTimer >= 30f) {
+            autoTradeTimer = 0f
+            if (wood >= 100) { wood -= 20; gold += 8; status = "کاروان خودکار ۲۰ چوب را با ۸ طلا مبادله کرد." }
+            else if (food >= 110 && stone < 120) { food -= 20; stone += 8; status = "کاروان خودکار آذوقه را با سنگ مبادله کرد." }
+            else if (iron >= 90 && gold < 100) { iron -= 12; gold += 7; status = "کاروان آهن بازرگانی به قلعه همسایه رسید و طلا آورد." }
+        }
+        autoAllianceTimer += dt
+        if (autoAllianceTimer >= 75f) {
+            autoAllianceTimer = 0f
+            if (allies < 4 && gold >= 24 && food >= 20) {
+                gold -= 24; food -= 20; allies++
+                status = "دیپلماسی خودکار با یکی از قلمروهای همسایه پیمان بست؛ متحدان $allies/4."
             }
         }
         // Defense towers automatically fire bolts at enemies within range.
