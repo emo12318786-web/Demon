@@ -69,14 +69,14 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}", width*.36f, 48*s, p)
         buttons.clear()
-        val labels=listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","ذخیره","راهنما","قلعه‌ها","تجارت","بازگشت","معدن‌ها","اتحاد","پژوهش","آذرخش","شفا","یورش","قهرمان","برج‌ها","ارتقای برج","برج کماندار","برج جادویی","برج توپخانه")
-        val columns=5
+        val labels=listOf("نمای خدا","دفاع خودکار","سرعت","بازگشت","ذخیره","قلعه‌ها","راهنما")
+        val columns=4
         val bw=88*s; val bh=30*s; val gap=5*s; val x0=width-(bw+gap)*columns-10*s
         labels.forEachIndexed { i,label ->
             val row=i/columns; val col=i%columns
             val r=RectF(x0+col*(bw+gap),72*s+row*(bh+gap),x0+col*(bw+gap)+bw,72*s+row*(bh+gap)+bh)
             buttons.add(label to r)
-            p.color=when(label){"فتح"->Color.rgb(140,57,71);"ساخت"->Color.rgb(106,91,128);"سربازگیری"->Color.rgb(49,92,138);"جاسوسان"->Color.rgb(139,112,50);"ذخیره"->Color.rgb(44,118,94);else->Color.rgb(52,91,86)}
+            p.color=when(label){"نمای خدا"->Color.rgb(106,91,128);"دفاع خودکار"->Color.rgb(140,57,71);"سرعت"->Color.rgb(49,92,138);"ذخیره"->Color.rgb(44,118,94);else->Color.rgb(52,91,86)}
             c.drawRoundRect(r,6*s,6*s,p)
             p.color=Color.WHITE;p.textSize=9*s
             val tw=p.measureText(label)
@@ -86,7 +86,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawRoundRect(12*s,height-62*s,width-12*s,height-10*s,9*s,9*s,p)
         p.color=Color.WHITE;p.textSize=10*s
         c.drawText(game.status.take(100),22*s,height-40*s,p)
-        c.drawText("مردم خودکار غذا و آب می‌یابند؛ خانه جمعیت می‌افزاید؛ برج‌ها از قلعه دفاع می‌کنند.",22*s,height-23*s,p)
+        c.drawText("فرماندهی خودکار • سواره‌نظام بیرون قلعه • برج‌ها و کارگران خودکار",22*s,height-23*s,p)
         postInvalidateDelayed(500)
     }
     private fun pinchDistance(e: MotionEvent): Float {
