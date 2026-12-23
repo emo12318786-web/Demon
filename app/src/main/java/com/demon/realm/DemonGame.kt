@@ -511,11 +511,11 @@ class DemonGame : ApplicationAdapter() {
             if (kotlin.math.abs(z.toFloat()) > 1.5f) addWallSegment(18f,z.toFloat())
         }
         // Gateposts and dark spikes frame each narrow entrance.
-        for (z in listOf(-15f,15f)) for (x in listOf(-3.2f,3.2f)) {
+        for (z in listOf(-15f,15f)) for (x in listOf(-1.8f,1.8f)) {
             addStructure(towerModel,x,.95f,z,.82f,1f,.82f)
             addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
         }
-        for (x in listOf(-18f,18f)) for (z in listOf(-3.2f,3.2f)) {
+        for (x in listOf(-18f,18f)) for (z in listOf(-1.8f,1.8f)) {
             addStructure(towerModel,x,.95f,z,.82f,1f,.82f)
             addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
         }
@@ -528,6 +528,19 @@ class DemonGame : ApplicationAdapter() {
         for (z in listOf(-9f,9f)) {
             addStructure(archerPostModel,-18f,1.9f,z)
             addStructure(archerPostModel,18f,1.9f,z)
+        }
+    }
+
+    private fun addRivalWallSegment(x: Float, z: Float, sideWall: Boolean) {
+        scene.add(ModelInstance(villageWallModel).apply {
+            transform.setToTranslation(x,.85f,z)
+            if(sideWall) transform.rotate(Vector3.Y,90f)
+        })
+        // Stone battlements follow the wall direction, not the camera.
+        for(offset in listOf(-1.05f,1.05f)) {
+            scene.add(ModelInstance(crenelModel).apply {
+                transform.setToTranslation(if(sideWall) x else x+offset,1.98f,if(sideWall) z+offset else z)
+            })
         }
     }
 
@@ -544,18 +557,12 @@ class DemonGame : ApplicationAdapter() {
         }
         // Continuous rival-fortress walls with one narrow gate on each face.
         for (dx in listOf(-7f,-3.5f,3.5f,7f)) {
-            addStructure(villageWallModel,x+dx,.85f,z-6.5f)
-            addStructure(villageWallModel,x+dx,.85f,z+6.5f)
+            addRivalWallSegment(x+dx,z-6.5f,false)
+            addRivalWallSegment(x+dx,z+6.5f,false)
         }
         for (dz in listOf(-3.25f,3.25f)) {
-            scene.add(ModelInstance(villageWallModel).apply {
-                transform.setToTranslation(x-7f,.85f,z+dz)
-                transform.rotate(Vector3.Y,90f)
-            })
-            scene.add(ModelInstance(villageWallModel).apply {
-                transform.setToTranslation(x+7f,.85f,z+dz)
-                transform.rotate(Vector3.Y,90f)
-            })
+            addRivalWallSegment(x-7f,z+dz,true)
+            addRivalWallSegment(x+7f,z+dz,true)
         }
         // Stronger gate towers and merlons make the side walls look complete.
         for (gx in listOf(-7f,7f)) for (gz in listOf(-6.5f,6.5f)) {
@@ -1016,7 +1023,7 @@ class DemonGame : ApplicationAdapter() {
                     }
                     p.destinationX=targetX; p.destinationZ=targetZ
                     when(gateSide) {
-                        0 -> { p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=-14.1f }
+                        0 -> { p.tx=Random.nextFloat()*2.7f-1.35f; p.tz=-14.1f }
                         1 -> { p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=14.1f }
                         2 -> { p.tx=-17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
                         else -> { p.tx=17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
@@ -1037,8 +1044,8 @@ class DemonGame : ApplicationAdapter() {
             val crossingEastWest = (p.x < 18f && nextX >= 18f) || (p.x > -18f && nextX <= -18f)
             val crossingNorthSouth = (p.z < 15f && nextZ >= 15f) || (p.z > -15f && nextZ <= -15f)
             // Side walls occupy only the castle's central span; do not block movement once outside that span.
-            if(crossingEastWest && kotlin.math.abs(p.z)>3.1f && kotlin.math.abs(p.z)<15f) nextX=p.x
-            if(crossingNorthSouth && kotlin.math.abs(p.x)>3.1f && kotlin.math.abs(p.x)<18f) nextZ=p.z
+            if(crossingEastWest && kotlin.math.abs(p.z)>1.7f && kotlin.math.abs(p.z)<15f) nextX=p.x
+            if(crossingNorthSouth && kotlin.math.abs(p.x)>1.7f && kotlin.math.abs(p.x)<18f) nextZ=p.z
             p.x=nextX.coerceIn(-86f,86f); p.z=nextZ.coerceIn(-86f,86f)
             if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
                 when(p.kind) {
