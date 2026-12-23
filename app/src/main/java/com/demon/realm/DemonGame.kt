@@ -216,6 +216,7 @@ class DemonGame : ApplicationAdapter() {
     private var dragonBabyX = 18f
     private var dragonBabyZ = -24f
     private var dragonBabyTimer = 0f
+    private var dragonBabyAttackTimer = 0f
     private var dragonEggTimer = 0f
     private lateinit var dragonBabyBody: ModelInstance
     private lateinit var dragonBabyHead: ModelInstance
@@ -1850,10 +1851,25 @@ class DemonGame : ApplicationAdapter() {
             batch.render(dragonEgg,env)
         } else {
             dragonBabyTimer += dt
-            val babyTargetX=18f+MathUtils.cos(time*.28f)*7f
-            val babyTargetZ=-24f+MathUtils.sin(time*.28f)*6f
-            dragonBabyX += (babyTargetX-dragonBabyX).coerceIn(-2.2f*dt,2.2f*dt)
-            dragonBabyZ += (babyTargetZ-dragonBabyZ).coerceIn(-2.2f*dt,2.2f*dt)
+            dragonBabyAttackTimer = (dragonBabyAttackTimer - dt).coerceAtLeast(0f)
+            // Juvenile dragon now joins nearby hunts instead of only circling its nest.
+            val babyTarget = dragonTarget?.takeIf {
+                val dx = it.x - dragonBabyX
+                val dz = it.z - dragonBabyZ
+                dx * dx + dz * dz < 1600f
+            }
+            val babyTargetX = babyTarget?.x ?: (18f + MathUtils.cos(time * .28f) * 7f)
+            val babyTargetZ = babyTarget?.z ?: (-24f + MathUtils.sin(time * .28f) * 6f)
+            val babyDx = babyTargetX - dragonBabyX
+            val babyDz = babyTargetZ - dragonBabyZ
+            val babyDistance2 = babyDx * babyDx + babyDz * babyDz
+            val babySpeed = if (babyTarget != null) 3.5f else 2.2f
+            dragonBabyX += babyDx.coerceIn(-babySpeed * dt, babySpeed * dt)
+            dragonBabyZ += babyDz.coerceIn(-babySpeed * dt, babySpeed * dt)
+            if (babyTarget != null && babyDistance2 < 576f && dragonBabyAttackTimer <= 0f) {
+                bolts.add(Bolt3D(dragonBabyX, dragonBabyZ, babyTarget, ModelInstance(boltModel), maxOf(2, land / 8)))
+                dragonBabyAttackTimer = 2.8f
+            }
             val babyY=2.2f+MathUtils.sin(time*3f)*.22f
             val babyFacing=MathUtils.atan2(babyTargetX-dragonBabyX,babyTargetZ-dragonBabyZ)*MathUtils.radiansToDegrees
             dragonBabyBody.transform.setToTranslation(dragonBabyX,babyY,dragonBabyZ)
