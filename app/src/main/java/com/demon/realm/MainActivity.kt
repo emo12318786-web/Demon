@@ -67,7 +67,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
             lastLoggedStatus = game.status
             val message = game.status
             val major = listOf(
-                "پیشرفت بزرگ تمدن", "ارتقا یافت", "سطح قلعه", "نسل جدید",
+                "پیشرفت بزرگ تمدن", "سطح جدید", "نسل جدید",
                 "دستاورد تازه", "یادگار کهن", "ماه‌گرفتگی", "قلعه سقوط",
                 "قلمرو فتح", "پیمان بست", "اژدها متولد", "بچه‌اژدها",
                 "شهرک خودکار بازسازی", "محاصره", "وارث را تأیید"
