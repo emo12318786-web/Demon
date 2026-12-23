@@ -906,12 +906,20 @@ class DemonGame : ApplicationAdapter() {
                 val targetInside = kotlin.math.abs(targetX)<17f && kotlin.math.abs(targetZ)<14f
                 p.gateTransit = currentlyInside != targetInside
                 if(p.gateTransit) {
-                    // Approach the nearest gate opening, pass the wall, then continue to the chosen destination.
-                    when(Random.nextInt(4)) {
-                        0 -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=-14.1f }
-                        1 -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=14.1f }
-                        2 -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=-17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
-                        else -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
+                    // Choose the gate on the side of the destination (leaving) or current position (entering).
+                    val referenceX = if(currentlyInside) targetX else p.x
+                    val referenceZ = if(currentlyInside) targetZ else p.z
+                    val gateSide = if(kotlin.math.abs(referenceX) > kotlin.math.abs(referenceZ)) {
+                        if(referenceX < 0f) 2 else 3
+                    } else {
+                        if(referenceZ < 0f) 0 else 1
+                    }
+                    p.destinationX=targetX; p.destinationZ=targetZ
+                    when(gateSide) {
+                        0 -> { p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=-14.1f }
+                        1 -> { p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=14.1f }
+                        2 -> { p.tx=-17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
+                        else -> { p.tx=17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
                     }
                 } else {
                     p.destinationX=targetX; p.destinationZ=targetZ
