@@ -1334,14 +1334,66 @@ class DemonGame : ApplicationAdapter() {
     }
 
     private fun triggerRealmEvent() {
-        when(Random.nextInt(6)) {
-            0 -> { wood+=18+land; status="رویداد: کاروان چوب از جنگل رسید؛ ذخیره چوب افزایش یافت." }
-            1 -> { food+=16; happiness=(happiness+3).coerceAtMost(100); status="رویداد: جشن روستا برگزار شد؛ غذا و شادی افزایش یافت." }
+        // 56 autonomous world events: the original six plus fifty new outcomes.
+        when(Random.nextInt(56)) {
+            0 -> { wood=(wood+18+land).coerceAtMost(9999); status="رویداد: کاروان چوب از جنگل رسید؛ ذخیره چوب افزایش یافت." }
+            1 -> { food=(food+16).coerceAtMost(9999); happiness=(happiness+3).coerceAtMost(100); status="رویداد: جشن روستا برگزار شد؛ غذا و شادی افزایش یافت." }
             2 -> { enemies.add(Enemy3D(26f,Random.nextFloat()*12f-6f,7+wave,ModelInstance(enemyModel),ModelInstance(enemyHeadModel))); status="رویداد خطرناک: گروهی از مهاجمان دیده شدند!" }
-            3 -> { gold+=12; status="رویداد: تاجر دوره‌گرد به دروازه رسید و مالیات پرداخت کرد." }
+            3 -> { gold=(gold+12).coerceAtMost(9999); status="رویداد: تاجر دوره‌گرد به دروازه رسید و مالیات پرداخت کرد." }
             4 -> { villageWalls.filter { it.hp>0 }.take(3).forEach { it.hp=(it.hp+18).coerceAtMost(100); it.instance.transform.setToTranslation(it.x,.85f,it.z) }; status="رویداد: استادکاران دیوارهای آسیب‌دیده را تعمیر کردند." }
-            else -> { research++; status="رویداد: کتیبه‌ای باستانی کشف شد؛ پژوهش افزایش یافت." }
+            5 -> { research++; status="رویداد: کتیبه‌ای باستانی کشف شد؛ پژوهش افزایش یافت." }
+            6 -> { gold=(gold+20+land).coerceAtMost(9999); realmReputation+=2; status="خبر خوب: پاداش بازرگانی دوردست به خزانه رسید." }
+            7 -> { food=(food-12).coerceAtLeast(0); status="خشکسالی کوتاه: ذخیره غذا کم شد؛ کشاورزان تولید را افزایش می‌دهند." }
+            8 -> { water=(water+25).coerceAtMost(9999); weather="بارانی"; status="باران بهاری: آب‌انبارها پر شدند." }
+            9 -> { food=(food+28).coerceAtMost(9999); happiness=(happiness+2).coerceAtMost(100); status="برداشت پربرکت: انبار غله پر شد." }
+            10 -> { wood=(wood-8).coerceAtLeast(0); happiness=(happiness-2).coerceAtLeast(0); season="زمستان"; status="سرمای ناگهانی: سوخت بیشتری برای خانه‌ها مصرف شد." }
+            11 -> { gold=(gold+10).coerceAtMost(9999); stone=(stone+8).coerceAtMost(9999); status="گروه اکتشاف از معدن دوردست با منابع برگشت." }
+            12 -> { if(people3d.size<180) { addPerson("worker",Random.nextFloat()*80f-40f,Random.nextFloat()*80f-40f); happiness=(happiness+1).coerceAtMost(100) }; status="خانواده‌ای از سرزمین همسایه به قلمرو مهاجرت کرد." }
+            13 -> { castleHp=(castleHp+12).coerceAtMost(100); status="معمار سلطنتی طرح دفاعی را بهبود داد؛ استحکام قلعه افزایش یافت." }
+            14 -> { army=(army+2).coerceAtMost(999); repeat(2) { if(people3d.size<180) addPerson("guard",Random.nextFloat()*6f-3f,18f) }; status="داوطلبان تازه به سپاه پیوستند." }
+            15 -> { research=(research+2).coerceAtMost(999); status="کتابخانهٔ سلطنتی دانش کهن را رمزگشایی کرد." }
+            16 -> { if(enemies.isNotEmpty()) { enemies.minByOrNull { it.hp }?.let { it.hp-=8 }; status="تلهٔ دفاعی مخفی به یکی از مهاجمان آسیب زد." } else { stone=(stone+10).coerceAtMost(9999); status="مهندسان یک انبار سنگ تازه پیدا کردند." } }
+            17 -> { allies=(allies+1).coerceAtMost(8); realmReputation+=4; status="فرستادهٔ همسایه پیمان دوستی پیشنهاد کرد؛ اتحاد تقویت شد." }
+            18 -> { weather="مه‌آلود"; status="مه غلیظ در دره نشست؛ دشمنان دیرتر مسیر را پیدا می‌کنند." }
+            19 -> { weather="طوفانی"; enemies.take(2).forEach { it.hp-=3 }; status="طوفان به اردوگاه مهاجمان آسیب زد." }
+            20 -> { iron=(iron+18).coerceAtMost(9999); status="رگهٔ تازه‌ای از سنگ‌آهن در معدن کشف شد." }
+            21 -> { stone=(stone+22).coerceAtMost(9999); status="سنگ‌تراشان دیواره‌ای از سنگ مرغوب پیدا کردند." }
+            22 -> { wood=(wood+20).coerceAtMost(9999); status="چوب‌برها چوب مناسب ساخت‌وساز به انبار آوردند." }
+            23 -> { water=(water+18).coerceAtMost(9999); happiness=(happiness+2).coerceAtMost(100); status="چشمهٔ پنهان پیدا شد؛ آب و شادی افزایش یافت." }
+            24 -> { if(people3d.any { it.kind=="scout" }) { artifactCount++; completedQuests++; gold=(gold+12).coerceAtMost(9999); status="جاسوسان یادگاری باستانی یافتند و پاداش آوردند." } else { research++; status="کتیبه‌ای در کتابخانه کشف شد؛ پژوهش افزایش یافت." } }
+            25 -> { villageWalls.filter { it.hp in 1..99 }.take(5).forEach { it.hp=(it.hp+20).coerceAtMost(100); it.instance.transform.setToTranslation(it.x,.85f,it.z) }; status="گروه تعمیرات اضطراری شکاف‌های دیوار را بست." }
+            26 -> { happiness=(happiness+8).coerceAtMost(100); food=(food+8).coerceAtMost(9999); status="جشن پیروزی مردم را شاد کرد و مصرف انبار کاهش یافت." }
+            27 -> { if(gold>=10) { gold-=10; research++; status="سرمایه‌گذاری در پژوهش نتیجه داد؛ دانش یک سطح بالا رفت." } else { wood=(wood+8).coerceAtMost(9999); status="کارگاه‌ها بدون هزینه ابزار ساده ساختند." } }
+            28 -> { if(army>0) { army=(army-1).coerceAtLeast(0); happiness=(happiness-1).coerceAtLeast(0) }; status="یک گشت مرزی دیر بازگشت؛ فرماندهان گشت‌ها را بازسازمان‌دهی کردند." }
+            29 -> { if(people3d.size<180 && food>10 && water>10) { addPerson("worker",Random.nextFloat()*80f-40f,Random.nextFloat()*80f-40f); food-=4; water-=3 }; status="مهاجران تازه به روستا رسیدند." }
+            30 -> { treasuryLevel=(treasuryLevel+1).coerceAtMost(10); gold=(gold+8).coerceAtMost(9999); status="حسابرسی خزانه جلوی هدررفت را گرفت و درآمد افزایش یافت." }
+            31 -> { if(defenseTowers.isNotEmpty()) { towerUpgradeLevel=(towerUpgradeLevel+1).coerceAtMost(8); defenseTowers.forEach { it.level=towerUpgradeLevel; buildTowerVisual(it) }; status="مهندسان برج‌ها را تقویت کردند." } else { stone=(stone+12).coerceAtMost(9999); status="نقشهٔ برج دفاعی جدید پیدا شد؛ سنگ ذخیره شد." } }
+            32 -> { gold=(gold+15).coerceAtMost(9999); realmReputation+=2; status="کاروان سلطنتی مالیات منصفانه‌ای پرداخت کرد." }
+            33 -> { if(food>25) { food-=10; happiness=(happiness+6).coerceAtMost(100); status="آشپزخانهٔ عمومی غذای گرم میان مردم توزیع کرد." } else { happiness=(happiness-2).coerceAtLeast(0); status="کمبود آذوقه نگرانی مردم را بالا برد." } }
+            34 -> { if(water>25) { water-=8; happiness=(happiness+4).coerceAtMost(100); status="آب‌رسانی تازه محله‌های دور را به چشمه وصل کرد." } else { status="آب کم است؛ سیاست خودکار اولویت را به آب‌انبار می‌دهد." } }
+            35 -> { enemies.forEach { if(kotlin.math.abs(it.x)>18f || kotlin.math.abs(it.z)>18f) it.hp-=2 }; status="گشت اژدها مهاجمان دوردست را ترساند." }
+            36 -> { gold=(gold+8).coerceAtMost(9999); iron=(iron+6).coerceAtMost(9999); status="تاجر ابزار، آهن و طلا را با نرخ مطلوب مبادله کرد." }
+            37 -> { if(land<40 && wood>=15 && stone>=15) { wood-=15; stone-=15; land++; rebuildCastle(); status="شورای خودکار زمین تازه‌ای برای گسترش قلعه آماده کرد." } else { realmReputation++; status="نقشه‌برداران مرزهای قلمرو را دقیق‌تر ثبت کردند." } }
+            38 -> { if(castleHp<70) castleHp=(castleHp+15).coerceAtMost(100) else happiness=(happiness+3).coerceAtMost(100); status="استادکاران سلطنتی تعمیرات و نگهداری را بهبود دادند." }
+            39 -> { if(people3d.any { it.kind=="worker" }) { research++; status="استادکار روستا روش کارآمدتری برای تولید ابزار یافت." } else { wood=(wood+10).coerceAtMost(9999); status="انباردارها ذخایر چوب را مرتب کردند." } }
+            40 -> { season=when(season) {"بهار"->"تابستان";"تابستان"->"پاییز";"پاییز"->"زمستان";else->"بهار"}; status="تغییر فصل رخ داد: $season؛ تولید و نیازهای مردم خودکار تنظیم می‌شود." }
+            41 -> { if(happiness<50) happiness=(happiness+10).coerceAtMost(100) else realmReputation+=3; status="فرمانروایی عادلانه اعتماد مردم و شهرت قلمرو را افزایش داد." }
+            42 -> { if(enemies.isNotEmpty()) { enemies.minByOrNull { it.x*it.x+it.z*it.z }?.let { it.hp-=10 }; status="کمانداران نخبه به نزدیک‌ترین مهاجم ضربه زدند." } else { army=(army+1).coerceAtMost(999); status="تمرین نظامی یک نگهبان آماده‌تر ساخت." } }
+            43 -> { food=(food+12).coerceAtMost(9999); water=(water+12).coerceAtMost(9999); status="انبارهای پشتیبان برای شرایط اضطراری شارژ شدند." }
+            44 -> { artifactCount++; research=(research+1).coerceAtMost(999); status="سنگ‌نوشته‌ای باستانی پیدا شد؛ یک یادگار و دانش تازه به دست آمد." }
+            45 -> { if(allies<8) allies++; gold=(gold+5).coerceAtMost(9999); status="دیپلماسی خودکار روابط همسایگان را بهبود داد." }
+            46 -> { wood=(wood+8).coerceAtMost(9999); stone=(stone+8).coerceAtMost(9999); iron=(iron+5).coerceAtMost(9999); status="کاروان تدارکات سه نوع مادهٔ خام به قلمرو رساند." }
+            47 -> { happiness=(happiness-3).coerceAtLeast(0); if(food<50) food=(food-5).coerceAtLeast(0); status="شایعه‌ای در بازار پخش شد؛ سیاست جمعیت برای آرامش فعال شد." }
+            48 -> { if(people3d.size<180 && happiness>=45) { addPerson("scout",Random.nextFloat()*80f-40f,Random.nextFloat()*80f-40f); status="یک داوطلب آموزش دیده و به گروه اکتشاف پیوست." } else { gold=(gold+6).coerceAtMost(9999); status="گزارش جاسوسان پاداش مالی به همراه داشت." } }
+            49 -> { if(villageWallHp<100) villageWalls.filter { it.hp<100 }.take(6).forEach { it.hp=(it.hp+15).coerceAtMost(100); it.instance.transform.setToTranslation(it.x,.85f,it.z) }; status="گروه مهندسی استحکامات پیرامونی را تقویت کرد." }
+            50 -> { if(dynastyGeneration<999 && people3d.size>=25 && happiness>=50) { heirReady=true; status="وارث خاندان آمادهٔ جانشینی شد." } else { happiness=(happiness+3).coerceAtMost(100); status="مراسم سلطنتی مردم را گرد هم آورد." } }
+            51 -> { worldAwayProgress++; realmReputation+=2; gold=(gold+7).coerceAtMost(9999); status="سفیران در سرزمین دوردست شهرت قلمرو را افزایش دادند." }
+            52 -> { if(food>30 && water>30) { food-=6; water-=6; happiness=(happiness+5).coerceAtMost(100); status="پزشکان و آبرسانان بیماری را مهار کردند." } else { happiness=(happiness-3).coerceAtLeast(0); status="بیماری فصلی تهدیدی برای مردم است؛ ذخایر را بالا ببر." } }
+            53 -> { if(iron>=10) { iron-=10; army=(army+2).coerceAtMost(999); status="آهنگران دو سلاح تازه برای سپاه ساختند." } else { iron=(iron+8).coerceAtMost(9999); status="آهنگران معدن کم‌عمق تازه‌ای کشف کردند." } }
+            54 -> { if(enemies.isNotEmpty()) { enemies.forEach { it.hp-=2 }; status="طلسم نگهبان موجی از جادو به مهاجمان وارد کرد." } else { magicFlash=.8f; status="کریستال قلعه شارژ شد؛ دفاع جادویی آماده است." } }
+            else -> { achievementCount++; completedQuests++; realmReputation+=2; gold=(gold+10).coerceAtMost(9999); status="دستاورد تازهٔ قلمرو باز شد؛ شهرت و خزانه افزایش یافت." }
         }
+        enemies.removeAll { it.hp<=0 }
     }
 
     private fun save() {
