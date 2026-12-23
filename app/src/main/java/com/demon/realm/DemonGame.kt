@@ -54,6 +54,7 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var groundModel: Model
     private lateinit var groundTexture: Texture
     private lateinit var stoneTexture: Texture
+    private lateinit var woodTexture: Texture
     private lateinit var tileA: Model
     private lateinit var tileB: Model
     private lateinit var wallModel: Model
@@ -241,30 +242,31 @@ class DemonGame : ApplicationAdapter() {
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal or VertexAttributes.Usage.TextureCoordinates).toLong()
         groundTexture = createNoiseTexture(128, Color.valueOf("596b4b"), 701, false)
         stoneTexture = createNoiseTexture(96, Color.valueOf("666a70"), 911, true)
+        woodTexture = createNoiseTexture(96, Color.valueOf("70513a"), 303, false)
         groundModel = texturedBox(180f,.3f,180f,groundTexture,attr)
         tileA = box(2f,.035f,2f, Color.valueOf("657b52"), attr)
         tileB = box(2f,.035f,2f, Color.valueOf("5b7049"), attr)
         wallModel = texturedBox(8f,2.4f,7f,stoneTexture,attr)
         platformModel = texturedBox(7.2f,.55f,6.2f,stoneTexture,attr)
         throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("30263e"),attr)
-        towerModel = box(1.55f,4.2f,1.55f, Color.valueOf("8b93a4"), attr)
+        towerModel = texturedBox(1.55f,4.2f,1.55f, stoneTexture, attr)
         towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("20202c"), attr)
-        towerFloorModel = box(3.9f,.42f,3.9f, Color.valueOf("a9b4c6"), attr)
+        towerFloorModel = texturedBox(3.9f,.42f,3.9f, stoneTexture, attr)
         roofModel = builder.createCone(3.2f,.95f,3.2f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("5b263d"))),attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
         enemyModel = cylinder(.78f,.9f,.68f, Color.valueOf("b72d35"), attr)
         enemyHeadModel = sphere(.31f, Color.valueOf("e6b59b"), attr)
-        defenseTowerModel = box(1.65f,4.2f,1.65f,Color.valueOf("8b93a4"),attr)
-        towerBaseModel = box(2.65f,.55f,2.65f,Color.valueOf("4a5264"),attr)
-        towerDeckModel = box(2.15f,.35f,2.15f,Color.valueOf("c0c7d3"),attr)
+        defenseTowerModel = texturedBox(1.65f,4.2f,1.65f,stoneTexture,attr)
+        towerBaseModel = texturedBox(2.65f,.55f,2.65f,stoneTexture,attr)
+        towerDeckModel = texturedBox(2.15f,.35f,2.15f,stoneTexture,attr)
         crenelModel = box(.42f,.65f,.42f,Color.valueOf("d2d7df"),attr)
-        campModel = box(4.2f,1.2f,3.2f,Color.valueOf("51403a"),attr)
-        houseModel = box(2.4f,2.1f,2.4f,Color.valueOf("716052"),attr)
+        campModel = texturedBox(4.2f,1.2f,3.2f,woodTexture,attr)
+        houseModel = texturedBox(2.4f,2.1f,2.4f,woodTexture,attr)
         fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
         farmModel = box(4.2f,.15f,3.4f,Color.valueOf("6b8c42"),attr)
-        workshopModel = box(3.2f,1.8f,2.8f,Color.valueOf("7a6551"),attr)
-        kitchenModel = box(2.8f,1.7f,2.4f,Color.valueOf("a45a39"),attr)
-        villageWallModel = box(3.6f,1.7f,.55f,Color.valueOf("626d7a"),attr)
+        workshopModel = texturedBox(3.2f,1.8f,2.8f,woodTexture,attr)
+        kitchenModel = texturedBox(2.8f,1.7f,2.4f,woodTexture,attr)
+        villageWallModel = texturedBox(3.6f,1.7f,.55f,stoneTexture,attr)
         archerPostModel = box(1.6f,.6f,1.6f,Color.valueOf("40364a"),attr)
         boltModel = sphere(.22f,Color.valueOf("ffd36a"),attr)
         blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
@@ -1456,6 +1458,6 @@ class DemonGame : ApplicationAdapter() {
     override fun dispose() {
         batch.dispose()
         listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
-        groundTexture.dispose(); stoneTexture.dispose()
+        groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
 }
