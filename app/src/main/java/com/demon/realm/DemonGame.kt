@@ -58,6 +58,12 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var houseRoofModel: Model
     private lateinit var doorModel: Model
     private lateinit var houseWindowModel: Model
+    private lateinit var timberBeamModel: Model
+    private lateinit var windowFrameModel: Model
+    private lateinit var roofRidgeModel: Model
+    private lateinit var farmFurrowModel: Model
+    private lateinit var stonePaverModel: Model
+    private lateinit var bushModel: Model
     private lateinit var tileA: Model
     private lateinit var tileB: Model
     private lateinit var wallModel: Model
@@ -412,8 +418,14 @@ class DemonGame : ApplicationAdapter() {
         houseRoofModel = builder.createCone(3.1f,1.15f,3.1f,4,Material(ColorAttribute.createDiffuse(Color.valueOf("4b2929"))),attr)
         doorModel = box(.48f,1.15f,.12f,Color.valueOf("38251d"),attr)
         houseWindowModel = box(.32f,.42f,.12f,Color.valueOf("e7b85b"),attr)
+        timberBeamModel = box(.16f,2.15f,.16f,Color.valueOf("39271f"),attr)
+        windowFrameModel = box(.54f,.64f,.16f,Color.valueOf("39271f"),attr)
+        roofRidgeModel = box(3.0f,.16f,.18f,Color.valueOf("38252a"),attr)
         fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
         farmModel = box(4.2f,.15f,3.4f,Color.valueOf("6b8c42"),attr)
+        farmFurrowModel = box(3.8f,.035f,.09f,Color.valueOf("4c6334"),attr)
+        stonePaverModel = box(.72f,.09f,.58f,Color.valueOf("928b7b"),attr)
+        bushModel = builder.createSphere(1.05f,.85f,1.05f,8,6,Material(ColorAttribute.createDiffuse(Color.valueOf("314d37"))),attr)
         workshopModel = texturedBox(3.2f,1.8f,2.8f,woodTexture,attr)
         kitchenModel = texturedBox(2.8f,1.7f,2.4f,woodTexture,attr)
         villageWallModel = texturedBox(3.6f,1.7f,.55f,stoneTexture,attr)
@@ -422,9 +434,10 @@ class DemonGame : ApplicationAdapter() {
         blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
         magicInstance = ModelInstance(blackMagicModel)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
-        treeModel = sphere(.8f, Color.valueOf("263f38"), attr)
+        // Layered conifer silhouettes read more like a medieval forest than round toy trees.
+        treeModel = builder.createCone(2.15f,3.3f,2.15f,7,Material(ColorAttribute.createDiffuse(Color.valueOf("263f38"))),attr)
         treeTrunkModel = cylinder(.38f,1.7f,.38f,Color.valueOf("49352e"),attr)
-        treeCrownModel = sphere(.62f,Color.valueOf("35584a"),attr)
+        treeCrownModel = builder.createCone(1.65f,2.15f,1.65f,7,Material(ColorAttribute.createDiffuse(Color.valueOf("35584a"))),attr)
         windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
         bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
         roadModel = box(4.8f,.16f,90f,Color.valueOf("9b896d"),attr)
@@ -470,15 +483,31 @@ class DemonGame : ApplicationAdapter() {
         val river = box(1.25f,.08f,27f,Color.valueOf("39b9df"),attr)
         scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
         // Layered trees replace the old single-sphere forest with trunks and overlapping crowns.
-        for (i in 0 until 105) {
+        for (i in 0 until 125) {
             val x = Random.nextFloat()*164f-82f
             val z = Random.nextFloat()*164f-82f
-            if (kotlin.math.abs(x)>9f || kotlin.math.abs(z)>9f) {
-                val h = .85f + Random.nextFloat()*.75f
+            // Leave room for the keep, village, roads and river so foliage frames rather than hides play.
+            val awayFromKeep = kotlin.math.abs(x)>11f || kotlin.math.abs(z)>11f
+            val awayFromRiver = !(x < -7f && x > -13f && kotlin.math.abs(z)<17f)
+            if (awayFromKeep && awayFromRiver) {
+                val h = .85f + Random.nextFloat()*.9f
                 scene.add(ModelInstance(treeTrunkModel).apply { transform.setToTranslation(x,.82f,z); transform.scale(1f,h,1f) })
-                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,1.75f*h,z); transform.scale(1f,h,1f) })
-                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x-.34f,1.45f*h,z+.08f); transform.scale(.9f,1.05f,.9f) })
-                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x+.32f,1.48f*h,z-.12f); transform.scale(.82f,.9f,.82f) })
+                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,1.55f*h,z); transform.scale(.85f,h,.85f) })
+                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x-.28f,1.18f*h,z+.08f); transform.scale(.88f,1.05f,.88f) })
+                if (i%2==0) scene.add(ModelInstance(bushModel).apply {
+                    transform.setToTranslation(x+Random.nextFloat()*1.8f-.9f,.38f,z+Random.nextFloat()*1.8f-.9f)
+                    transform.scale(.55f+Random.nextFloat()*.4f,.55f,.55f+Random.nextFloat()*.4f)
+                })
+            }
+        }
+        // Irregular paving stones make the settlement lanes read as travelled medieval roads.
+        for (row in -7..7) {
+            for (col in -2..2) {
+                if (Random.nextFloat()>.18f) scene.add(ModelInstance(stonePaverModel).apply {
+                    transform.setToTranslation(col*.92f+Random.nextFloat()*.18f,.015f,row*1.02f+Random.nextFloat()*.22f)
+                    transform.rotate(Vector3.Y,Random.nextFloat()*18f-9f)
+                    transform.scale(.8f+Random.nextFloat()*.45f,1f,.8f+Random.nextFloat()*.35f)
+                })
             }
         }
         rebuildCastle()
@@ -640,10 +669,30 @@ class DemonGame : ApplicationAdapter() {
         })
         // Give every house a pitched roof, a door and lit windows instead of a plain box silhouette.
         if (model === houseModel) {
+            // Timber-framed cottages: roof, ridge, chimney, framed windows and a proper doorway.
             scene.add(ModelInstance(houseRoofModel).apply { transform.setToTranslation(x,y+1.42f,z); transform.scale(sx,1f,sz) })
+            scene.add(ModelInstance(roofRidgeModel).apply { transform.setToTranslation(x,y+2.03f,z); transform.scale(sx,1f,sz) })
+            scene.add(ModelInstance(chimneyModel).apply { transform.setToTranslation(x+(.72f*sx),y+1.92f,z-.48f*sz).scale(.52f,.62f,.52f) })
             scene.add(ModelInstance(doorModel).apply { transform.setToTranslation(x,y+.58f,z+1.22f) })
-            scene.add(ModelInstance(houseWindowModel).apply { transform.setToTranslation(x-.72f,y+.95f,z+1.24f) })
-            scene.add(ModelInstance(houseWindowModel).apply { transform.setToTranslation(x+.72f,y+.95f,z+1.24f) })
+            scene.add(ModelInstance(windowFrameModel).apply { transform.setToTranslation(x-.72f*sx,y+.95f,z+1.24f) })
+            scene.add(ModelInstance(windowFrameModel).apply { transform.setToTranslation(x+.72f*sx,y+.95f,z+1.24f) })
+            scene.add(ModelInstance(houseWindowModel).apply { transform.setToTranslation(x-.72f*sx,y+.95f,z+1.34f) })
+            scene.add(ModelInstance(houseWindowModel).apply { transform.setToTranslation(x+.72f*sx,y+.95f,z+1.34f) })
+            for (dx in listOf(-1.08f,1.08f)) {
+                scene.add(ModelInstance(timberBeamModel).apply { transform.setToTranslation(x+dx*sx,y+.95f,z+1.19f).scale(1f,.92f,1f) })
+            }
+            scene.add(ModelInstance(timberBeamModel).apply { transform.setToTranslation(x,y+.28f,z+1.2f).scale(8f,.12f,.9f) })
+        }
+        if (model === farmModel) {
+            // Parallel crop rows break the flat green rectangle into readable cultivated soil.
+            for (row in -2..2) scene.add(ModelInstance(farmFurrowModel).apply {
+                transform.setToTranslation(x,y+.105f,z+row*.53f)
+            })
+            for (side in listOf(-1f,1f)) {
+                scene.add(ModelInstance(timberBeamModel).apply {
+                    transform.setToTranslation(x+side*2.08f,y+.55f,z).scale(.42f,.5f,.42f)
+                })
+            }
         }
     }
 
@@ -1863,7 +1912,7 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
         civilizationVisualModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
