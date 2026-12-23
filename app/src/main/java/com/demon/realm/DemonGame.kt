@@ -1688,7 +1688,13 @@ class DemonGame : ApplicationAdapter() {
             resourceTimer = 0f
             val workersNow = people3d.count { it.kind == "worker" }
             val scoutsNow = people3d.count { it.kind == "scout" }
-            wood = (wood + workersNow.coerceAtMost(30) / 3).coerceAtMost(9999)
+            val forestMultiplier = when {
+                advancedSystems.forestHealth >= 75 -> 1.0f
+                advancedSystems.forestHealth >= 50 -> .65f
+                advancedSystems.forestHealth >= 30 -> .35f
+                else -> .1f
+            }
+            wood = (wood + (workersNow.coerceAtMost(30) / 3 * forestMultiplier).toInt()).coerceAtMost(9999)
             stone = (stone + workersNow.coerceAtMost(30) / 5).coerceAtMost(9999)
             food = (food + workersNow.coerceAtMost(30) / 4).coerceAtMost(9999)
             water = (water + scoutsNow.coerceAtMost(20) / 3).coerceAtMost(9999)
