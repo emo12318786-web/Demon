@@ -189,6 +189,10 @@ class DemonGame : ApplicationAdapter() {
     private var heroX = 0f
     private var heroZ = 11f
     private var heroAutoCombat = true
+    @Volatile var roamingMode = false
+        private set
+    @Volatile private var heroMoveX = 0f
+    @Volatile private var heroMoveZ = 0f
     private var heroAttackTimer = 0f
     private val bolts = mutableListOf<Bolt3D>()
     private val defenseTowers = mutableListOf<DefenseTower3D>()
@@ -967,6 +971,50 @@ class DemonGame : ApplicationAdapter() {
         status = "به قلعه اصلی برگشتی؛ اژدهای نگهبان بالای قلمرو گشت می‌زند."
     }
 
+    fun toggleRoamingMode() {
+        roamingMode = !roamingMode
+        if (roamingMode) {
+            heroAutoCombat = false
+            selectedRivalCastle = -1
+            cameraDistance = 10f
+            cameraElevation = 22f
+            cameraTargetX = heroX
+            cameraTargetZ = heroZ
+            status = "گشت‌وگذار سوم‌شخص فعال شد؛ جوی‌استیک پایین چپ برای حرکت و کشیدن سمت راست برای چرخاندن دوربین."
+        } else {
+            heroMoveX = 0f
+            heroMoveZ = 0f
+            cameraDistance = 52f
+            cameraElevation = 55f
+            cameraTargetX = 0f
+            cameraTargetZ = 0f
+            status = "به نمای مدیریت قلمرو برگشتی؛ قهرمان در نقشه باقی می‌ماند."
+        }
+        save()
+    }
+
+    fun setHeroMovement(x: Float, z: Float) {
+        heroMoveX = x.coerceIn(-1f, 1f)
+        heroMoveZ = z.coerceIn(-1f, 1f)
+    }
+
+    private fun updateHeroRoaming(dt: Float) {
+        if (!roamingMode) return
+        val magnitude = kotlin.math.sqrt(heroMoveX * heroMoveX + heroMoveZ * heroMoveZ)
+        if (magnitude > .05f) {
+            val sx = heroMoveX / magnitude
+            val sz = heroMoveZ / magnitude
+            val yaw = cameraYaw * MathUtils.degreesToRadians
+            val worldX = sx * MathUtils.cos(yaw) + sz * MathUtils.sin(yaw)
+            val worldZ = sz * MathUtils.cos(yaw) - sx * MathUtils.sin(yaw)
+            val speed = 7.0f * dt
+            heroX = (heroX + worldX * speed).coerceIn(-92f, 92f)
+            heroZ = (heroZ + worldZ * speed).coerceIn(-92f, 92f)
+        }
+        cameraTargetX = heroX
+        cameraTargetZ = heroZ
+    }
+
     fun queueCameraGesture(dx: Float, dy: Float, zoomFactor: Float = 1f) {
         pendingCameraDragX += dx
         pendingCameraDragY += dy
@@ -977,8 +1025,15 @@ class DemonGame : ApplicationAdapter() {
         val dx = pendingCameraDragX; val dy = pendingCameraDragY; val zoom = pendingCameraZoom
         pendingCameraDragX = 0f; pendingCameraDragY = 0f; pendingCameraZoom = 1f
         cameraYaw = (cameraYaw - dx*.28f) % 360f
-        cameraElevation = (cameraElevation + dy*.18f).coerceIn(18f,72f)
-        cameraDistance = (cameraDistance / zoom).coerceIn(18f,155f)
+        if (roamingMode) {
+            cameraElevation = (cameraElevation + dy*.18f).coerceIn(8f,45f)
+            cameraDistance = (cameraDistance / zoom).coerceIn(7f,16f)
+            cameraTargetX = heroX
+            cameraTargetZ = heroZ
+        } else {
+            cameraElevation = (cameraElevation + dy*.18f).coerceIn(18f,72f)
+            cameraDistance = (cameraDistance / zoom).coerceIn(18f,155f)
+        }
         val elev = cameraElevation * MathUtils.degreesToRadians
         val yaw = cameraYaw * MathUtils.degreesToRadians
         val horizontal = cameraDistance * MathUtils.cos(elev)
@@ -1314,7 +1369,8 @@ class DemonGame : ApplicationAdapter() {
         ironMineTimer=(ironMineTimer-dt).coerceAtLeast(0f)
         heroSkillTimer=(heroSkillTimer-dt).coerceAtLeast(0f)
         heroAttackTimer=(heroAttackTimer-dt).coerceAtLeast(0f)
-        if(heroAutoCombat && enemies.isNotEmpty()) {
+        updateHeroRoaming(dt)
+        if(!roamingMode && heroAutoCombat && enemies.isNotEmpty()) {
             val target=enemies.minByOrNull { (it.x-heroX)*(it.x-heroX)+(it.z-heroZ)*(it.z-heroZ) }
             if(target!=null) {
                 val dx=target.x-heroX; val dz=target.z-heroZ
@@ -2138,6 +2194,8 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("forestHealth", advancedSystems.forestHealth)
             .putInteger("dragonTemperament", advancedSystems.dragonTemperament)
             .putInteger("enemyAdaptation", advancedSystems.enemyAdaptation)
+            .putFloat("heroX", heroX).putFloat("heroZ", heroZ)
+            .putBoolean("roamingMode", roamingMode)
             .putLong("savedAtMs", System.currentTimeMillis()).flush()
         status="پیشرفت بازی به‌صورت خودکار ذخیره شد."
     }
@@ -2145,6 +2203,10 @@ class DemonGame : ApplicationAdapter() {
         val p=Gdx.app.getPreferences("demon-save")
         val savedAtMs = p.getLong("savedAtMs", 0L)
         day=p.getInteger("day",1);land=p.getInteger("land",1);civilizationAge=p.getInteger("civilizationAge",0).coerceIn(0,5);wood=p.getInteger("wood",120)
+        heroX=p.getFloat("heroX",0f).coerceIn(-92f,92f)
+        heroZ=p.getFloat("heroZ",11f).coerceIn(-92f,92f)
+        roamingMode=p.getBoolean("roamingMode",false)
+        if(roamingMode) { heroAutoCombat=false; cameraDistance=10f; cameraElevation=22f; cameraTargetX=heroX; cameraTargetZ=heroZ }
         stone=p.getInteger("stone",90);food=p.getInteger("food",100);water=p.getInteger("water",100)
         iron=p.getInteger("iron",30);gold=p.getInteger("gold",50);army=p.getInteger("army",8)
         castleHp=p.getInteger("castleHp",100)
