@@ -1405,7 +1405,7 @@ class DemonGame : ApplicationAdapter() {
             dragonMoveX=dragonPatrolX-dragonWorldX
             dragonMoveZ=dragonPatrolZ-dragonWorldZ
         }
-        val moveLength=MathUtils.sqrt(dragonMoveX*dragonMoveX+dragonMoveZ*dragonMoveZ)
+        val moveLength=kotlin.math.sqrt((dragonMoveX*dragonMoveX+dragonMoveZ*dragonMoveZ).toDouble()).toFloat()
         if(moveLength>.001f) {
             dragonFacingAngle=MathUtils.atan2(dragonMoveX,dragonMoveZ)*MathUtils.radiansToDegrees
             val step=(dragonSpeed*dt).coerceAtMost(moveLength)
