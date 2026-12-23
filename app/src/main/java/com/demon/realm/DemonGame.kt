@@ -43,7 +43,10 @@ private data class Person3D(
     val head: ModelInstance,
     val legs: ModelInstance,
     val arms: ModelInstance,
-    val shadow: ModelInstance
+    val shadow: ModelInstance,
+    val helmet: ModelInstance?,
+    val shield: ModelInstance?,
+    val weapon: ModelInstance?
 )
 
 class DemonGame : ApplicationAdapter() {
@@ -64,6 +67,10 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var farmFurrowModel: Model
     private lateinit var cropSproutModel: Model
     private lateinit var grassTuftModel: Model
+    private lateinit var guardHelmetModel: Model
+    private lateinit var guardShieldModel: Model
+    private lateinit var guardWeaponModel: Model
+    private lateinit var leatherStrapModel: Model
     private lateinit var stonePaverModel: Model
     private lateinit var bushModel: Model
     private lateinit var tileA: Model
@@ -428,6 +435,11 @@ class DemonGame : ApplicationAdapter() {
         farmFurrowModel = box(3.8f,.035f,.09f,Color.valueOf("4c6334"),attr)
         cropSproutModel = builder.createCone(.16f,.48f,.16f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("8da94b"))),attr)
         grassTuftModel = builder.createCone(.24f,.52f,.24f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("6d8b4b"))),attr)
+        // Equipment silhouettes make guards readable at a glance instead of identical colored blocks.
+        guardHelmetModel = builder.createCone(.48f,.48f,.48f,7,Material(ColorAttribute.createDiffuse(Color.valueOf("9aa2aa"))),attr)
+        guardShieldModel = box(.58f,.78f,.16f,Color.valueOf("6b2938"),attr)
+        guardWeaponModel = box(.12f,1.05f,.12f,Color.valueOf("b8c2c9"),attr)
+        leatherStrapModel = box(.11f,.88f,.1f,Color.valueOf("4a3023"),attr)
         stonePaverModel = box(.72f,.09f,.58f,Color.valueOf("928b7b"),attr)
         bushModel = builder.createSphere(1.05f,.85f,1.05f,8,6,Material(ColorAttribute.createDiffuse(Color.valueOf("314d37"))),attr)
         workshopModel = texturedBox(3.2f,1.8f,2.8f,woodTexture,attr)
@@ -956,7 +968,10 @@ class DemonGame : ApplicationAdapter() {
         val bodyModel=when(kind){"guard"->guardBody;"scout"->scoutBody;else->workerBody}
         val p=Person3D(kind,x,z,x+Random.nextFloat()*5f-2.5f,z+Random.nextFloat()*5f-2.5f,
             body=ModelInstance(bodyModel),head=ModelInstance(skinModel),legs=ModelInstance(legModel),
-            arms=ModelInstance(armModel),shadow=ModelInstance(shadowModel))
+            arms=ModelInstance(armModel),shadow=ModelInstance(shadowModel),
+            helmet=if(kind=="guard") ModelInstance(guardHelmetModel) else null,
+            shield=if(kind=="guard") ModelInstance(guardShieldModel) else null,
+            weapon=if(kind=="guard") ModelInstance(guardWeaponModel) else null)
         people3d.add(p)
     }
 
@@ -1804,6 +1819,11 @@ class DemonGame : ApplicationAdapter() {
             p.arms.transform.rotate(Vector3.Y, facing)
             p.arms.transform.rotate(Vector3.X, -stride * .65f)
             batch.render(p.shadow,env);batch.render(p.legs,env);batch.render(p.body,env);batch.render(p.arms,env);batch.render(p.head,env)
+            if(p.kind=="guard") {
+                p.helmet?.let { it.transform.setToTranslation(p.x,2.02f+bob,p.z); it.transform.rotate(Vector3.Y,facing); batch.render(it,env) }
+                p.shield?.let { it.transform.setToTranslation(p.x-.43f,1.0f+bob,p.z+.12f); it.transform.rotate(Vector3.Y,facing); batch.render(it,env) }
+                p.weapon?.let { it.transform.setToTranslation(p.x+.42f,1.15f+bob,p.z-.08f); it.transform.rotate(Vector3.Z,-18f); it.transform.rotate(Vector3.Y,facing); batch.render(it,env) }
+            }
         }
         batch.end()
     }
@@ -1961,7 +1981,7 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
         civilizationVisualModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
