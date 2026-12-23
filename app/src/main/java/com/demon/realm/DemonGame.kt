@@ -161,6 +161,17 @@ class DemonGame : ApplicationAdapter() {
     private var autoResearchTimer = 0f
     private var autoTradeTimer = 0f
     private var autoAllianceTimer = 0f
+    private var eventTimer = 0f
+    private var autoSaveTimer = 0f
+    private var dynastyTimer = 0f
+    private var questProgress = 0
+    private var artifactCount = 0
+    private var achievementCount = 0
+    private var dynastyGeneration = 1
+    private var heirReady = false
+    private var worldAwayProgress = 0
+    private var weather = "آرام"
+    private var policyFocus = 0
     private val castleParts = mutableListOf<ModelInstance>()
     private val villageWalls = mutableListOf<VillageWallSegment>()
     private var lastTick = 0f
@@ -190,6 +201,10 @@ class DemonGame : ApplicationAdapter() {
     var gold = 50; private set
     var army = 8; private set
     var castleHp = 100; private set
+    var dynastyName = "خاندان اهریمن"; private set
+    var realmReputation = 0; private set
+    var completedQuests = 0; private set
+    var treasuryLevel = 1; private set
     val people: Int get() = people3d.size
     val enemyCount: Int get() = enemies.size
     val villageWallHealth: Int get() = villageWallHp
@@ -696,6 +711,29 @@ class DemonGame : ApplicationAdapter() {
                 else status = "برای تجارت به ۱۵ چوب یا ۲۰ غذا نیاز داری."
             }
             "راهنما" -> status="همه‌چیز خودکار است؛ با یک انگشت دوربین را بچرخان، با دو انگشت بزرگ‌نمایی کن. نمای خدا دید کلی می‌دهد."
+            "رویدادها" -> { eventTimer=0f; triggerRealmEvent() }
+            "ماموریت" -> {
+                if(enemies.isEmpty()) { completedQuests++; questProgress=0; gold+=15; research++; status="ماموریت تکمیل شد؛ ۱۵ طلا و یک پژوهش پاداش گرفتی." }
+                else { questProgress++; status="ماموریت دفاع: ${enemies.size} مهاجم باقی مانده؛ با دفاع خودکار آنها را شکست بده." }
+            }
+            "یادگار" -> {
+                if(gold>=25 && research>=2) { gold-=25; artifactCount++; castleHp=(castleHp+10).coerceAtMost(100); status="یادگار باستانی پیدا شد؛ اثرش سلامت قلعه و شهرت را تقویت کرد." }
+                else status="برای کاوش یادگار به ۲۵ طلا و سطح پژوهش ۲ نیاز داری."
+            }
+            "سیاست" -> {
+                policyFocus=(policyFocus+1)%4
+                status=when(policyFocus) {0->"سیاست قلمرو: اقتصاد؛ تولید چوب و غذا تقویت می‌شود.";1->"سیاست قلمرو: دفاع؛ نگهبان‌گیری و تعمیر دیوار اولویت دارد.";2->"سیاست قلمرو: پژوهش؛ دانش و درآمد طلا تقویت می‌شود.";else->"سیاست قلمرو: جمعیت؛ رشد مردم و شادی اولویت دارد."}
+            }
+            "خاندان" -> {
+                if(heirReady) { dynastyGeneration++; heirReady=false; dynastyName="خاندان اهریمن نسل $dynastyGeneration"; realmReputation+=10; status="جانشینی با موفقیت انجام شد؛ $dynastyName بر تخت نشست." }
+                else status="وارث هنوز آماده نیست؛ جمعیت و رضایت مردم را بالا نگه دار."
+            }
+            "آب‌وهوا" -> { weather=when(weather) {"آرام"->"بارانی";"بارانی"->"مه‌آلود";"مه‌آلود"->"طوفانی";else->"آرام"}; status="آب‌وهوای قلمرو تغییر کرد: $weather." }
+            "خزانه" -> {
+                if(gold>=30 && stone>=20) {gold-=30;stone-=20;treasuryLevel=(treasuryLevel+1).coerceAtMost(10);realmReputation+=5;status="خزانه به سطح $treasuryLevel ارتقا یافت؛ تجارت و درآمد آینده بهتر می‌شود."}
+                else status="برای ارتقای خزانه ۳۰ طلا و ۲۰ سنگ لازم است."
+            }
+            "پیشرفت" -> status="پیشرفت امپراتوری: سطح $land، نسل $dynastyGeneration، یادگار $artifactCount، ماموریت $completedQuests، دستاورد $achievementCount، شهرت $realmReputation."
         }
     }
 
@@ -717,6 +755,15 @@ class DemonGame : ApplicationAdapter() {
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f) * simulationSpeed
         time+=dt
+        eventTimer += dt
+        autoSaveTimer += dt
+        dynastyTimer += dt
+        if(autoSaveTimer>=45f) { autoSaveTimer=0f; save() }
+        if(dynastyTimer>=90f) {
+            dynastyTimer=0f
+            if(people3d.size>=25 && happiness>=55) heirReady=true
+        }
+        if(eventTimer>=58f) { eventTimer=0f; triggerRealmEvent() }
         waterSourceTimer += dt
         if(waterSourceTimer >= 5f) {
             waterSourceTimer = 0f
@@ -795,6 +842,12 @@ class DemonGame : ApplicationAdapter() {
             if(day%3==0 && food>20 && water>20 && people3d.size<500) {
                 addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
                 food-=5;water-=4;status="خانواده‌ای تازه در قلمرو متولد شد."
+            }
+            if(day%5==0) { worldAwayProgress++; realmReputation++; if(worldAwayProgress%3==0) gold+=5 }
+            if(day%7==0 && people3d.size>=25 && happiness>=55) heirReady=true
+            if(day%4==0) {
+                achievementCount++
+                if(achievementCount%3==0) { gold+=8; happiness=(happiness+4).coerceAtMost(100); status="دستاورد قلمرو باز شد؛ پاداش طلا و شادی دریافت شد." }
             }
             if(Random.nextFloat()<.28f) {
                 castleHp=(castleHp-4).coerceAtLeast(0)
@@ -1234,12 +1287,27 @@ class DemonGame : ApplicationAdapter() {
         batch.end()
     }
 
+    private fun triggerRealmEvent() {
+        when(Random.nextInt(6)) {
+            0 -> { wood+=18+land; status="رویداد: کاروان چوب از جنگل رسید؛ ذخیره چوب افزایش یافت." }
+            1 -> { food+=16; happiness=(happiness+3).coerceAtMost(100); status="رویداد: جشن روستا برگزار شد؛ غذا و شادی افزایش یافت." }
+            2 -> { enemies.add(Enemy3D(26f,Random.nextFloat()*12f-6f,7+wave,ModelInstance(enemyModel),ModelInstance(enemyHeadModel))); status="رویداد خطرناک: گروهی از مهاجمان دیده شدند!" }
+            3 -> { gold+=12; status="رویداد: تاجر دوره‌گرد به دروازه رسید و مالیات پرداخت کرد." }
+            4 -> { villageWalls.filter { it.hp>0 }.take(3).forEach { it.hp=(it.hp+18).coerceAtMost(100); it.instance.transform.setToTranslation(it.x,.85f,it.z) }; status="رویداد: استادکاران دیوارهای آسیب‌دیده را تعمیر کردند." }
+            else -> { research++; status="رویداد: کتیبه‌ای باستانی کشف شد؛ پژوهش افزایش یافت." }
+        }
+    }
+
     private fun save() {
         Gdx.app.getPreferences("demon-save").putInteger("day",day).putInteger("land",land)
             .putInteger("wood",wood).putInteger("stone",stone).putInteger("food",food)
             .putInteger("water",water).putInteger("iron",iron).putInteger("gold",gold)
-            .putInteger("army",army).putInteger("castleHp",castleHp).putInteger("people",people3d.size).flush()
-        status="پیشرفت بازی ذخیره شد."
+            .putInteger("army",army).putInteger("castleHp",castleHp).putInteger("people",people3d.size)
+            .putInteger("research",research).putInteger("allies",allies).putInteger("happiness",happiness)
+            .putInteger("wave",wave).putInteger("completedQuests",completedQuests).putInteger("artifactCount",artifactCount)
+            .putInteger("dynastyGeneration",dynastyGeneration).putInteger("realmReputation",realmReputation)
+            .putInteger("treasuryLevel",treasuryLevel).flush()
+        status="پیشرفت بازی به‌صورت خودکار ذخیره شد."
     }
     private fun loadSave() {
         val p=Gdx.app.getPreferences("demon-save")
@@ -1247,6 +1315,11 @@ class DemonGame : ApplicationAdapter() {
         stone=p.getInteger("stone",90);food=p.getInteger("food",100);water=p.getInteger("water",100)
         iron=p.getInteger("iron",30);gold=p.getInteger("gold",50);army=p.getInteger("army",8)
         castleHp=p.getInteger("castleHp",100)
+        research=p.getInteger("research",0); allies=p.getInteger("allies",0)
+        happiness=p.getInteger("happiness",72); wave=p.getInteger("wave",0)
+        completedQuests=p.getInteger("completedQuests",0); artifactCount=p.getInteger("artifactCount",0)
+        dynastyGeneration=p.getInteger("dynastyGeneration",1); realmReputation=p.getInteger("realmReputation",0)
+        treasuryLevel=p.getInteger("treasuryLevel",1)
         val count=p.getInteger("people",people3d.size).coerceIn(1,500)
         while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
         rebuildCastle()
