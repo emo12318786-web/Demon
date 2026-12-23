@@ -134,6 +134,11 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var armModel: Model
     private lateinit var shadowModel: Model
     private val scene = mutableListOf<ModelInstance>()
+    // Era-specific meshes are replaced on each transition and rebuilt after loading a save.
+    private val civilizationVisuals = mutableListOf<ModelInstance>()
+    private val civilizationVisualModels = mutableListOf<Model>()
+    private val civilizationVehicleParts = mutableListOf<Triple<ModelInstance, Vector3, Boolean>>()
+    private var civilizationVehicleProgress = 0f
     private val people3d = mutableListOf<Person3D>()
     private val realmResidents = mutableListOf<RealmResident>()
     private val realmTravellers = mutableListOf<RealmTraveller>()
@@ -258,19 +263,100 @@ class DemonGame : ApplicationAdapter() {
     }
 
     private fun applyCivilizationVisuals() {
-        // Replace the transport display as society advances: horse-drawn transport gives way to motor transport.
-        if (civilizationAge >= 4) {
-            val truckBody = box(2.4f, 1.15f, 1.35f, Color.valueOf("3f4a45"),
-                (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong())
-            val wheel = cylinder(.48f, .32f, .48f, Color.valueOf("202126"),
-                (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong())
-            val x = -24f + (civilizationAge - 4) * 3f
-            scene.add(ModelInstance(truckBody).apply { transform.setToTranslation(x, .85f, 25f) })
-            for (dx in listOf(-.78f, .78f)) for (z in listOf(24.4f, 25.6f)) {
-                scene.add(ModelInstance(wheel).apply { transform.setToTranslation(x + dx, .35f, z) })
+        // Remove the previous era's props so a transition visibly replaces, rather than piles up, its graphics.
+        civilizationVisuals.forEach { scene.remove(it) }
+        civilizationVisuals.clear()
+        civilizationVehicleParts.clear()
+        civilizationVisualModels.forEach { it.dispose() }
+        civilizationVisualModels.clear()
+        civilizationVehicleProgress = 0f
+
+        val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
+        fun prop(model: Model, x: Float, y: Float, z: Float, sx: Float = 1f, sy: Float = 1f, sz: Float = 1f) {
+            civilizationVisualModels.add(model)
+            val instance = ModelInstance(model)
+            instance.transform.setToTranslation(x, y, z)
+            instance.transform.scale(sx, sy, sz)
+            civilizationVisuals.add(instance)
+            scene.add(instance)
+        }
+        fun vehiclePart(model: Model, dx: Float, y: Float, dz: Float, wheel: Boolean = false) {
+            civilizationVisualModels.add(model)
+            val instance = ModelInstance(model)
+            civilizationVehicleParts.add(Triple(instance, Vector3(dx, y, dz), wheel))
+            civilizationVisuals.add(instance)
+            scene.add(instance)
+        }
+
+        when (civilizationAge) {
+            0 -> {
+                // Medieval baseline: the original timber-and-stone settlement remains visible.
+            }
+            1 -> {
+                // Iron age: stronger smithy, metal stock and reinforced workshop fittings.
+                prop(box(3.8f, 2.25f, 3.2f, Color.valueOf("424852"), attr), -19f, 1.1f, 17f)
+                prop(builder.createCone(2.5f, .9f, 2.5f, 4, Material(ColorAttribute.createDiffuse(Color.valueOf("343945"))), attr), -19f, 2.65f, 17f)
+                prop(cylinder(.72f, 1.2f, .72f, Color.valueOf("8996a2"), attr), -17.5f, .8f, 18.2f)
+                prop(box(1.35f, .35f, .75f, Color.valueOf("9da8b0"), attr), -20.5f, .55f, 18.7f)
+                prop(box(.18f, 1.65f, .18f, Color.valueOf("a5adb5"), attr), -20.4f, 1.45f, 18.7f)
+            }
+            2 -> {
+                // Gunpowder era: a visibly new cannon emplacement and powder stores.
+                prop(box(2.6f, .65f, 1.15f, Color.valueOf("4a4b4d"), attr), -22f, .55f, 19f)
+                prop(cylinder(.62f, 2.5f, .62f, Color.valueOf("30353c"), attr).also { }, -22f, 1.25f, 18.1f, 1f, 1f, 1f)
+                prop(cylinder(.55f, .85f, .55f, Color.valueOf("5a3825"), attr), -24.2f, .48f, 20.5f)
+                prop(cylinder(.55f, .85f, .55f, Color.valueOf("5a3825"), attr), -23f, .48f, 21.2f)
+                prop(box(1.5f, .28f, .9f, Color.valueOf("777d85"), attr), -21f, .5f, 20.5f)
+            }
+            3 -> {
+                // Rifle era: armory building and several unmistakable long-barrel rifle silhouettes.
+                prop(box(4.2f, 2.5f, 3.2f, Color.valueOf("46404a"), attr), -22f, 1.25f, 18f)
+                prop(builder.createCone(3.1f, 1.05f, 2.8f, 4, Material(ColorAttribute.createDiffuse(Color.valueOf("322b37"))), attr), -22f, 3f, 18f)
+                for (i in 0..3) {
+                    val x = -24.2f + i * 1.45f
+                    prop(box(.2f, .55f, .22f, Color.valueOf("5c3b28"), attr), x, .85f, 20.2f)
+                    prop(box(.11f, 1.15f, .11f, Color.valueOf("9aa3ad"), attr), x, 1.55f, 20.2f)
+                }
+                prop(box(2.2f, .3f, .22f, Color.valueOf("777f89"), attr), -22f, .65f, 21.1f)
+            }
+            4, 5 -> {
+                // Industrial age: factory floor, smokestacks, windows and a moving cart/truck.
+                val factory = if (civilizationAge == 4) Color.valueOf("65584d") else Color.valueOf("414a50")
+                val roof = if (civilizationAge == 4) Color.valueOf("49352f") else Color.valueOf("29343b")
+                prop(box(6.2f, 3.1f, 4.5f, factory, attr), -22f, 1.55f, 17f)
+                prop(builder.createCone(4.5f, 1.25f, 3.8f, 4, Material(ColorAttribute.createDiffuse(roof)), attr), -22f, 3.7f, 17f)
+                prop(box(.85f, 4.8f, .85f, Color.valueOf("34363c"), attr), -19.8f, 4.1f, 15.8f)
+                prop(box(.85f, 3.8f, .85f, Color.valueOf("4b4c52"), attr), -24.2f, 3.6f, 15.8f)
+                for (x in listOf(-24f, -22f, -20f)) {
+                    prop(box(.55f, .8f, .12f, Color.valueOf("e8b65b"), attr), x, 1.6f, 14.72f)
+                }
+                // Vehicle moves continuously along the settlement road; its parts share one moving anchor.
+                val bodyColor = if (civilizationAge == 4) Color.valueOf("765039") else Color.valueOf("3f4a45")
+                vehiclePart(box(2.7f, .8f, 1.45f, bodyColor, attr), 0f, .95f, 0f)
+                if (civilizationAge == 4) {
+                    vehiclePart(box(1.0f, .8f, 1.25f, Color.valueOf("5c3d2c"), attr), -.68f, 1.55f, 0f)
+                    vehiclePart(box(2.9f, .16f, 1.6f, Color.valueOf("9b805b"), attr), 0f, 1.38f, 0f)
+                } else {
+                    vehiclePart(box(1.0f, 1.05f, 1.3f, Color.valueOf("52616a"), attr), -.72f, 1.72f, 0f)
+                    vehiclePart(box(1.05f, .75f, 1.35f, Color.valueOf("697982"), attr), .78f, 1.7f, 0f)
+                    vehiclePart(box(.08f, .38f, .48f, Color.valueOf("d8e0df"), attr), -1.24f, 1.82f, -.25f)
+                }
+                for (dx in listOf(-.9f, .9f)) for (dz in listOf(-.57f, .57f)) {
+                    vehiclePart(cylinder(.52f, .28f, .52f, Color.valueOf("202126"), attr), dx, .48f, dz, true)
+                }
             }
         }
-        // The current stage changes the strength of the autonomous army; the HUD reports the era.
+    }
+
+    private fun updateCivilizationVehicles(dt: Float) {
+        if (civilizationAge < 4 || civilizationVehicleParts.isEmpty()) return
+        civilizationVehicleProgress = (civilizationVehicleProgress + dt * 2.2f) % 66f
+        val x = -33f + civilizationVehicleProgress
+        civilizationVehicleParts.forEach { part ->
+            val offset = part.second
+            part.first.transform.setToTranslation(x + offset.x, offset.y, 23f + offset.z)
+            if (part.third) part.first.transform.rotate(Vector3.Z, 90f)
+        }
     }
     val enemyCount: Int get() = enemies.size
     val villageWallHealth: Int get() = villageWallHp
@@ -923,6 +1009,7 @@ class DemonGame : ApplicationAdapter() {
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f) * simulationSpeed
         time+=dt
+        updateCivilizationVehicles(dt)
         // Dynamic day-night lighting makes the realm visibly change without manual commands.
         val cycle = ((time % 180f) / 180f) * MathUtils.PI2
         visualDaylight = .28f + .52f * ((MathUtils.sin(cycle - MathUtils.PI/2f) + 1f) * .5f)
@@ -1771,6 +1858,7 @@ class DemonGame : ApplicationAdapter() {
         while(people3d.size>count) people3d.removeAt(people3d.lastIndex)
         while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
         rebuildCastle()
+        applyCivilizationVisuals()
     }
     override fun dispose() {
         batch.dispose()
