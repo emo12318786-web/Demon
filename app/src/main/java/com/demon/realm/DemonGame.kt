@@ -28,6 +28,7 @@ private data class VillageWallSegment(val x: Float, val z: Float, val instance: 
 private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Float, var z: Float, var tx: Float, var tz: Float, val body: ModelInstance, val head: ModelInstance, var timer: Float = 0f)
 private data class RealmTraveller(val realm: Int, var progress: Float, var direction: Float, val body: ModelInstance, val head: ModelInstance)
 private data class Cavalry3D(var x: Float, var z: Float, var cooldown: Float, val horse: ModelInstance, val neck: ModelInstance, val head: ModelInstance, val rider: ModelInstance, val riderHead: ModelInstance)
+private data class Dragonling3D(var x: Float, var z: Float, var attackCooldown: Float = 0f, val body: ModelInstance, val head: ModelInstance, val wingLeft: ModelInstance, val wingRight: ModelInstance, val tail: ModelInstance)
 
 private data class Person3D(
     var kind: String,
@@ -218,6 +219,8 @@ class DemonGame : ApplicationAdapter() {
     private var dragonBabyTimer = 0f
     private var dragonBabyAttackTimer = 0f
     private var dragonEggTimer = 0f
+    private var nextDragonEggTimer = 0f
+    private val additionalDragonlings = mutableListOf<Dragonling3D>()
     private lateinit var dragonBabyBody: ModelInstance
     private lateinit var dragonBabyHead: ModelInstance
     private lateinit var dragonBabyWingLeft: ModelInstance
@@ -640,7 +643,20 @@ class DemonGame : ApplicationAdapter() {
         dragonLegBackRight = ModelInstance(dragonLegModel)
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
+        // Recreate offspring recorded in the save after their shared meshes are initialized.
+        repeat(Gdx.app.getPreferences("demon-save").getInteger("dragonlingCount", 0).coerceIn(0, 5)) {
+            additionalDragonlings.add(createDragonling(18f + it * 1.4f, -24f - it * 1.1f))
+        }
     }
+
+    private fun createDragonling(x: Float, z: Float): Dragonling3D = Dragonling3D(
+        x = x, z = z,
+        body = ModelInstance(dragonBodyModel),
+        head = ModelInstance(dragonHeadModel),
+        wingLeft = ModelInstance(dragonWingModel),
+        wingRight = ModelInstance(dragonWingModel),
+        tail = ModelInstance(dragonTailModel)
+    )
 
     private fun createNoiseTexture(size:Int, base:Color, seed:Int, masonry:Boolean):Texture {
         val pixmap=Pixmap(size,size,Pixmap.Format.RGBA8888)
@@ -1844,7 +1860,7 @@ class DemonGame : ApplicationAdapter() {
         batch.render(dragonWingLeft,env); batch.render(dragonWingRight,env); batch.render(dragonTail,env)
         batch.render(dragonLegFrontLeft,env); batch.render(dragonLegFrontRight,env)
         batch.render(dragonLegBackLeft,env); batch.render(dragonLegBackRight,env)
-        // A juvenile dragon lives in its own lair, hatches from an egg, and grows over time.
+        // The first egg hatches into the original juvenile dragon.
         dragonEggTimer += dt
         if(dragonEggTimer < 28f) {
             dragonEgg.transform.setToTranslation(18f,1.05f+MathUtils.sin(time*2f)*.04f,-24f)
@@ -1890,6 +1906,40 @@ class DemonGame : ApplicationAdapter() {
             dragonBabyTail.transform.rotate(Vector3.Y,babyFacing)
             batch.render(dragonBabyBody,env); batch.render(dragonBabyHead,env)
             batch.render(dragonBabyWingLeft,env); batch.render(dragonBabyWingRight,env); batch.render(dragonBabyTail,env)
+        }
+        // The lair produces repeatable offspring over time, capped to protect mobile performance.
+        if (dragonEggTimer >= 28f) {
+            nextDragonEggTimer += dt
+            if (nextDragonEggTimer >= 75f && additionalDragonlings.size < 5) {
+                additionalDragonlings.add(createDragonling(18f, -24f))
+                nextDragonEggTimer = 0f
+                status = "تخم تازه در آشیانه باز شد؛ اژدهای جوان دیگری به گله پیوست."
+                Gdx.app.getPreferences("demon-save").putInteger("dragonlingCount", additionalDragonlings.size).flush()
+            }
+        }
+        additionalDragonlings.forEachIndexed { index, baby ->
+            baby.attackCooldown = (baby.attackCooldown - dt).coerceAtLeast(0f)
+            val target = enemies.minByOrNull { e -> (e.x - baby.x) * (e.x - baby.x) + (e.z - baby.z) * (e.z - baby.z) }
+                ?.takeIf { e -> (e.x - baby.x) * (e.x - baby.x) + (e.z - baby.z) * (e.z - baby.z) < 2304f }
+            val targetX = target?.x ?: (18f + MathUtils.cos(time * .2f + index) * (5f + index))
+            val targetZ = target?.z ?: (-24f + MathUtils.sin(time * .2f + index) * (5f + index))
+            val dx = targetX - baby.x; val dz = targetZ - baby.z
+            val dist = kotlin.math.sqrt(dx * dx + dz * dz).coerceAtLeast(.001f)
+            val speed = if (target != null) 3.2f else 1.6f
+            baby.x += dx / dist * (speed * dt).coerceAtMost(dist)
+            baby.z += dz / dist * (speed * dt).coerceAtMost(dist)
+            val y = 2.0f + MathUtils.sin(time * 3f + index) * .18f
+            val facing = MathUtils.atan2(dx, dz) * MathUtils.radiansToDegrees
+            baby.body.transform.setToTranslation(baby.x, y, baby.z); baby.body.transform.scale(.72f,.38f,.44f); baby.body.transform.rotate(Vector3.Y,facing)
+            baby.head.transform.setToTranslation(baby.x + MathUtils.sin(facing * MathUtils.degreesToRadians) * .62f, y + .14f, baby.z + MathUtils.cos(facing * MathUtils.degreesToRadians) * .62f); baby.head.transform.scale(.54f,.42f,.58f); baby.head.transform.rotate(Vector3.Y,facing)
+            baby.wingLeft.transform.setToTranslation(baby.x - .42f, y + .14f, baby.z); baby.wingLeft.transform.scale(.36f,.36f,.36f); baby.wingLeft.transform.rotate(Vector3.Z, 35f + MathUtils.sin(time * 7f + index) * 26f)
+            baby.wingRight.transform.setToTranslation(baby.x + .42f, y + .14f, baby.z); baby.wingRight.transform.scale(.36f,.36f,.36f); baby.wingRight.transform.rotate(Vector3.Z, -35f - MathUtils.sin(time * 7f + index) * 26f)
+            baby.tail.transform.setToTranslation(baby.x, y - .06f, baby.z + .75f); baby.tail.transform.scale(.42f,.42f,.42f); baby.tail.transform.rotate(Vector3.X,90f); baby.tail.transform.rotate(Vector3.Y,facing)
+            batch.render(baby.body,env); batch.render(baby.head,env); batch.render(baby.wingLeft,env); batch.render(baby.wingRight,env); batch.render(baby.tail,env)
+            if (target != null && baby.attackCooldown <= 0f && dist < 32f) {
+                bolts.add(Bolt3D(baby.x, baby.z, target, ModelInstance(boltModel), maxOf(2, land / 10)))
+                baby.attackCooldown = 3.2f
+            }
         }
         realmResidents.forEach { r ->
             r.body.transform.setToTranslation(r.x,.95f,r.z)
@@ -2056,6 +2106,7 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("dynastyGeneration",dynastyGeneration).putInteger("worldAwayProgress",worldAwayProgress)
             .putInteger("weatherIndex",when(weather) {"آرام"->0;"بارانی"->1;"مه‌آلود"->2;else->3})
             .putInteger("policyFocus",policyFocus).putInteger("civilizationAge",civilizationAge).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3})
+            .putInteger("dragonlingCount", additionalDragonlings.size.coerceIn(0, 5))
             .putLong("savedAtMs", System.currentTimeMillis()).flush()
         status="پیشرفت بازی به‌صورت خودکار ذخیره شد."
     }
