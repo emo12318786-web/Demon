@@ -227,16 +227,16 @@ class DemonGame : ApplicationAdapter() {
         env = Environment()
         // Dark-fantasy lighting: cool moonlight with a restrained warm key light.
         env.set(ColorAttribute(ColorAttribute.AmbientLight, .62f, .65f, .58f, 1f))
-        env.add(DirectionalLight().set(Color(.96f, .91f, .77f, 1f), Vector3(-.6f, -1f, -.4f)))
-        env.add(DirectionalLight().set(Color(.42f, .18f, .24f, 1f), Vector3(.8f, -.45f, .2f)))
+        env.add(DirectionalLight().set(Color(.78f, .76f, .68f, 1f), Vector3(-.6f, -1f, -.4f)))
+        env.add(DirectionalLight().set(Color(.25f, .22f, .28f, 1f), Vector3(.8f, -.45f, .2f)))
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.position.set(0f, 48f, 24f)
         camera.lookAt(0f, 0f, 0f)
         camera.near = .1f; camera.far = 220f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
-        groundModel = box(110f,.3f,110f, Color.valueOf("438b43"), attr)
-        tileA = box(2f,.035f,2f, Color.valueOf("4c9b49"), attr)
-        tileB = box(2f,.035f,2f, Color.valueOf("438d40"), attr)
+        groundModel = box(110f,.3f,110f, Color.valueOf("596b4b"), attr)
+        tileA = box(2f,.035f,2f, Color.valueOf("657b52"), attr)
+        tileB = box(2f,.035f,2f, Color.valueOf("5b7049"), attr)
         wallModel = box(8f,2.4f,7f, Color.valueOf("424956"), attr)
         platformModel = box(7.2f,.55f,6.2f,Color.valueOf("727887"),attr)
         throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("30263e"),attr)
@@ -252,7 +252,7 @@ class DemonGame : ApplicationAdapter() {
         towerDeckModel = box(2.15f,.35f,2.15f,Color.valueOf("c0c7d3"),attr)
         crenelModel = box(.42f,.65f,.42f,Color.valueOf("d2d7df"),attr)
         campModel = box(4.2f,1.2f,3.2f,Color.valueOf("51403a"),attr)
-        houseModel = box(2.4f,2.1f,2.4f,Color.valueOf("9b6848"),attr)
+        houseModel = box(2.4f,2.1f,2.4f,Color.valueOf("716052"),attr)
         fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
         farmModel = box(4.2f,.15f,3.4f,Color.valueOf("6b8c42"),attr)
         workshopModel = box(3.2f,1.8f,2.8f,Color.valueOf("7a6551"),attr)
@@ -267,7 +267,7 @@ class DemonGame : ApplicationAdapter() {
         treeCrownModel = sphere(.62f,Color.valueOf("35584a"),attr)
         windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
         bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
-        roadModel = box(3.6f,.12f,58f,Color.valueOf("c9a77b"),attr)
+        roadModel = box(3.6f,.12f,58f,Color.valueOf("9b896d"),attr)
         mineModel = box(3.2f,2.4f,2.8f,Color.valueOf("3d4149"),attr)
         oreModel = sphere(.62f,Color.valueOf("68a9bd"),attr)
         ironOreModel = sphere(.58f,Color.valueOf("687b8b"),attr)
@@ -289,9 +289,9 @@ class DemonGame : ApplicationAdapter() {
         dragonHornModel = builder.createCone(.38f,1.0f,.38f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("c3a6a0"))),attr)
         dragonSpikeModel = builder.createCone(.42f,.9f,.42f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("d04757"))),attr)
         dragonTailModel = box(.42f,.48f,3.5f,Color.valueOf("2b1c2a"),attr)
-        workerBody = box(.58f,1.05f,.38f, Color.valueOf("54c982"), attr)
-        guardBody = box(.62f,1.12f,.42f, Color.valueOf("69adf5"), attr)
-        scoutBody = box(.55f,1.02f,.36f, Color.valueOf("f4c25c"), attr)
+        workerBody = box(.58f,1.05f,.38f, Color.valueOf("667d70"), attr)
+        guardBody = box(.62f,1.12f,.42f, Color.valueOf("6d727d"), attr)
+        scoutBody = box(.55f,1.02f,.36f, Color.valueOf("a68d61"), attr)
         skinModel = sphere(.38f, Color.valueOf("d8a47c"), attr)
         legModel = box(.18f,.55f,.22f, Color.valueOf("27303c"), attr)
         heroBody = ModelInstance(guardBody)
@@ -894,65 +894,43 @@ class DemonGame : ApplicationAdapter() {
             unit.rider.transform.setToTranslation(unit.x,1.58f,unit.z)
             unit.riderHead.transform.setToTranslation(unit.x,2.08f,unit.z-.03f)
         }
-        // Individual workers, hunters and scouts take separate routes into the surrounding forest.
+        // Fully autonomous population: citizens travel across the whole world, not only the castle perimeter.
+        // The world is a 110 x 110 field; the central walls are crossed only through one of four gates.
         people3d.forEachIndexed { index, p ->
             p.phase += dt*3f
-            val arrived = (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z) < 1.2f
-            if(arrived || Random.nextFloat() < dt*.008f) {
-                val angle=Random.nextFloat()*MathUtils.PI2
-                val radius=when(p.kind) { "guard"->10f+Random.nextFloat()*5f; "scout"->21f+Random.nextFloat()*5f; else->7f+Random.nextFloat()*11f }
-                var dx=MathUtils.cos(angle)*radius
-                var dz=MathUtils.sin(angle)*radius
-                if(p.kind=="worker") when(index%3) {
-                    0 -> { dx=if(dx<0f) -23f else 23f; dz*=.55f }
-                    1 -> { dx*=.55f; dz=if(dz<0f) -22f else 22f }
-                    else -> { dx=MathUtils.cos(angle)*14f; dz=MathUtils.sin(angle)*14f }
-                }
-                val side = Random.nextInt(4)
-                // Route citizens to the exact gate opening first, then send them outside.
-                // Approaching diagonally used to collide with the wall and trap them inside.
-                p.gateTransit = true
-                when(side) {
-                    0 -> {
-                        val gx=Random.nextFloat()*3.6f-1.8f
-                        p.destinationX=gx; p.destinationZ=-25f
-                        p.tx=gx; p.tz=-14.2f
+            val arrived = (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z) < 1.4f
+            if(arrived || Random.nextFloat() < dt*.006f) {
+                val targetX = Random.nextFloat()*94f-47f
+                val targetZ = Random.nextFloat()*94f-47f
+                val currentlyInside = kotlin.math.abs(p.x)<17f && kotlin.math.abs(p.z)<14f
+                val targetInside = kotlin.math.abs(targetX)<17f && kotlin.math.abs(targetZ)<14f
+                p.gateTransit = currentlyInside != targetInside
+                if(p.gateTransit) {
+                    // Approach the nearest gate opening, pass the wall, then continue to the chosen destination.
+                    when(Random.nextInt(4)) {
+                        0 -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=-14.1f }
+                        1 -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=Random.nextFloat()*3.6f-1.8f; p.tz=14.1f }
+                        2 -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=-17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
+                        else -> { p.destinationX=targetX; p.destinationZ=targetZ; p.tx=17.1f; p.tz=Random.nextFloat()*3.6f-1.8f }
                     }
-                    1 -> {
-                        val gx=Random.nextFloat()*3.6f-1.8f
-                        p.destinationX=gx; p.destinationZ=25f
-                        p.tx=gx; p.tz=14.2f
-                    }
-                    2 -> {
-                        val gz=Random.nextFloat()*3.6f-1.8f
-                        p.destinationX=-27f; p.destinationZ=gz
-                        p.tx=-17.2f; p.tz=gz
-                    }
-                    else -> {
-                        val gz=Random.nextFloat()*3.6f-1.8f
-                        p.destinationX=27f; p.destinationZ=gz
-                        p.tx=17.2f; p.tz=gz
-                    }
-                }
-                if(p.kind=="guard") {
-                    p.gateTransit=false
-                    p.destinationX=Random.nextFloat()*22f-11f
-                    p.destinationZ=17.5f+Random.nextFloat()*5f
-                    p.tx=p.destinationX; p.tz=p.destinationZ
+                } else {
+                    p.destinationX=targetX; p.destinationZ=targetZ
+                    p.tx=targetX; p.tz=targetZ
                 }
             }
-            // Once a citizen reaches the gate waypoint, continue to the forest destination.
-            if(p.gateTransit && (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z)<1.1f) {
+            if(p.gateTransit && (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z)<1.2f) {
                 p.tx=p.destinationX; p.tz=p.destinationZ; p.gateTransit=false
             }
-            val speed=when(p.kind) { "scout"->2.7f; "guard"->1.65f; else->1.9f }
+            val speed=when(p.kind) { "scout"->3.15f; "guard"->2.65f; else->2.45f }
             val stepX=(p.tx-p.x).coerceIn(-speed*dt,speed*dt)
             val stepZ=(p.tz-p.z).coerceIn(-speed*dt,speed*dt)
             var nextX=p.x+stepX; var nextZ=p.z+stepZ
-            // Collision against the wall line: only the central gates are passable.
-            if((p.x<18f && nextX>=18f || p.x> -18f && nextX<=-18f) && kotlin.math.abs(p.z)>3f) nextX=p.x
-            if((p.z<15f && nextZ>=15f || p.z> -15f && nextZ<=-15f) && kotlin.math.abs(p.x)>3f) nextZ=p.z
-            p.x=nextX.coerceIn(-27f,27f); p.z=nextZ.coerceIn(-27f,27f)
+            // Collision is only applied at the wall perimeter. Gate openings remain clear.
+            val crossingEastWest = (p.x < 18f && nextX >= 18f) || (p.x > -18f && nextX <= -18f)
+            val crossingNorthSouth = (p.z < 15f && nextZ >= 15f) || (p.z > -15f && nextZ <= -15f)
+            if(crossingEastWest && kotlin.math.abs(p.z)>3.1f) nextX=p.x
+            if(crossingNorthSouth && kotlin.math.abs(p.x)>3.1f) nextZ=p.z
+            p.x=nextX.coerceIn(-50f,50f); p.z=nextZ.coerceIn(-50f,50f)
             if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
                 when(p.kind) {
                     "scout" -> { gold=(gold+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
