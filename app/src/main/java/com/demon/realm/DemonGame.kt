@@ -980,7 +980,6 @@ class DemonGame : ApplicationAdapter() {
             cameraElevation = 22f
             cameraTargetX = heroX
             cameraTargetZ = heroZ
-            status = "گشت‌وگذار سوم‌شخص فعال شد؛ جوی‌استیک پایین چپ برای حرکت و کشیدن سمت راست برای چرخاندن دوربین."
         } else {
             heroMoveX = 0f
             heroMoveZ = 0f
@@ -988,9 +987,11 @@ class DemonGame : ApplicationAdapter() {
             cameraElevation = 55f
             cameraTargetX = 0f
             cameraTargetZ = 0f
-            status = "به نمای مدیریت قلمرو برگشتی؛ قهرمان در نقشه باقی می‌ماند."
         }
         save()
+        status = if (roamingMode)
+            "گشت‌وگذار سوم‌شخص فعال شد؛ جوی‌استیک پایین چپ برای حرکت و کشیدن سمت راست برای چرخاندن دوربین."
+        else "به نمای مدیریت قلمرو برگشتی؛ قهرمان در نقشه باقی می‌ماند."
     }
 
     fun setHeroMovement(x: Float, z: Float) {
