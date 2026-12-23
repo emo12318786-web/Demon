@@ -909,16 +909,35 @@ class DemonGame : ApplicationAdapter() {
                     else -> { dx=MathUtils.cos(angle)*14f; dz=MathUtils.sin(angle)*14f }
                 }
                 val side = Random.nextInt(4)
+                // Route citizens to the exact gate opening first, then send them outside.
+                // Approaching diagonally used to collide with the wall and trap them inside.
                 p.gateTransit = true
                 when(side) {
-                    0 -> { p.destinationX=Random.nextFloat()*4f-2f; p.destinationZ=-24f; p.tx=p.destinationX; p.tz=-16.5f }
-                    1 -> { p.destinationX=Random.nextFloat()*4f-2f; p.destinationZ=24f; p.tx=p.destinationX; p.tz=16.5f }
-                    2 -> { p.destinationX=-26f; p.destinationZ=Random.nextFloat()*4f-2f; p.tx=-19.5f; p.tz=p.destinationZ }
-                    else -> { p.destinationX=26f; p.destinationZ=Random.nextFloat()*4f-2f; p.tx=19.5f; p.tz=p.destinationZ }
+                    0 -> {
+                        val gx=Random.nextFloat()*3.6f-1.8f
+                        p.destinationX=gx; p.destinationZ=-25f
+                        p.tx=gx; p.tz=-14.2f
+                    }
+                    1 -> {
+                        val gx=Random.nextFloat()*3.6f-1.8f
+                        p.destinationX=gx; p.destinationZ=25f
+                        p.tx=gx; p.tz=14.2f
+                    }
+                    2 -> {
+                        val gz=Random.nextFloat()*3.6f-1.8f
+                        p.destinationX=-27f; p.destinationZ=gz
+                        p.tx=-17.2f; p.tz=gz
+                    }
+                    else -> {
+                        val gz=Random.nextFloat()*3.6f-1.8f
+                        p.destinationX=27f; p.destinationZ=gz
+                        p.tx=17.2f; p.tz=gz
+                    }
                 }
                 if(p.kind=="guard") {
                     p.gateTransit=false
-                    p.destinationX=Random.nextFloat()*22f-11f; p.destinationZ=17.5f+Random.nextFloat()*5f
+                    p.destinationX=Random.nextFloat()*22f-11f
+                    p.destinationZ=17.5f+Random.nextFloat()*5f
                     p.tx=p.destinationX; p.tz=p.destinationZ
                 }
             }
