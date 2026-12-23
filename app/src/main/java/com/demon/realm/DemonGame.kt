@@ -492,7 +492,7 @@ class DemonGame : ApplicationAdapter() {
             if (awayFromKeep && awayFromRiver) {
                 val h = .85f + Random.nextFloat()*.9f
                 scene.add(ModelInstance(treeTrunkModel).apply { transform.setToTranslation(x,.82f,z); transform.scale(1f,h,1f) })
-                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,1.55f*h,z); transform.scale(.85f,h,.85f) })
+                scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,1.75f*h,z); transform.scale(.85f,h,.85f) })
                 scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x-.28f,1.18f*h,z+.08f); transform.scale(.88f,1.05f,.88f) })
                 if (i%2==0) scene.add(ModelInstance(bushModel).apply {
                     transform.setToTranslation(x+Random.nextFloat()*1.8f-.9f,.38f,z+Random.nextFloat()*1.8f-.9f)
@@ -504,7 +504,7 @@ class DemonGame : ApplicationAdapter() {
         for (row in -7..7) {
             for (col in -2..2) {
                 if (Random.nextFloat()>.18f) scene.add(ModelInstance(stonePaverModel).apply {
-                    transform.setToTranslation(col*.92f+Random.nextFloat()*.18f,.015f,row*1.02f+Random.nextFloat()*.22f)
+                    transform.setToTranslation(col*.92f+Random.nextFloat()*.18f,.015f,16f+row*1.02f+Random.nextFloat()*.22f)
                     transform.rotate(Vector3.Y,Random.nextFloat()*18f-9f)
                     transform.scale(.8f+Random.nextFloat()*.45f,1f,.8f+Random.nextFloat()*.35f)
                 })
