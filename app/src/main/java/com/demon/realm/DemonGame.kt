@@ -442,7 +442,7 @@ class DemonGame : ApplicationAdapter() {
         roofModel = builder.createCone(3.2f,.95f,3.2f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("5b263d"))),attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
         enemyModel = cylinder(.78f,.9f,.68f, Color.valueOf("b72d35"), attr)
-        enemyHeadModel = sphere(.31f, Color.valueOf("e6b59b"), attr)
+        enemyHeadModel = box(.62f,.62f,.62f, Color.valueOf("e6b59b"), attr)
         defenseTowerModel = texturedBox(1.65f,4.2f,1.65f,stoneTexture,attr)
         towerBaseModel = texturedBox(2.65f,.55f,2.65f,stoneTexture,attr)
         towerDeckModel = texturedBox(2.15f,.35f,2.15f,stoneTexture,attr)
@@ -471,7 +471,7 @@ class DemonGame : ApplicationAdapter() {
         rainDropModel = box(.035f,1.05f,.035f,Color.valueOf("8bb5cc"),attr)
         snowFlakeModel = builder.createSphere(.22f,.22f,.22f,6,5,Material(ColorAttribute.createDiffuse(Color.valueOf("e4edf0"))),attr)
         stonePaverModel = box(.72f,.09f,.58f,Color.valueOf("928b7b"),attr)
-        bushModel = builder.createSphere(1.05f,.85f,1.05f,8,6,Material(ColorAttribute.createDiffuse(Color.valueOf("314d37"))),attr)
+        bushModel = box(1.45f,.85f,1.45f,Color.valueOf("314d37"),attr)
         workshopModel = texturedBox(3.2f,1.8f,2.8f,woodTexture,attr)
         kitchenModel = texturedBox(2.8f,1.7f,2.4f,woodTexture,attr)
         villageWallModel = texturedBox(3.6f,1.7f,.55f,stoneTexture,attr)
@@ -481,42 +481,44 @@ class DemonGame : ApplicationAdapter() {
         magicInstance = ModelInstance(blackMagicModel)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
         // Layered conifer silhouettes read more like a medieval forest than round toy trees.
-        treeModel = builder.createCone(2.15f,3.3f,2.15f,7,Material(ColorAttribute.createDiffuse(Color.valueOf("263f38"))),attr)
-        treeTrunkModel = cylinder(.38f,1.7f,.38f,Color.valueOf("49352e"),attr)
-        treeCrownModel = builder.createCone(1.65f,2.15f,1.65f,7,Material(ColorAttribute.createDiffuse(Color.valueOf("35584a"))),attr)
+        // Voxel silhouettes: square trunks and stacked cubic leaf masses.
+        treeModel = box(2.15f,3.3f,2.15f,Color.valueOf("263f38"),attr)
+        treeTrunkModel = box(.48f,1.7f,.48f,Color.valueOf("49352e"),attr)
+        treeCrownModel = box(1.65f,2.15f,1.65f,Color.valueOf("35584a"),attr)
         windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
         bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
         roadModel = box(4.8f,.16f,90f,Color.valueOf("9b896d"),attr)
         mineModel = box(3.2f,2.4f,2.8f,Color.valueOf("3d4149"),attr)
-        oreModel = sphere(.62f,Color.valueOf("68a9bd"),attr)
-        ironOreModel = sphere(.58f,Color.valueOf("687b8b"),attr)
-        stoneOreModel = sphere(.68f,Color.valueOf("858b98"),attr)
-        goldOreModel = sphere(.52f,Color.valueOf("f3c64f"),attr)
+        // Mineral deposits use block-shaped silhouettes to match the voxel world.
+        oreModel = box(1.05f,1.05f,1.05f,Color.valueOf("68a9bd"),attr)
+        ironOreModel = box(1.0f,1.0f,1.0f,Color.valueOf("687b8b"),attr)
+        stoneOreModel = box(1.15f,1.15f,1.15f,Color.valueOf("858b98"),attr)
+        goldOreModel = box(.9f,.9f,.9f,Color.valueOf("f3c64f"),attr)
         forgeModel = box(3.5f,2.25f,3f,Color.valueOf("55434a"),attr)
         forgeRoofModel = builder.createCone(2.65f,.9f,2.45f,4,Material(ColorAttribute.createDiffuse(Color.valueOf("392b38"))),attr)
         anvilModel = box(1.15f,.38f,.62f,Color.valueOf("353d49"),attr)
         chimneyModel = box(.62f,2.25f,.62f,Color.valueOf("272631"),attr)
         horseBodyModel = box(1.55f,.82f,.62f,Color.valueOf("4b2d24"),attr)
-        horseHeadModel = sphere(.38f,Color.valueOf("39231e"),attr)
+        horseHeadModel = box(.62f,.62f,.62f,Color.valueOf("39231e"),attr)
         riderModel = box(.42f,.82f,.38f,Color.valueOf("a52f45"),attr)
-        riderHeadModel = sphere(.27f,Color.valueOf("d7b08a"),attr)
+        riderHeadModel = box(.5f,.5f,.5f,Color.valueOf("d7b08a"),attr)
         // Elongated torso reads as a dragon silhouette instead of a round football-like orb.
         // Dragon silhouette: defined torso, raised neck, jaw, glowing eyes, four legs and tapered tail.
-        dragonBodyModel = sphere(1.0f,Color.valueOf("30202b"),attr)
+        dragonBodyModel = box(1.7f,1.25f,2.1f,Color.valueOf("30202b"),attr)
         dragonWingModel = builder.createCone(3.8f,.12f,2.6f,3,Material(ColorAttribute.createDiffuse(Color.valueOf("67243b"))),attr)
-        dragonHeadModel = sphere(.58f,Color.valueOf("49202e"),attr)
+        dragonHeadModel = box(1.0f,.82f,1.05f,Color.valueOf("49202e"),attr)
         dragonSnoutModel = box(.58f,.34f,.92f,Color.valueOf("783044"),attr)
         dragonHornModel = builder.createCone(.22f,.72f,.22f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("c6b7a2"))),attr)
         dragonSpikeModel = builder.createCone(.24f,.58f,.24f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("bd394b"))),attr)
         dragonTailModel = builder.createCone(.28f,2.7f,.28f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("30202b"))),attr)
         dragonNeckModel = box(.58f,.66f,1.35f,Color.valueOf("49202e"),attr)
         dragonLegModel = box(.32f,.92f,.34f,Color.valueOf("30202b"),attr)
-        dragonEyeModel = sphere(.13f,Color.valueOf("ff5a24"),attr)
+        dragonEyeModel = box(.16f,.16f,.16f,Color.valueOf("ff5a24"),attr)
         dragonJawModel = box(.48f,.18f,.58f,Color.valueOf("301720"),attr)
         workerBody = box(.58f,1.05f,.38f, Color.valueOf("667d70"), attr)
         guardBody = box(.62f,1.12f,.42f, Color.valueOf("6d727d"), attr)
         scoutBody = box(.55f,1.02f,.36f, Color.valueOf("a68d61"), attr)
-        skinModel = sphere(.38f, Color.valueOf("d8a47c"), attr)
+        skinModel = box(.68f,.68f,.68f,Color.valueOf("d8a47c"),attr)
         legModel = box(.18f,.55f,.22f, Color.valueOf("27303c"), attr)
         heroBody = ModelInstance(guardBody)
         heroHead = ModelInstance(skinModel)
@@ -667,24 +669,28 @@ class DemonGame : ApplicationAdapter() {
     )
 
     private fun createNoiseTexture(size:Int, base:Color, seed:Int, masonry:Boolean):Texture {
+        // Low-resolution tile painting with nearest-neighbour sampling gives every surface
+        // a crisp Minecraft-like pixel/block texture instead of smooth photographic noise.
         val pixmap=Pixmap(size,size,Pixmap.Format.RGBA8888)
         val rng=Random(seed)
-        for(y in 0 until size) for(x in 0 until size) {
-            // Multi-scale mottling avoids the flat, toy-like single-green terrain.
-            val broad = if(masonry) 1f else .86f + .22f * kotlin.math.sin(x*.13f) * kotlin.math.cos(y*.11f)
+        val pixel=maxOf(1,size/64)
+        for(y in 0 until size step pixel) for(x in 0 until size step pixel) {
+            val cellX=x/pixel
+            val cellY=y/pixel
+            val broad = if(masonry) 1f else .88f + .20f * kotlin.math.sin(cellX*.72f) * kotlin.math.cos(cellY*.61f)
             var factor=(.78f+rng.nextFloat()*.34f)*broad
-            if(masonry && (y%12==0 || (x+(if((y/12)%2==0) 0 else 8))%20==0)) factor*=.58f
+            if(masonry && (cellY%7==0 || (cellX+(if((cellY/7)%2==0) 0 else 4))%10==0)) factor*=.56f
             if(!masonry) {
                 val speck=rng.nextFloat()
-                if(speck<.025f) factor*=.62f
-                else if(speck>.975f) factor*=1.22f
-                if((x%32==0 && y%32<2) || (y%32==0 && x%32<2)) factor*=.94f
+                if(speck<.035f) factor*=.62f
+                else if(speck>.965f) factor*=1.22f
+                if(cellX%8==0 || cellY%8==0) factor*=.96f
             }
             pixmap.setColor((base.r*factor).coerceIn(0f,1f),(base.g*factor).coerceIn(0f,1f),(base.b*factor).coerceIn(0f,1f),1f)
-            pixmap.drawPixel(x,y)
+            pixmap.fillRectangle(x,y,pixel,pixel)
         }
         val texture=Texture(pixmap)
-        texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
+        texture.setFilter(Texture.TextureFilter.Nearest,Texture.TextureFilter.Nearest)
         pixmap.dispose()
         return texture
     }
