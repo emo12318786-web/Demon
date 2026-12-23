@@ -524,13 +524,28 @@ class DemonGame : ApplicationAdapter() {
             addStructure(towerModel, x+dx, 2.8f, z+dz, .82f, .9f, .82f)
             addStructure(spikeModel, x+dx, 4.9f, z+dz, .55f, .8f, .55f)
         }
-        for (dx in listOf(-7f, -3.5f, 0f, 3.5f, 7f)) {
+        // Four continuous perimeter walls. Leave one deliberate gate on each side.
+        // Side-wall pieces are rotated so their long axis follows the north/south perimeter.
+        for (dx in listOf(-7f, -3.5f, 3.5f, 7f)) {
             addStructure(villageWallModel, x+dx, .85f, z-6.5f)
             addStructure(villageWallModel, x+dx, .85f, z+6.5f)
         }
-        for (dz in listOf(-3.25f,0f,3.25f)) {
-            addStructure(villageWallModel, x-7f, .85f, z+dz)
-            addStructure(villageWallModel, x+7f, .85f, z+dz)
+        for (dz in listOf(-3.25f,3.25f)) {
+            scene.add(ModelInstance(villageWallModel).apply {
+                transform.setToTranslation(x-7f,.85f,z+dz)
+                transform.rotate(Vector3.Y,90f)
+            })
+            scene.add(ModelInstance(villageWallModel).apply {
+                transform.setToTranslation(x+7f,.85f,z+dz)
+                transform.rotate(Vector3.Y,90f)
+            })
+        }
+        // Gate towers mark the openings; the gaps remain wide enough for people and cavalry.
+        for (gx in listOf(-7f,7f)) for (gz in listOf(-6.5f,6.5f)) {
+            addStructure(towerModel,x+gx,.95f,z+gz,.52f,.62f,.52f)
+        }
+        for (gz in listOf(-3.25f,3.25f)) for (gx in listOf(-7f,7f)) {
+            addStructure(towerModel,x+gx,.95f,z+gz,.52f,.62f,.52f)
         }
         addStructure(bannerModel, x-4.8f, 2.8f, z)
         addStructure(bannerModel, x+4.8f, 2.8f, z)
