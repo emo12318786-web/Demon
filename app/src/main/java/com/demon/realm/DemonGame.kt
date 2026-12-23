@@ -62,6 +62,8 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var windowFrameModel: Model
     private lateinit var roofRidgeModel: Model
     private lateinit var farmFurrowModel: Model
+    private lateinit var cropSproutModel: Model
+    private lateinit var grassTuftModel: Model
     private lateinit var stonePaverModel: Model
     private lateinit var bushModel: Model
     private lateinit var tileA: Model
@@ -424,6 +426,8 @@ class DemonGame : ApplicationAdapter() {
         fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
         farmModel = box(4.2f,.15f,3.4f,Color.valueOf("6b8c42"),attr)
         farmFurrowModel = box(3.8f,.035f,.09f,Color.valueOf("4c6334"),attr)
+        cropSproutModel = builder.createCone(.16f,.48f,.16f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("8da94b"))),attr)
+        grassTuftModel = builder.createCone(.24f,.52f,.24f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("6d8b4b"))),attr)
         stonePaverModel = box(.72f,.09f,.58f,Color.valueOf("928b7b"),attr)
         bushModel = builder.createSphere(1.05f,.85f,1.05f,8,6,Material(ColorAttribute.createDiffuse(Color.valueOf("314d37"))),attr)
         workshopModel = texturedBox(3.2f,1.8f,2.8f,woodTexture,attr)
@@ -499,6 +503,30 @@ class DemonGame : ApplicationAdapter() {
                     transform.scale(.55f+Random.nextFloat()*.4f,.55f,.55f+Random.nextFloat()*.4f)
                 })
             }
+        }
+        // Small grass clumps and weathered rocks add scale to the terrain without hiding units.
+        repeat(210) {
+            val x = Random.nextFloat()*156f-78f
+            val z = Random.nextFloat()*156f-78f
+            val nearKeep = kotlin.math.abs(x)<13f && kotlin.math.abs(z)<13f
+            val nearVillage = kotlin.math.abs(x)<22f && kotlin.math.abs(z)<22f
+            val nearRiver = x < -7f && x > -13f && kotlin.math.abs(z)<17f
+            if (!nearKeep && !nearRiver && (!nearVillage || Random.nextFloat()>.72f)) {
+                scene.add(ModelInstance(grassTuftModel).apply {
+                    transform.setToTranslation(x,.22f,z)
+                    transform.rotate(Vector3.Y,Random.nextFloat()*360f)
+                    val s=.45f+Random.nextFloat()*.8f
+                    transform.scale(s,s,s)
+                })
+            }
+        }
+        repeat(34) {
+            val x = if (Random.nextBoolean()) (Random.nextFloat()*18f+23f) else -(Random.nextFloat()*18f+23f)
+            val z = Random.nextFloat()*100f-50f
+            scene.add(ModelInstance(stoneOreModel).apply {
+                transform.setToTranslation(x,.28f,z)
+                transform.scale(.45f+Random.nextFloat()*.8f,.35f+Random.nextFloat()*.5f,.5f+Random.nextFloat()*.7f)
+            })
         }
         // Irregular paving stones make the settlement lanes read as travelled medieval roads.
         for (row in -7..7) {
@@ -627,13 +655,22 @@ class DemonGame : ApplicationAdapter() {
         part(roofModel,0f,7.65f,0f,.85f*scale,1f,.85f*scale)
         part(spikeModel,0f,9.0f,0f,1.15f,1.25f,1.15f)
         // Crown-like battlements and blood-red windows give the keep a readable silhouette.
+        // Add stone-framed arrow slits, lintels and a complete crenellated parapet.
+        for (z in listOf(-3.05f,3.05f)) for (x in listOf(-2.35f,-.8f,.8f,2.35f)) {
+            part(crenelModel,x,5.78f,z,.8f,.75f,.8f)
+        }
+        for (x in listOf(-3.05f,3.05f)) for (z in listOf(-2.25f,0f,2.25f)) {
+            part(crenelModel,x,5.78f,z,.8f,.75f,.8f)
+        }
         for (x in listOf(-3.1f,-1.55f,0f,1.55f,3.1f)) {
             part(spikeModel,x,3.55f,-3.18f,.42f,.42f,.42f)
             part(spikeModel,x,3.55f,3.18f,.42f,.42f,.42f)
         }
         for (z in listOf(-2.2f,0f,2.2f)) {
-            part(windowGlowModel,-2.43f,4.35f,z,1f,1f,1f)
-            part(windowGlowModel,2.43f,4.35f,z,1f,1f,1f)
+            part(windowFrameModel,-2.43f,4.35f,z,.8f,.9f,.8f)
+            part(windowFrameModel,2.43f,4.35f,z,.8f,.9f,.8f)
+            part(windowGlowModel,-2.43f,4.35f,z,.62f,.72f,.62f)
+            part(windowGlowModel,2.43f,4.35f,z,.62f,.72f,.62f)
         }
         part(bannerModel,-4.55f,3.2f,0f)
         part(bannerModel,4.55f,3.2f,0f)
@@ -685,9 +722,21 @@ class DemonGame : ApplicationAdapter() {
         }
         if (model === farmModel) {
             // Parallel crop rows break the flat green rectangle into readable cultivated soil.
-            for (row in -2..2) scene.add(ModelInstance(farmFurrowModel).apply {
-                transform.setToTranslation(x,y+.105f,z+row*.53f)
-            })
+            for (row in -2..2) {
+                scene.add(ModelInstance(farmFurrowModel).apply {
+                    transform.setToTranslation(x,y+.105f,z+row*.53f)
+                })
+                // Paired crop shoots give the field a planted, harvestable look rather than bare stripes.
+                for (col in -3..3) {
+                    val cropX=x+col*.48f
+                    val cropZ=z+row*.53f
+                    scene.add(ModelInstance(cropSproutModel).apply {
+                        transform.setToTranslation(cropX,y+.34f,cropZ)
+                        transform.rotate(Vector3.Y,((row+col)*17).toFloat())
+                        transform.scale(.72f,.7f,.72f)
+                    })
+                }
+            }
             for (side in listOf(-1f,1f)) {
                 scene.add(ModelInstance(timberBeamModel).apply {
                     transform.setToTranslation(x+side*2.08f,y+.55f,z).scale(.42f,.5f,.42f)
@@ -1912,7 +1961,7 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
         civilizationVisualModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
