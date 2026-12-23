@@ -506,7 +506,9 @@ class DemonGame : ApplicationAdapter() {
             if (kotlin.math.abs(x.toFloat()) > 1.5f) addWallSegment(x.toFloat(),-15f)
             if (kotlin.math.abs(x.toFloat()) > 1.5f) addWallSegment(x.toFloat(),15f)
         }
-        for (z in -12..12 step 3) {
+        // Extend side walls to the exact corners of the north/south walls.
+        // The previous -12..12 range left a 3-unit hole at every corner.
+        for (z in -15..15 step 3) {
             if (kotlin.math.abs(z.toFloat()) > 1.5f) addWallSegment(-18f,z.toFloat())
             if (kotlin.math.abs(z.toFloat()) > 1.5f) addWallSegment(18f,z.toFloat())
         }
@@ -560,7 +562,8 @@ class DemonGame : ApplicationAdapter() {
             addRivalWallSegment(x+dx,z-6.5f,false)
             addRivalWallSegment(x+dx,z+6.5f,false)
         }
-        for (dz in listOf(-3.25f,3.25f)) {
+        // Complete both side walls up to corner towers; only the central gate stays open.
+        for (dz in listOf(-5.5f,-3.5f,3.5f,5.5f)) {
             addRivalWallSegment(x-7f,z+dz,true)
             addRivalWallSegment(x+7f,z+dz,true)
         }
