@@ -303,7 +303,8 @@ class DemonGame : ApplicationAdapter() {
             2 -> {
                 // Gunpowder era: a visibly new cannon emplacement and powder stores.
                 prop(box(2.6f, .65f, 1.15f, Color.valueOf("4a4b4d"), attr), -22f, .55f, 19f)
-                prop(cylinder(.62f, 2.5f, .62f, Color.valueOf("30353c"), attr).also { }, -22f, 1.25f, 18.1f, 1f, 1f, 1f)
+                prop(cylinder(.62f, 2.5f, .62f, Color.valueOf("30353c"), attr), -22f, 1.25f, 18.1f)
+                civilizationVisuals.last().transform.rotate(Vector3.Z, 90f)
                 prop(cylinder(.55f, .85f, .55f, Color.valueOf("5a3825"), attr), -24.2f, .48f, 20.5f)
                 prop(cylinder(.55f, .85f, .55f, Color.valueOf("5a3825"), attr), -23f, .48f, 21.2f)
                 prop(box(1.5f, .28f, .9f, Color.valueOf("777d85"), attr), -21f, .5f, 20.5f)
@@ -1863,6 +1864,7 @@ class DemonGame : ApplicationAdapter() {
     override fun dispose() {
         batch.dispose()
         listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        civilizationVisualModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
 }
