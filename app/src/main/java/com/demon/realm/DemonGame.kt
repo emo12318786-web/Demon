@@ -71,6 +71,10 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var guardShieldModel: Model
     private lateinit var guardWeaponModel: Model
     private lateinit var leatherStrapModel: Model
+    private lateinit var rainDropModel: Model
+    private lateinit var snowFlakeModel: Model
+    private val rainParticles = mutableListOf<ModelInstance>()
+    private val snowParticles = mutableListOf<ModelInstance>()
     private lateinit var stonePaverModel: Model
     private lateinit var bushModel: Model
     private lateinit var tileA: Model
@@ -440,6 +444,8 @@ class DemonGame : ApplicationAdapter() {
         guardShieldModel = box(.58f,.78f,.16f,Color.valueOf("6b2938"),attr)
         guardWeaponModel = box(.12f,1.05f,.12f,Color.valueOf("b8c2c9"),attr)
         leatherStrapModel = box(.11f,.88f,.1f,Color.valueOf("4a3023"),attr)
+        rainDropModel = box(.035f,1.05f,.035f,Color.valueOf("8bb5cc"),attr)
+        snowFlakeModel = builder.createSphere(.22f,.22f,.22f,6,5,Material(ColorAttribute.createDiffuse(Color.valueOf("e4edf0"))),attr)
         stonePaverModel = box(.72f,.09f,.58f,Color.valueOf("928b7b"),attr)
         bushModel = builder.createSphere(1.05f,.85f,1.05f,8,6,Material(ColorAttribute.createDiffuse(Color.valueOf("314d37"))),attr)
         workshopModel = texturedBox(3.2f,1.8f,2.8f,woodTexture,attr)
@@ -494,6 +500,15 @@ class DemonGame : ApplicationAdapter() {
         armModel = box(.17f,.62f,.2f, Color.valueOf("c59a75"), attr)
         shadowModel = cylinder(.85f,.035f,.85f, Color.valueOf("101b1b"), attr)
         scene.add(ModelInstance(groundModel).apply { transform.setToTranslation(0f,-.2f,0f) })
+        // Weather is a visible world simulation, not only a status label: rain and snow move through the scene.
+        repeat(72) {
+            val p=ModelInstance(rainDropModel)
+            rainParticles.add(p); scene.add(p)
+        }
+        repeat(42) {
+            val p=ModelInstance(snowFlakeModel)
+            snowParticles.add(p); scene.add(p)
+        }
         // Textured terrain replaces the toy-like checkerboard around the keep.
         // رودخانه، درختان و تخته‌سنگ‌ها
         val river = box(1.25f,.08f,27f,Color.valueOf("39b9df"),attr)
@@ -1120,6 +1135,34 @@ class DemonGame : ApplicationAdapter() {
         }
     }
 
+    private fun updateWeatherParticles(dt: Float) {
+        val raining = weather == "بارانی" || weather == "طوفانی"
+        val snowing = season == "زمستان" && weather != "طوفانی"
+        rainParticles.forEachIndexed { index, p ->
+            if (raining) {
+                var y=p.transform.getTranslation(Vector3()).y
+                if (y < .15f || y > 22f || index==0) {
+                    p.transform.setToTranslation(cameraTargetX+Random.nextFloat()*58f-29f,8f+Random.nextFloat()*13f,cameraTargetZ+Random.nextFloat()*58f-29f)
+                    y=p.transform.getTranslation(Vector3()).y
+                }
+                val pos=p.transform.getTranslation(Vector3())
+                p.transform.setToTranslation(pos.x-.12f,y-dt*(if(weather=="طوفانی") 23f else 16f),pos.z+.08f)
+            } else p.transform.setToTranslation(0f,-150f,0f)
+        }
+        snowParticles.forEachIndexed { index, p ->
+            if (snowing) {
+                val pos=p.transform.getTranslation(Vector3())
+                var y=pos.y
+                if(y<.2f || y>18f || index==0) {
+                    p.transform.setToTranslation(cameraTargetX+Random.nextFloat()*60f-30f,7f+Random.nextFloat()*10f,cameraTargetZ+Random.nextFloat()*60f-30f)
+                    y=p.transform.getTranslation(Vector3()).y
+                }
+                val now=p.transform.getTranslation(Vector3())
+                p.transform.setToTranslation(now.x+MathUtils.sin(time+index)*dt*.7f,y-dt*2.1f,now.z+MathUtils.cos(time*.7f+index)*dt*.5f)
+            } else p.transform.setToTranslation(0f,-150f,0f)
+        }
+    }
+
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f) * simulationSpeed
         time+=dt
@@ -1649,6 +1692,7 @@ class DemonGame : ApplicationAdapter() {
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST)
         camera.viewportWidth=Gdx.graphics.width.toFloat();camera.viewportHeight=Gdx.graphics.height.toFloat()
         updateCameraFromInput()
+        updateWeatherParticles(dt)
         batch.begin(camera)
         scene.forEach { batch.render(it,env) }
         enemies.forEach { e ->
@@ -1981,7 +2025,7 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,rainDropModel,snowFlakeModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
         civilizationVisualModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
