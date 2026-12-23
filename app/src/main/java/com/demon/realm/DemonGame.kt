@@ -2039,11 +2039,13 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("treasuryLevel",treasuryLevel).putInteger("achievementCount",achievementCount)
             .putInteger("dynastyGeneration",dynastyGeneration).putInteger("worldAwayProgress",worldAwayProgress)
             .putInteger("weatherIndex",when(weather) {"آرام"->0;"بارانی"->1;"مه‌آلود"->2;else->3})
-            .putInteger("policyFocus",policyFocus).putInteger("civilizationAge",civilizationAge).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3}).flush()
+            .putInteger("policyFocus",policyFocus).putInteger("civilizationAge",civilizationAge).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3})
+            .putLong("savedAtMs", System.currentTimeMillis()).flush()
         status="پیشرفت بازی به‌صورت خودکار ذخیره شد."
     }
     private fun loadSave() {
         val p=Gdx.app.getPreferences("demon-save")
+        val savedAtMs = p.getLong("savedAtMs", 0L)
         day=p.getInteger("day",1);land=p.getInteger("land",1);civilizationAge=p.getInteger("civilizationAge",0).coerceIn(0,5);wood=p.getInteger("wood",120)
         stone=p.getInteger("stone",90);food=p.getInteger("food",100);water=p.getInteger("water",100)
         iron=p.getInteger("iron",30);gold=p.getInteger("gold",50);army=p.getInteger("army",8)
@@ -2062,9 +2064,59 @@ class DemonGame : ApplicationAdapter() {
         val count=p.getInteger("people",people3d.size).coerceIn(15,180)
         while(people3d.size>count) people3d.removeAt(people3d.lastIndex)
         while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
+        val nowMs = System.currentTimeMillis()
+        val offlineDays = if (savedAtMs > 0L && nowMs > savedAtMs)
+            (((nowMs - savedAtMs) / 120_000L).coerceIn(0L, 120L)).toInt() else 0
+        if (offlineDays > 0) applyOfflineProgress(offlineDays)
         rebuildCastle()
         applyCivilizationVisuals()
+        // Refresh the timestamp immediately so the same absence is never counted twice.
+        save()
+        if (offlineDays > 0) status = "قلمرو در غیاب تو $offlineDays روز پیشرفت کرد؛ منابع و فصل‌ها به‌روز شدند."
     }
+
+    private fun applyOfflineProgress(daysAway: Int) {
+        repeat(daysAway) {
+            day++
+            val workers = people3d.count { it.kind == "worker" }
+            val scouts = people3d.count { it.kind == "scout" }
+            food = (food + workers / 2 + scouts - maxOf(1, people3d.size / 8)).coerceIn(0, 9999)
+            water = (water + 12 + land + workers / 4 + research / 2 + scouts / 2 - maxOf(1, people3d.size / 10)).coerceIn(0, 9999)
+            wood = (wood + (workers / 3) * (1 + research / 3)).coerceIn(0, 9999)
+            stone = (stone + (workers / 5) * (1 + research / 3)).coerceIn(0, 9999)
+            iron = (iron + maxOf(2, land + workers / 18 + research)).coerceIn(0, 9999)
+            gold = (gold + scouts / 3).coerceIn(0, 9999)
+            if (day % 4 == 0) season = when (season) {
+                "بهار" -> "تابستان"
+                "تابستان" -> "پاییز"
+                "پاییز" -> "زمستان"
+                else -> "بهار"
+            }
+            if (season == "زمستان") {
+                food = (food - workers / 3).coerceAtLeast(0)
+                happiness = (happiness - 2).coerceAtLeast(0)
+            } else happiness = (happiness + 1).coerceAtMost(100)
+            if (day % 3 == 0 && food > 20 && water > 20 && people3d.size < 180) {
+                addPerson("worker", Random.nextFloat() * 10f - 5f, Random.nextFloat() * 10f - 5f)
+                food = (food - 5).coerceAtLeast(0)
+                water = (water - 4).coerceAtLeast(0)
+            }
+            if (day % 5 == 0) {
+                worldAwayProgress++
+                realmReputation = (realmReputation + 1).coerceAtMost(9999)
+                if (worldAwayProgress % 3 == 0) gold = (gold + 5).coerceAtMost(9999)
+            }
+            if (day % 7 == 0 && people3d.size >= 25 && happiness >= 55) heirReady = true
+            // Offline raids are bounded and infrequent; an absent player can return to a damaged castle.
+            if (day % 11 == 0 && Random.nextFloat() < .35f) {
+                val guardCount = people3d.count { it.kind == "guard" }
+                if (guardCount < maxOf(1, army / 2)) castleHp = (castleHp - 2).coerceAtLeast(0)
+                else castleHp = (castleHp - 1).coerceAtLeast(0)
+            }
+        }
+        worldAwayProgress = (worldAwayProgress + daysAway).coerceAtMost(999999)
+    }
+
     override fun dispose() {
         batch.dispose()
         listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,workerMarkerModel,guardMarkerModel,scoutMarkerModel,rainDropModel,snowFlakeModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
