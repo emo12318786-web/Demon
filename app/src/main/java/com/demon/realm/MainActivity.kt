@@ -48,7 +48,6 @@ class MainActivity : AndroidApplication() {
 
 private class DemonHudView(activity: MainActivity, private val game: DemonGame) : View(activity) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val buttons = mutableListOf<Pair<String, RectF>>()
     private var s = 1f
     private var downX = 0f
     private var downY = 0f
@@ -57,14 +56,6 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
     private var moved = false
     private var cameraGesture = false
     private var previousPinchDistance = 0f
-    private var menuPage = 0
-    private val menuPages = listOf(
-        listOf("نمای خدا","سرعت","بازگشت","ذخیره","قلعه‌ها","راهنما","دفاع خودکار","صفحه بعد"),
-        listOf("ساخت","سربازگیری","جاسوسان","فتح","آب‌وآذوقه","ارتقا","برج‌ها","صفحه بعد","صفحه قبل"),
-        listOf("برج کماندار","برج جادویی","برج توپخانه","ارتقای برج","اتحاد","پژوهش","معدن‌ها","صفحه بعد","صفحه قبل"),
-        listOf("آذرخش","شفا","قهرمان","یورش","تجارت","رویدادها","ماموریت","صفحه بعد","صفحه قبل"),
-        listOf("یادگار","سیاست","خاندان","آب‌وهوا","خزانه","پیشرفت","صفحه قبل")
-    )
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
         s = min(width / 960f, height / 540f)
@@ -76,24 +67,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawText("روز ${game.day} • ${game.season} • رضایت ${game.happiness}% • دشمنان ${game.enemyCount}", 18*s, 48*s, p)
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}  سطح ${game.land}  یورش ${game.wave}", width*.36f, 48*s, p)
-        buttons.clear()
-        val labels=menuPages[menuPage]
-        val columns=4
-        val bw=88*s; val bh=30*s; val gap=5*s; val x0=width-(bw+gap)*columns-10*s
-        labels.forEachIndexed { i,label ->
-            val row=i/columns; val col=i%columns
-            val r=RectF(x0+col*(bw+gap),72*s+row*(bh+gap),x0+col*(bw+gap)+bw,72*s+row*(bh+gap)+bh)
-            buttons.add(label to r)
-            p.color=when(label){"نمای خدا"->Color.rgb(106,91,128);"دفاع خودکار"->Color.rgb(140,57,71);"سرعت"->Color.rgb(49,92,138);"ذخیره"->Color.rgb(44,118,94);"صفحه بعد","صفحه قبل"->Color.rgb(82,75,105);else->Color.rgb(52,91,86)}
-            c.drawRoundRect(r,6*s,6*s,p)
-            p.color=Color.WHITE;p.textSize=9*s
-            val tw=p.measureText(label)
-            c.drawText(label,r.centerX()-tw/2,r.top+19*s,p)
-        }
-        p.color=Color.argb(190,18,30,43)
-        c.drawRoundRect(x0,72*s+3*(bh+gap),width-10*s,72*s+3*(bh+gap)+20*s,5*s,5*s,p)
-        p.color=Color.WHITE;p.textSize=8*s
-        c.drawText("منو " + (menuPage+1) + "/" + menuPages.size,x0+6*s,72*s+3*(bh+gap)+13*s,p)
+        // No manual command menus: the kingdom runs itself. Keep only a compact status HUD.
         p.color=Color.argb(225,18,30,43)
         c.drawRoundRect(12*s,height-62*s,width-12*s,height-10*s,9*s,9*s,p)
         p.color=Color.WHITE;p.textSize=10*s
@@ -112,8 +86,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
             MotionEvent.ACTION_DOWN -> {
                 downX=e.x; downY=e.y; lastX=e.x; lastY=e.y; moved=false
                 previousPinchDistance=0f
-                val onButton=buttons.any { it.second.contains(e.x,e.y) }
-                cameraGesture=!onButton && e.y>64*s && e.y<height-68*s
+                cameraGesture=e.y>64*s && e.y<height-68*s
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
@@ -149,14 +122,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                if(!moved) buttons.firstOrNull { it.second.contains(e.x,e.y) }?.first?.let {
-                    when(it) {
-                        "صفحه بعد" -> menuPage=(menuPage+1)%menuPages.size
-                        "صفحه قبل" -> menuPage=(menuPage-1+menuPages.size)%menuPages.size
-                        else -> game.action(it)
-                    }
-                    invalidate()
-                }
+                // Tap does nothing; all production, diplomacy, defence and expansion are autonomous.
                 cameraGesture=false; previousPinchDistance=0f
                 return true
             }
