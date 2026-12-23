@@ -194,6 +194,7 @@ class DemonGame : ApplicationAdapter() {
     @Volatile private var heroMoveX = 0f
     @Volatile private var heroMoveZ = 0f
     private var heroAttackTimer = 0f
+    private var blockHarvestCooldown = 0f
     private val bolts = mutableListOf<Bolt3D>()
     private val defenseTowers = mutableListOf<DefenseTower3D>()
     private var towerUpgradeLevel = 1
@@ -1005,6 +1006,39 @@ class DemonGame : ApplicationAdapter() {
         heroMoveZ = z.coerceIn(-1f, 1f)
     }
 
+    // A small survival/crafting loop: the ruler can harvest voxel resources while exploring.
+    fun harvestNearbyBlock() {
+        if (!roamingMode) return
+        if (blockHarvestCooldown > 0f) {
+            status = "برای کندن بلوک بعدی کمی صبر کن."
+            return
+        }
+        val nearMine = rivalCastlePositions.any { pos ->
+            val mx = pos.first * .62f + if (pos.first < 0f) -3f else 3f
+            val mz = pos.second * .62f + if (pos.second < 0f) -3f else 3f
+            val dx = heroX - mx
+            val dz = heroZ - mz
+            dx * dx + dz * dz < 100f
+        }
+        if (nearMine) {
+            when (Random.nextInt(4)) {
+                0 -> { iron += 2; status = "⛏ بلوک سنگ‌آهن استخراج شد: +۲ آهن." }
+                1 -> { stone += 3; status = "⛏ بلوک سنگ استخراج شد: +۳ سنگ." }
+                2 -> { gold += 1; status = "✨ رگهٔ طلای بلوکی پیدا شد: +۱ طلا." }
+                else -> { wood += 1; status = "چوب‌های معدن جمع شد: +۱ چوب." }
+            }
+        } else if (kotlin.math.abs(heroX) > 18f || kotlin.math.abs(heroZ) > 18f) {
+            wood += 3
+            if (Random.nextFloat() < .22f) stone += 1
+            status = "🌲 منابع بلوکی جنگل جمع شد: +۳ چوب."
+        } else {
+            stone += 1
+            status = "🧱 یک بلوک سنگی از زمین جمع شد: +۱ سنگ."
+        }
+        blockHarvestCooldown = 1.5f
+        save()
+    }
+
     private fun updateHeroRoaming(dt: Float) {
         if (!roamingMode) return
         val magnitude = kotlin.math.sqrt(heroMoveX * heroMoveX + heroMoveZ * heroMoveZ)
@@ -1261,6 +1295,7 @@ class DemonGame : ApplicationAdapter() {
 
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f) * simulationSpeed
+        blockHarvestCooldown = (blockHarvestCooldown - dt).coerceAtLeast(0f)
         time+=dt
         updateCivilizationVehicles(dt)
         // Dynamic day-night lighting makes the realm visibly change without manual commands.
