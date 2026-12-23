@@ -3,8 +3,10 @@ package com.demon.realm
 import kotlin.random.Random
 
 /**
- * Autonomous background simulation for the 30 world systems requested for DEMON.
- * This layer is deliberately independent of rendering so it remains stable on mobile.
+ * Event prototype layer for 30 planned world themes.
+ * Each tick currently emits a resource/status pulse; entries here are NOT proof that
+ * every named theme has a complete world mechanic or visible in-world implementation.
+ * Full mechanics must be tracked and verified separately.
  */
 internal data class WorldPulse(
     val message: String,
@@ -40,7 +42,7 @@ internal class DemonWorldSystems {
     private var eclipseCooldown = 0
     private val lastEvents = ArrayDeque<Int>()
 
-    // Each entry represents a distinct autonomous system, not a cosmetic menu item.
+    // These are event themes. Several currently resolve to abstract pulses rather than full mechanics.
     private val systemNames = listOf(
         "تمدن مدفون", "اقلیم و فصل‌ها", "آثار نبرد", "تاریخ قلمروها", "بازسازی شهرها",
         "زادآوری اژدها", "قلمرو اژدها", "خلق‌وخوی اژدها", "دفاع ضد اژدها", "فسیل اژدها",
