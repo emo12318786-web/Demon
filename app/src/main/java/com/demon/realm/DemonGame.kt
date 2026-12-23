@@ -208,6 +208,7 @@ class DemonGame : ApplicationAdapter() {
     private var dynastyGeneration = 1
     private var heirReady = false
     private var worldAwayProgress = 0
+    private val worldSystems = DemonWorldSystems()
     private var weather = "آرام"
     private var policyFocus = 0
     private val castleParts = mutableListOf<ModelInstance>()
@@ -909,6 +910,39 @@ class DemonGame : ApplicationAdapter() {
             if(people3d.size>=25 && happiness>=55) heirReady=true
         }
         if(eventTimer>=58f) { eventTimer=0f; triggerRealmEvent() }
+        // Thirty autonomous world systems feed back into the live simulation.
+        worldSystems.advance(
+            dt, day, season, weather, people3d.size, enemies.size, army, food, water,
+            wood, stone, iron, gold, allies, research, castleHp
+        )?.let { pulse ->
+            food = (food + pulse.food).coerceIn(0, 9999)
+            water = (water + pulse.water).coerceIn(0, 9999)
+            wood = (wood + pulse.wood).coerceIn(0, 9999)
+            stone = (stone + pulse.stone).coerceIn(0, 9999)
+            iron = (iron + pulse.iron).coerceIn(0, 9999)
+            gold = (gold + pulse.gold).coerceIn(0, 9999)
+            happiness = (happiness + pulse.happiness).coerceIn(0, 100)
+            research = (research + pulse.research).coerceIn(0, 999)
+            army = (army + pulse.army).coerceIn(0, 999)
+            castleHp = (castleHp + pulse.castleHp).coerceIn(0, 100)
+            allies = (allies + pulse.allies).coerceIn(0, 8)
+            realmReputation = (realmReputation + pulse.reputation).coerceAtLeast(0)
+            artifactCount = (artifactCount + pulse.artifacts).coerceAtLeast(0)
+            completedQuests = (completedQuests + pulse.quest).coerceAtLeast(0)
+            repeat(pulse.people.coerceAtLeast(0)) {
+                if (people3d.size < 180 && food > 2 && water > 2) {
+                    addPerson("worker", Random.nextFloat() * 40f - 20f, Random.nextFloat() * 40f - 20f)
+                    food -= 2
+                    water -= 2
+                }
+            }
+            if (pulse.enemyDamage > 0) {
+                enemies.sortedBy { it.x * it.x + it.z * it.z }.take(6).forEach { it.hp -= pulse.enemyDamage }
+                enemies.removeAll { it.hp <= 0 }
+            }
+            status = pulse.message
+            save()
+        }
         waterSourceTimer += dt
         if(waterSourceTimer >= 5f) {
             waterSourceTimer = 0f
