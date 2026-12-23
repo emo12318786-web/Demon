@@ -56,9 +56,19 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
     private var moved = false
     private var cameraGesture = false
     private var previousPinchDistance = 0f
+    private var logExpanded = false
+    private var lastLoggedStatus = ""
+    private val eventLog = ArrayDeque<String>()
+    private var logScroll = 0
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
         s = min(width / 960f, height / 540f)
+        if (game.status != lastLoggedStatus) {
+            lastLoggedStatus = game.status
+            eventLog.addFirst("روز ${game.day}: ${game.status}")
+            while (eventLog.size > 80) eventLog.removeLast()
+            logScroll = 0
+        }
         p.color = Color.argb(225, 18, 30, 43)
         c.drawRoundRect(8*s, 8*s, width-8*s, 62*s, 12*s, 12*s, p)
         p.color = Color.WHITE; p.textSize=16*s; p.typeface=Typeface.create("sans-serif", Typeface.BOLD)
@@ -67,12 +77,34 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawText("روز ${game.day} • ${game.season} • رضایت ${game.happiness}% • دشمنان ${game.enemyCount}", 18*s, 48*s, p)
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}  سطح ${game.land}  یورش ${game.wave}", width*.36f, 48*s, p)
-        // No manual command menus: the kingdom runs itself. Keep only a compact status HUD.
-        p.color=Color.argb(225,18,30,43)
-        c.drawRoundRect(12*s,height-62*s,width-12*s,height-10*s,9*s,9*s,p)
-        p.color=Color.WHITE;p.textSize=10*s
-        c.drawText(game.status.take(100),22*s,height-40*s,p)
-        c.drawText("خودکار: آب‌انبار، معدن، سربازگیری، ارتقا، تجارت، اتحاد، تعمیر دیوار، اژدها و دفاع",22*s,height-23*s,p)
+        // Expandable event log lives at the bottom; no command menus are introduced.
+        if (logExpanded) {
+            val panelTop = height-245*s
+            p.color=Color.argb(238,12,23,34)
+            c.drawRoundRect(12*s,panelTop,width-12*s,height-10*s,10*s,10*s,p)
+            p.color=Color.rgb(102,191,164); p.textSize=12*s; p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            c.drawText("گزارش قلمرو  •  ${eventLog.size} رویداد",22*s,panelTop+22*s,p)
+            p.color=Color.WHITE; p.textSize=10*s; p.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+            c.drawText("مردم ${game.people}  |  دشمن ${game.enemyCount}  |  سلامت دیوار ${game.villageWallHealth}%  |  شهرت ${game.realmReputation}",22*s,panelTop+41*s,p)
+            c.drawText("برای بستن گزارش، پایین صفحه را لمس کن  •  آخرین رویدادها",22*s,panelTop+58*s,p)
+            val visibleRows = 7
+            val rows = eventLog.drop(logScroll).take(visibleRows)
+            rows.forEachIndexed { i, item ->
+                val y=panelTop+(80+i*21)*s
+                p.color=if(i==0) Color.rgb(255,220,145) else Color.rgb(225,232,239)
+                c.drawText(item.take(110),22*s,y,p)
+            }
+            p.color=Color.argb(225,18,30,43)
+            c.drawRoundRect(12*s,height-62*s,width-12*s,height-10*s,9*s,9*s,p)
+            p.color=Color.WHITE;p.textSize=10*s
+            c.drawText("▲ گزارش باز است — لمس برای بستن  •  کشیدن بالا/پایین برای مرور گزارش",22*s,height-32*s,p)
+        } else {
+            p.color=Color.argb(225,18,30,43)
+            c.drawRoundRect(12*s,height-62*s,width-12*s,height-10*s,9*s,9*s,p)
+            p.color=Color.WHITE;p.textSize=10*s
+            c.drawText(game.status.take(100),22*s,height-40*s,p)
+            c.drawText("▼ لمس نوار پایین برای باز کردن گزارش رویدادها  •  خودکار: تولید، تجارت، اتحاد و دفاع",22*s,height-23*s,p)
+        }
         postInvalidateDelayed(500)
     }
     private fun pinchDistance(e: MotionEvent): Float {
@@ -122,7 +154,21 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                // Tap does nothing; all production, diplomacy, defence and expansion are autonomous.
+                val dx= kotlin.math.abs(e.x-downX)
+                val dy= kotlin.math.abs(e.y-downY)
+                if (!moved && dy < 12*s && downY >= height-70*s) {
+                    logExpanded = !logExpanded
+                    if (logExpanded) logScroll=0
+                    invalidate()
+                } else if (logExpanded && dy > 18*s && downY >= height-270*s) {
+                    // Swipe upward moves toward newer events; downward reveals older entries.
+                    val delta=if(e.y<downY) -3 else 3
+                    logScroll=(logScroll+delta).coerceIn(0,(eventLog.size-7).coerceAtLeast(0))
+                    invalidate()
+                } else if (!moved && logExpanded && downY >= height-270*s) {
+                    logScroll=0
+                    invalidate()
+                }
                 cameraGesture=false; previousPinchDistance=0f
                 return true
             }
