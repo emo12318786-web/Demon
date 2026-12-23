@@ -512,6 +512,11 @@ class DemonGame : ApplicationAdapter() {
             if (kotlin.math.abs(z.toFloat()) > 1.5f) addWallSegment(-18f,z.toFloat())
             if (kotlin.math.abs(z.toFloat()) > 1.5f) addWallSegment(18f,z.toFloat())
         }
+        // Reinforced corner towers cover the visual seams where perpendicular wall meshes meet.
+        for (x in listOf(-18f,18f)) for (z in listOf(-15f,15f)) {
+            addStructure(towerModel,x,1.05f,z,1.08f,1.15f,1.08f)
+            addStructure(spikeModel,x,2.95f,z,.72f,.8f,.72f)
+        }
         // Gateposts and dark spikes frame each narrow entrance.
         for (z in listOf(-15f,15f)) for (x in listOf(-1.8f,1.8f)) {
             addStructure(towerModel,x,.95f,z,.82f,1f,.82f)
@@ -567,9 +572,12 @@ class DemonGame : ApplicationAdapter() {
             addRivalWallSegment(x-7f,z+dz,true)
             addRivalWallSegment(x+7f,z+dz,true)
         }
-        // Stronger gate towers and merlons make the side walls look complete.
+        // Corner joints receive perpendicular overlapping wall pieces so the mesh cannot leave an open seam.
         for (gx in listOf(-7f,7f)) for (gz in listOf(-6.5f,6.5f)) {
-            addStructure(towerModel,x+gx,.95f,z+gz,.72f,.8f,.72f)
+            addRivalWallSegment(x+gx,z+gz,false)
+            addRivalWallSegment(x+gx,z+gz,true)
+            addStructure(towerModel,x+gx,1.15f,z+gz,.9f,1.05f,.9f)
+            addStructure(spikeModel,x+gx,2.95f,z+gz,.62f,.72f,.62f)
         }
         for (gz in listOf(-3.25f,3.25f)) for (gx in listOf(-7f,7f)) {
             addStructure(towerModel,x+gx,.95f,z+gz,.72f,.8f,.72f)
