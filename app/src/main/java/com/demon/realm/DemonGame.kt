@@ -936,8 +936,9 @@ class DemonGame : ApplicationAdapter() {
             // Collision is only applied at the wall perimeter. Gate openings remain clear.
             val crossingEastWest = (p.x < 18f && nextX >= 18f) || (p.x > -18f && nextX <= -18f)
             val crossingNorthSouth = (p.z < 15f && nextZ >= 15f) || (p.z > -15f && nextZ <= -15f)
-            if(crossingEastWest && kotlin.math.abs(p.z)>3.1f) nextX=p.x
-            if(crossingNorthSouth && kotlin.math.abs(p.x)>3.1f) nextZ=p.z
+            // Side walls occupy only the castle's central span; do not block movement once outside that span.
+            if(crossingEastWest && kotlin.math.abs(p.z)>3.1f && kotlin.math.abs(p.z)<15f) nextX=p.x
+            if(crossingNorthSouth && kotlin.math.abs(p.x)>3.1f && kotlin.math.abs(p.x)<18f) nextZ=p.z
             p.x=nextX.coerceIn(-50f,50f); p.z=nextZ.coerceIn(-50f,50f)
             if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
                 when(p.kind) {
