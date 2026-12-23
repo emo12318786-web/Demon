@@ -101,6 +101,12 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
             p.color=Color.WHITE; p.textSize=9*s; p.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
             c.drawText("حرکت",cx-16*s,cy+r+16*s,p)
             c.drawText("سمت راست: دوربین",width-155*s,height-24*s,p)
+            p.color=Color.argb(235,102,76,45)
+            c.drawRoundRect(width-158*s,height-202*s,width-12*s,height-151*s,10*s,10*s,p)
+            p.color=Color.WHITE; p.textSize=10*s; p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            c.drawText("⛏ کندن بلوک",width-143*s,height-172*s,p)
+            p.textSize=8*s; p.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+            c.drawText("جمع‌آوری منابع",width-143*s,height-158*s,p)
         }
         // Expandable event log lives at the bottom; no command menus are introduced.
         if (logExpanded) {
@@ -144,7 +150,8 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                 downX=e.x; downY=e.y; lastX=e.x; lastY=e.y; moved=false
                 previousPinchDistance=0f
                 joystickGesture = game.roamingMode && e.x < width*.34f && e.y > height-250*s
-                cameraGesture=!joystickGesture && !(e.y<65*s && e.x>width-180*s) && e.y>64*s && e.y<height-68*s
+                val harvestButton = game.roamingMode && e.x > width-170*s && e.y > height-218*s && e.y < height-135*s
+                cameraGesture=!joystickGesture && !harvestButton && !(e.y<65*s && e.x>width-180*s) && e.y>64*s && e.y<height-68*s
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
@@ -190,6 +197,9 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                 val dy= kotlin.math.abs(e.y-downY)
                 if (!moved && dy < 12*s && downY < 65*s && downX > width-180*s) {
                     game.toggleRoamingMode()
+                    invalidate()
+                } else if (!moved && game.roamingMode && downX > width-170*s && downY > height-218*s && downY < height-135*s) {
+                    game.harvestNearbyBlock()
                     invalidate()
                 } else if (!moved && dy < 12*s && downY >= height-70*s) {
                     logExpanded = !logExpanded
