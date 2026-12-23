@@ -65,16 +65,25 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         s = min(width / 960f, height / 540f)
         if (game.status != lastLoggedStatus) {
             lastLoggedStatus = game.status
-            eventLog.addFirst("روز ${game.day}: ${game.status}")
-            while (eventLog.size > 80) eventLog.removeLast()
-            logScroll = 0
+            val message = game.status
+            val major = listOf(
+                "پیشرفت بزرگ تمدن", "ارتقا یافت", "سطح قلعه", "نسل جدید",
+                "دستاورد تازه", "یادگار کهن", "ماه‌گرفتگی", "قلعه سقوط",
+                "قلمرو فتح", "پیمان بست", "اژدها متولد", "بچه‌اژدها",
+                "شهرک خودکار بازسازی", "محاصره", "وارث را تأیید"
+            ).any { message.contains(it, ignoreCase = true) }
+            if (major) {
+                eventLog.addFirst("روز ${game.day}: $message")
+                while (eventLog.size > 30) eventLog.removeLast()
+                logScroll = 0
+            }
         }
         p.color = Color.argb(225, 18, 30, 43)
         c.drawRoundRect(8*s, 8*s, width-8*s, 62*s, 12*s, 12*s, p)
         p.color = Color.WHITE; p.textSize=16*s; p.typeface=Typeface.create("sans-serif", Typeface.BOLD)
         c.drawText("DEMON — قلمرو اهریمن", 18*s, 29*s, p)
         p.textSize=10*s
-        c.drawText("روز ${game.day} • ${game.season} • رضایت ${game.happiness}% • دشمنان ${game.enemyCount}", 18*s, 48*s, p)
+        c.drawText("روز ${game.day} • ${game.season} • ${game.civilizationEra} • رضایت ${game.happiness}% • دشمنان ${game.enemyCount}", 18*s, 48*s, p)
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}  سطح ${game.land}  یورش ${game.wave}", width*.36f, 48*s, p)
         // Expandable event log lives at the bottom; no command menus are introduced.
