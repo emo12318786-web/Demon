@@ -383,9 +383,16 @@ class DemonGame : ApplicationAdapter() {
         val pixmap=Pixmap(size,size,Pixmap.Format.RGBA8888)
         val rng=Random(seed)
         for(y in 0 until size) for(x in 0 until size) {
-            var factor=.78f+rng.nextFloat()*.34f
+            // Multi-scale mottling avoids the flat, toy-like single-green terrain.
+            val broad = if(masonry) 1f else .86f + .22f * kotlin.math.sin(x*.13f) * kotlin.math.cos(y*.11f)
+            var factor=(.78f+rng.nextFloat()*.34f)*broad
             if(masonry && (y%12==0 || (x+(if((y/12)%2==0) 0 else 8))%20==0)) factor*=.58f
-            if(!masonry && rng.nextFloat()<.035f) factor*=.72f
+            if(!masonry) {
+                val speck=rng.nextFloat()
+                if(speck<.025f) factor*=.62f
+                else if(speck>.975f) factor*=1.22f
+                if((x%32==0 && y%32<2) || (y%32==0 && x%32<2)) factor*=.94f
+            }
             pixmap.setColor((base.r*factor).coerceIn(0f,1f),(base.g*factor).coerceIn(0f,1f),(base.b*factor).coerceIn(0f,1f),1f)
             pixmap.drawPixel(x,y)
         }
