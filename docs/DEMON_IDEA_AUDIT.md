@@ -1,0 +1,52 @@
+# DEMON — Honest Feature Audit (baseline 2.23.0)
+
+This file is an implementation audit, not a feature wishlist. A feature is marked **Implemented** only when source code shows working behavior; an event message or resource pulse alone is not full implementation.
+
+## Important scope finding
+
+The current repository does **not** contain a numbered catalogue of 300 ideas. The only consolidated list found in code is the 30-theme list in `DemonWorldSystems.kt`. That class chooses one theme periodically and emits a `WorldPulse`; its own comments have been corrected to clarify that these are event prototypes, not proof of 30 complete mechanics. Do not report “300 ideas implemented” until there is a traceable checklist and each item has evidence.
+
+## Audit of the 30 known world themes
+
+| # | Theme | Status | Evidence / gap |
+|---:|---|---|---|
+| 1 | Buried civilizations | Partial | Random event awards research/gold/artifact; no persistent, visible ruin site or exploration path. |
+| 2 | Climate and seasons | Partial | Seasons/weather affect some resources and visible rain/snow; no full climate simulation. |
+| 3 | Battlefield remains | Partial | Event grants salvage resources; no persistent battlefield debris objects. |
+| 4 | Realm history | Partial | Reputation/research pulse; no persistent chronological event history per rival realm. |
+| 5 | Rebuilding settlements | Partial | Resource-gated event; no persistent damaged settlement state and construction animation. |
+| 6 | Dragon breeding | Partial | One fixed egg hatches into one juvenile; no breeding pair, pregnancy/egg production, genetics, or repeatable lifecycle. |
+| 7 | Dragon territory | Partial | Adult dragon patrol/attack behavior exists; no territory map or contested territory ownership. |
+| 8 | Dragon temperament | Missing as a real mechanic | Event text mentions mood; no persistent dragon personality/mood state driving actions. |
+| 9 | Anti-dragon defence | Partial | Event can alter resources/defences; no dedicated anti-dragon units/tactics demonstrated. |
+| 10 | Dragon fossils | Partial | Event grants artifact/research; no visible fossil discovery site. |
+| 11 | War logistics | Partial | Supplies influence resource/army events; no full supply-route simulation. |
+| 12 | Terrain chokepoints | Partial | Events can damage enemies; no pathfinding or battle AI demonstrably evaluating chokepoints. |
+| 13 | Siege engineering | Partial | Existing wall/tower combat and event effects; no full siege-engine units and deployment loop. |
+| 14 | Tactical commanders | Partial | Event modifies battle outcomes; no persistent commander entities with orders/traits. |
+| 15 | War refugees | Partial | Pulse can change population/resources; no visible refugee group, shelter assignment, and integration loop. |
+| 16 | Daily life | Partial | NPCs move and have role goals/hunger/morale; no complete household schedules, relationships, and persistent individual histories. |
+| 17 | Local festivals | Partial | Happiness/resource event; no visible festival scene or NPC participation. |
+| 18 | Rumours/misinformation | Partial | Happiness/reputation event; no rumour sources, spread graph, or player response loop. |
+| 19 | Independent spies | Partial | Scouts explore and events grant intelligence/research; no persistent spy network, detection, or counterintelligence. |
+| 20 | Succession crisis | Partial | Heir-ready/dynasty counters exist; no contested succession, claimant factions, or dynasty tree. |
+| 21 | Elevation/height tactics | Missing/partial | No confirmed elevation-aware terrain/pathfinding combat in the current core. |
+| 22 | Bridges and roads | Partial | Roads and moving travellers exist; bridge objects, damage, and repair routes are not a complete mechanic. |
+| 23 | Underground world | Missing as a playable world | Event can grant stone/iron/artifact; no rendered traversable underground map. |
+| 24 | Maritime trade | Partial | Trade-themed resource pulses; no visible ships, ports, or sea routes. |
+| 25 | Unknown lands | Partial | Quest/reputation rewards; no persistent unexplored regions that the player can visit. |
+| 26 | Cosmic events | Partial | Eclipse-themed event rewards; no verified persistent sky event that changes world visuals/gameplay beyond event effects. |
+| 27 | Adaptive enemy | Partial | Event damage scales with research; no demonstrated enemy strategic model that observes and counters player habits. |
+| 28 | Living forest | Partial | Tree/forest visuals and a forest-health variable in the event layer; no tree-by-tree growth, depletion, and regrowth linked to visible objects. |
+| 29 | Migrating giants | Partial | Resource event only; no visible migrating giant-creature entities. |
+| 30 | Simulation while away | Previously missing; now implemented in code, build pending | Saves a timestamp and applies up to 120 offline game-days to resources, seasons, population, reputation, and limited raids when the game is reopened. Needs build and device verification. |
+
+## Other verified code-level systems
+
+- **Implemented/partial:** 3D scene, castle/walls/towers, visible workers/guards/scouts, role markers, basic role-based NPC goals, dragon adult and juvenile/egg, rival castles/residents/travellers, day/night lighting, weather particles, seasons, resource economy, era progression visuals, save/load, and event log.
+- **Not equivalent to full implementation:** names in a list, status messages, a one-time resource reward, a counter, or an abstract event are not a visible/interactive world mechanic.
+- **Not verified by this audit:** all 300 historical ideas, because a complete 300-item source list was not found in the repository or retrievable conversation context. This is a tracking gap, not evidence that the features exist.
+
+## Rule for future work
+
+For every idea, record: unique ID, player-visible result, simulation state, update logic, save/load behavior (where applicable), evidence in source, build result, and manual device test. Keep **Missing / Partial / Implemented / Build-tested / Device-tested** as separate statuses. Never promote an idea to “implemented” based only on a class name or event message.
