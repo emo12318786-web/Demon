@@ -237,8 +237,8 @@ class DemonGame : ApplicationAdapter() {
     private var lastTick = 0f
     private var time = 0f
     private var cameraYaw = 35f
-    private var cameraElevation = 64f
-    private var cameraDistance = 76f
+    private var cameraElevation = 58f
+    private var cameraDistance = 68f
     private var cameraTargetX = 0f
     private var cameraTargetZ = 0f
     @Volatile private var pendingCameraDragX = 0f
@@ -402,9 +402,9 @@ class DemonGame : ApplicationAdapter() {
         camera.lookAt(0f, 0f, 0f)
         camera.near = .1f; camera.far = 420f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal or VertexAttributes.Usage.TextureCoordinates).toLong()
-        groundTexture = createNoiseTexture(512, Color.valueOf("596b4b"), 701, false)
-        stoneTexture = createNoiseTexture(256, Color.valueOf("666a70"), 911, true)
-        woodTexture = createNoiseTexture(256, Color.valueOf("70513a"), 303, false)
+        groundTexture = createNoiseTexture(1024, Color.valueOf("596b4b"), 701, false)
+        stoneTexture = createNoiseTexture(512, Color.valueOf("666a70"), 911, true)
+        woodTexture = createNoiseTexture(512, Color.valueOf("70513a"), 303, false)
         groundModel = texturedBox(180f,.3f,180f,groundTexture,attr)
         tileA = box(2f,.035f,2f, Color.valueOf("657b52"), attr)
         tileB = box(2f,.035f,2f, Color.valueOf("5b7049"), attr)
