@@ -55,6 +55,9 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var groundTexture: Texture
     private lateinit var stoneTexture: Texture
     private lateinit var woodTexture: Texture
+    private lateinit var houseRoofModel: Model
+    private lateinit var doorModel: Model
+    private lateinit var houseWindowModel: Model
     private lateinit var tileA: Model
     private lateinit var tileB: Model
     private lateinit var wallModel: Model
@@ -250,7 +253,7 @@ class DemonGame : ApplicationAdapter() {
         platformModel = texturedBox(7.2f,.55f,6.2f,stoneTexture,attr)
         throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("30263e"),attr)
         towerModel = texturedBox(1.55f,4.2f,1.55f, stoneTexture, attr)
-        towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("20202c"), attr)
+        towerDarkModel = texturedBox(4.8f,2.4f,4.8f, stoneTexture, attr)
         towerFloorModel = texturedBox(3.9f,.42f,3.9f, stoneTexture, attr)
         roofModel = builder.createCone(3.2f,.95f,3.2f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("5b263d"))),attr)
         spikeModel = box(.38f,2.3f,.38f, Color.valueOf("171721"), attr)
@@ -262,6 +265,9 @@ class DemonGame : ApplicationAdapter() {
         crenelModel = box(.42f,.65f,.42f,Color.valueOf("d2d7df"),attr)
         campModel = texturedBox(4.2f,1.2f,3.2f,woodTexture,attr)
         houseModel = texturedBox(2.4f,2.1f,2.4f,woodTexture,attr)
+        houseRoofModel = builder.createCone(3.1f,1.15f,3.1f,4,Material(ColorAttribute.createDiffuse(Color.valueOf("4b2929"))),attr)
+        doorModel = box(.48f,1.15f,.12f,Color.valueOf("38251d"),attr)
+        houseWindowModel = box(.32f,.42f,.12f,Color.valueOf("e7b85b"),attr)
         fountainModel = cylinder(2.1f,.7f,2.1f,Color.valueOf("4b9fbb"),attr)
         farmModel = box(4.2f,.15f,3.4f,Color.valueOf("6b8c42"),attr)
         workshopModel = texturedBox(3.2f,1.8f,2.8f,woodTexture,attr)
@@ -459,6 +465,13 @@ class DemonGame : ApplicationAdapter() {
             transform.setToTranslation(x,y,z)
             transform.scale(sx,sy,sz)
         })
+        // Give every house a pitched roof, a door and lit windows instead of a plain box silhouette.
+        if (model === houseModel) {
+            scene.add(ModelInstance(houseRoofModel).apply { transform.setToTranslation(x,y+1.42f,z); transform.scale(sx,1f,sz) })
+            scene.add(ModelInstance(doorModel).apply { transform.setToTranslation(x,y+.58f,z+1.22f) })
+            scene.add(ModelInstance(houseWindowModel).apply { transform.setToTranslation(x-.72f,y+.95f,z+1.24f) })
+            scene.add(ModelInstance(houseWindowModel).apply { transform.setToTranslation(x+.72f,y+.95f,z+1.24f) })
+        }
     }
 
     private fun addWallSegment(x: Float, z: Float) {
