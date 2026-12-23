@@ -208,6 +208,7 @@ class DemonGame : ApplicationAdapter() {
     private var dynastyGeneration = 1
     private var heirReady = false
     private var worldAwayProgress = 0
+    private var civilizationAge = 0
     private val worldSystems = DemonWorldSystems()
     private var weather = "آرام"
     private var policyFocus = 0
@@ -245,6 +246,32 @@ class DemonGame : ApplicationAdapter() {
     var completedQuests = 0; private set
     var treasuryLevel = 1; private set
     val people: Int get() = people3d.size
+    val civilizationEra: String get() = civilizationAgeName()
+
+    private fun civilizationAgeName(): String = when (civilizationAge) {
+        0 -> "عصر شمشیر"
+        1 -> "عصر آهن و زره"
+        2 -> "عصر باروت"
+        3 -> "عصر تفنگ"
+        4 -> "عصر صنعت و درشکه"
+        else -> "عصر موتور و کامیون"
+    }
+
+    private fun applyCivilizationVisuals() {
+        // Replace the transport display as society advances: horse-drawn transport gives way to motor transport.
+        if (civilizationAge >= 4) {
+            val truckBody = box(2.4f, 1.15f, 1.35f, Color.valueOf("3f4a45"),
+                (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong())
+            val wheel = cylinder(.48f, .32f, .48f, Color.valueOf("202126"),
+                (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong())
+            val x = -24f + (civilizationAge - 4) * 3f
+            scene.add(ModelInstance(truckBody).apply { transform.setToTranslation(x, .85f, 25f) })
+            for (dx in listOf(-.78f, .78f)) for (z in listOf(24.4f, 25.6f)) {
+                scene.add(ModelInstance(wheel).apply { transform.setToTranslation(x + dx, .35f, z) })
+            }
+        }
+        // The current stage changes the strength of the autonomous army; the HUD reports the era.
+    }
     val enemyCount: Int get() = enemies.size
     val villageWallHealth: Int get() = villageWallHp
     var status = "قلمرو اهریمن آماده است؛ مردم برای بقا تلاش می‌کنند."
@@ -1174,7 +1201,22 @@ class DemonGame : ApplicationAdapter() {
             autoResearchTimer = 0f
             if (research < 50 && gold >= 10 && iron >= 5) {
                 gold -= 10; iron -= 5; research++
-                status = "پژوهش خودکار به سطح $research رسید؛ بهره‌وری منابع و دفاع بهتر شد."
+                val nextAge = when {
+                    research >= 50 -> 5
+                    research >= 35 -> 4
+                    research >= 22 -> 3
+                    research >= 12 -> 2
+                    research >= 5 -> 1
+                    else -> 0
+                }
+                if (nextAge > civilizationAge) {
+                    civilizationAge = nextAge
+                    army = (army + nextAge * 2).coerceAtMost(999)
+                    realmReputation += 3
+                    status = "پیشرفت بزرگ تمدن: عصر ${civilizationAgeName()} آغاز شد؛ فناوری جنگ و حمل‌ونقل ارتقا یافت."
+                    applyCivilizationVisuals()
+                    save()
+                }
             }
         }
         autoTradeTimer += dt
@@ -1705,12 +1747,12 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("treasuryLevel",treasuryLevel).putInteger("achievementCount",achievementCount)
             .putInteger("dynastyGeneration",dynastyGeneration).putInteger("worldAwayProgress",worldAwayProgress)
             .putInteger("weatherIndex",when(weather) {"آرام"->0;"بارانی"->1;"مه‌آلود"->2;else->3})
-            .putInteger("policyFocus",policyFocus).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3}).flush()
+            .putInteger("policyFocus",policyFocus).putInteger("civilizationAge",civilizationAge).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3}).flush()
         status="پیشرفت بازی به‌صورت خودکار ذخیره شد."
     }
     private fun loadSave() {
         val p=Gdx.app.getPreferences("demon-save")
-        day=p.getInteger("day",1);land=p.getInteger("land",1);wood=p.getInteger("wood",120)
+        day=p.getInteger("day",1);land=p.getInteger("land",1);civilizationAge=p.getInteger("civilizationAge",0).coerceIn(0,5);wood=p.getInteger("wood",120)
         stone=p.getInteger("stone",90);food=p.getInteger("food",100);water=p.getInteger("water",100)
         iron=p.getInteger("iron",30);gold=p.getInteger("gold",50);army=p.getInteger("army",8)
         castleHp=p.getInteger("castleHp",100)
