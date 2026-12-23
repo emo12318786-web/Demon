@@ -3,6 +3,8 @@
     <application
         android:allowBackup="true"
         android:label="DEMON — قلمرو اهریمن"
+        android:icon="@drawable/demon_logo"
+        android:roundIcon="@drawable/demon_logo"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
