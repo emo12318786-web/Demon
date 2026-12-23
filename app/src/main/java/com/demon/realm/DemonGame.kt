@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.g3d.Model
 import com.badlogic.gdx.graphics.g3d.ModelBatch
 import com.badlogic.gdx.graphics.g3d.ModelInstance
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute
+import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder
 import com.badlogic.gdx.graphics.g3d.Material
@@ -51,6 +52,8 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var env: Environment
     private lateinit var builder: ModelBuilder
     private lateinit var groundModel: Model
+    private lateinit var groundTexture: Texture
+    private lateinit var stoneTexture: Texture
     private lateinit var tileA: Model
     private lateinit var tileB: Model
     private lateinit var wallModel: Model
@@ -235,12 +238,14 @@ class DemonGame : ApplicationAdapter() {
         camera.position.set(0f, 48f, 24f)
         camera.lookAt(0f, 0f, 0f)
         camera.near = .1f; camera.far = 220f; camera.update()
-        val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal).toLong()
-        groundModel = box(110f,.3f,110f, Color.valueOf("596b4b"), attr)
+        val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal or VertexAttributes.Usage.TextureCoordinates).toLong()
+        groundTexture = createNoiseTexture(128, Color.valueOf("596b4b"), 701, false)
+        stoneTexture = createNoiseTexture(96, Color.valueOf("666a70"), 911, true)
+        groundModel = texturedBox(110f,.3f,110f,groundTexture,attr)
         tileA = box(2f,.035f,2f, Color.valueOf("657b52"), attr)
         tileB = box(2f,.035f,2f, Color.valueOf("5b7049"), attr)
-        wallModel = box(8f,2.4f,7f, Color.valueOf("424956"), attr)
-        platformModel = box(7.2f,.55f,6.2f,Color.valueOf("727887"),attr)
+        wallModel = texturedBox(8f,2.4f,7f,stoneTexture,attr)
+        platformModel = texturedBox(7.2f,.55f,6.2f,stoneTexture,attr)
         throneBaseModel = box(2.6f,1.2f,2.2f,Color.valueOf("30263e"),attr)
         towerModel = box(1.55f,4.2f,1.55f, Color.valueOf("8b93a4"), attr)
         towerDarkModel = box(4.8f,2.4f,4.8f, Color.valueOf("20202c"), attr)
@@ -303,10 +308,7 @@ class DemonGame : ApplicationAdapter() {
         armModel = box(.17f,.62f,.2f, Color.valueOf("c59a75"), attr)
         shadowModel = cylinder(.85f,.035f,.85f, Color.valueOf("101b1b"), attr)
         scene.add(ModelInstance(groundModel).apply { transform.setToTranslation(0f,-.2f,0f) })
-        for (x in -9..9) for (z in -9..9) {
-            val m = if ((x+z)%2==0) tileA else tileB
-            scene.add(ModelInstance(m).apply { transform.setToTranslation(x*1.05f,0f,z*1.05f) })
-        }
+        // Textured terrain replaces the toy-like checkerboard around the keep.
         // رودخانه، درختان و تخته‌سنگ‌ها
         val river = box(1.25f,.08f,27f,Color.valueOf("39b9df"),attr)
         scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
@@ -368,6 +370,25 @@ class DemonGame : ApplicationAdapter() {
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
         loadSave()
     }
+
+    private fun createNoiseTexture(size:Int, base:Color, seed:Int, masonry:Boolean):Texture {
+        val pixmap=Pixmap(size,size,Pixmap.Format.RGBA8888)
+        val rng=Random(seed)
+        for(y in 0 until size) for(x in 0 until size) {
+            var factor=.78f+rng.nextFloat()*.34f
+            if(masonry && (y%12==0 || (x+(if((y/12)%2==0) 0 else 8))%20==0)) factor*=.58f
+            if(!masonry && rng.nextFloat()<.035f) factor*=.72f
+            pixmap.setColor((base.r*factor).coerceIn(0f,1f),(base.g*factor).coerceIn(0f,1f),(base.b*factor).coerceIn(0f,1f),1f)
+            pixmap.drawPixel(x,y)
+        }
+        val texture=Texture(pixmap)
+        texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear)
+        pixmap.dispose()
+        return texture
+    }
+
+    private fun texturedBox(w:Float,h:Float,d:Float,texture:Texture,attr:Long):Model =
+        builder.createBox(w,h,d,Material(TextureAttribute.createDiffuse(texture),ColorAttribute.createDiffuse(Color.WHITE)),attr)
 
     private fun box(w:Float,h:Float,d:Float,c:Color,attr:Long):Model =
         builder.createBox(w,h,d, Material(ColorAttribute.createDiffuse(c)), attr)
@@ -1434,6 +1455,7 @@ class DemonGame : ApplicationAdapter() {
     }
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        groundTexture.dispose(); stoneTexture.dispose()
     }
 }
