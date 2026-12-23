@@ -55,6 +55,7 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
     private var lastY = 0f
     private var moved = false
     private var cameraGesture = false
+    private var joystickGesture = false
     private var previousPinchDistance = 0f
     private var logExpanded = false
     private var lastLoggedStatus = ""
@@ -86,6 +87,21 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
         c.drawText("روز ${game.day} • ${game.season} • ${game.civilizationEra} • رضایت ${game.happiness}% • دشمنان ${game.enemyCount}", 18*s, 48*s, p)
         c.drawText("چوب ${game.wood}  سنگ ${game.stone}  غذا ${game.food}  آب ${game.water}  آهن ${game.iron}  طلا ${game.gold}", width*.36f, 29*s, p)
         c.drawText("سپاه ${game.army}  قلعه ${game.castleHp}%  متحدان ${game.allies}  پژوهش ${game.research}  سطح ${game.land}  یورش ${game.wave}", width*.36f, 48*s, p)
+        // Free-roam toggle stays visible without covering the realm status.
+        val toggleLeft = width - 166*s
+        p.color = if(game.roamingMode) Color.argb(240,130,38,44) else Color.argb(235,50,75,92)
+        c.drawRoundRect(toggleLeft,12*s,width-12*s,56*s,10*s,10*s,p)
+        p.color = Color.WHITE; p.textSize=11*s; p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+        c.drawText(if(game.roamingMode) "بازگشت به قلمرو" else "گشت‌وگذار",toggleLeft+10*s,38*s,p)
+        if(game.roamingMode) {
+            val cx=94*s; val cy=height-145*s; val r=55*s
+            p.color=Color.argb(90,220,230,240); c.drawCircle(cx,cy,r,p)
+            p.color=Color.argb(150,16,25,36); c.drawCircle(cx,cy,r*.62f,p)
+            p.color=Color.argb(220,190,205,218); c.drawCircle(cx,cy,17*s,p)
+            p.color=Color.WHITE; p.textSize=9*s; p.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+            c.drawText("حرکت",cx-16*s,cy+r+16*s,p)
+            c.drawText("سمت راست: دوربین",width-155*s,height-24*s,p)
+        }
         // Expandable event log lives at the bottom; no command menus are introduced.
         if (logExpanded) {
             val panelTop = height-245*s
@@ -127,7 +143,8 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
             MotionEvent.ACTION_DOWN -> {
                 downX=e.x; downY=e.y; lastX=e.x; lastY=e.y; moved=false
                 previousPinchDistance=0f
-                cameraGesture=e.y>64*s && e.y<height-68*s
+                joystickGesture = game.roamingMode && e.x < width*.34f && e.y > height-250*s
+                cameraGesture=!joystickGesture && !(e.y<65*s && e.x>width-180*s) && e.y>64*s && e.y<height-68*s
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
@@ -139,7 +156,13 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                if(cameraGesture) {
+                if(joystickGesture && game.roamingMode) {
+                    val cx=94*s; val cy=height-145*s; val radius=52*s
+                    val nx=((e.x-cx)/radius).coerceIn(-1f,1f)
+                    val ny=((e.y-cy)/radius).coerceIn(-1f,1f)
+                    game.setHeroMovement(nx,-ny)
+                    moved=true
+                } else if(cameraGesture) {
                     if(e.pointerCount>=2) {
                         val now=pinchDistance(e)
                         if(previousPinchDistance>0f) {
@@ -165,7 +188,10 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
             MotionEvent.ACTION_UP -> {
                 val dx= kotlin.math.abs(e.x-downX)
                 val dy= kotlin.math.abs(e.y-downY)
-                if (!moved && dy < 12*s && downY >= height-70*s) {
+                if (!moved && dy < 12*s && downY < 65*s && downX > width-180*s) {
+                    game.toggleRoamingMode()
+                    invalidate()
+                } else if (!moved && dy < 12*s && downY >= height-70*s) {
                     logExpanded = !logExpanded
                     if (logExpanded) logScroll=0
                     invalidate()
@@ -178,11 +204,13 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                     logScroll=0
                     invalidate()
                 }
-                cameraGesture=false; previousPinchDistance=0f
+                game.setHeroMovement(0f,0f)
+                joystickGesture=false; cameraGesture=false; previousPinchDistance=0f
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
-                cameraGesture=false; previousPinchDistance=0f
+                game.setHeroMovement(0f,0f)
+                joystickGesture=false; cameraGesture=false; previousPinchDistance=0f
                 return true
             }
         }
