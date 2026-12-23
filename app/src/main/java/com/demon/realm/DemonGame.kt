@@ -46,7 +46,12 @@ private data class Person3D(
     val shadow: ModelInstance,
     val helmet: ModelInstance?,
     val shield: ModelInstance?,
-    val weapon: ModelInstance?
+    val weapon: ModelInstance?,
+    var hunger: Float = Random.nextFloat() * 18f,
+    var morale: Float = 65f,
+    var thoughtTimer: Float = 0f,
+    var goal: String = "گشت روزانه",
+    var lastMemory: String = "خانه و محل کار را می‌شناسد"
 )
 
 class DemonGame : ApplicationAdapter() {
@@ -1372,10 +1377,32 @@ class DemonGame : ApplicationAdapter() {
         // The world is a 180 x 180 field; the central walls are crossed only through one of four gates.
         people3d.forEachIndexed { index, p ->
             p.phase += dt*3f
+            p.thoughtTimer += dt
+            p.hunger = (p.hunger + dt * (if (p.kind == "guard") .035f else .055f)).coerceAtMost(100f)
+            if (food > 0 && p.hunger > 62f && Random.nextFloat() < dt * .12f) {
+                food = (food - 1).coerceAtLeast(0); p.hunger = (p.hunger - 38f).coerceAtLeast(0f)
+                p.goal = "غذا خوردن"; p.lastMemory = "غذا را از انبار دریافت کرد"
+            }
             val arrived = (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z) < 1.4f
-            if(arrived || Random.nextFloat() < dt*.006f) {
-                val targetX = Random.nextFloat()*158f-79f
-                val targetZ = Random.nextFloat()*158f-79f
+            if(arrived || p.thoughtTimer > 8f) {
+                p.thoughtTimer = 0f
+                val targetPair = when (p.kind) {
+                    "worker" -> {
+                        if (food < 28) { p.goal = "کشاورزی و جمع‌آوری غذا"; p.lastMemory = "ذخیرهٔ غذا کم است"; (-18f + Random.nextFloat()*7f) to (18f + Random.nextFloat()*7f) }
+                        else if (wood < 35) { p.goal = "جمع‌آوری چوب"; p.lastMemory = "کارگاه به چوب نیاز دارد"; (if (Random.nextBoolean()) -1f else 1f) * (28f + Random.nextFloat()*20f) to (Random.nextFloat()*70f-35f) }
+                        else if (stone < 25) { p.goal = "جمع‌آوری سنگ"; p.lastMemory = "ساخت‌وساز به سنگ نیاز دارد"; (if (Random.nextBoolean()) -1f else 1f) * (25f + Random.nextFloat()*25f) to (Random.nextFloat()*70f-35f) }
+                        else { p.goal = "کار روزانه و نگهداری"; (Random.nextFloat()*44f-22f) to (Random.nextFloat()*44f-22f) }
+                    }
+                    "scout" -> { p.goal = "شناسایی مرزها"; p.lastMemory = "مسیرهای تازه را بررسی می‌کند"; (Random.nextFloat()*150f-75f) to (Random.nextFloat()*150f-75f) }
+                    "guard" -> {
+                        val enemy = enemies.minByOrNull { (it.x-p.x)*(it.x-p.x)+(it.z-p.z)*(it.z-p.z) }
+                        if (enemy != null) { p.goal = "رهگیری مهاجم"; p.lastMemory = "تهدید دشمن را به خاطر سپرده"; enemy.x to enemy.z }
+                        else { p.goal = "گشت‌زنی و حفاظت"; (Random.nextFloat()*34f-17f) to (if (Random.nextBoolean()) -16f else 16f) }
+                    }
+                    else -> { p.goal = "گشت روزانه"; (Random.nextFloat()*100f-50f) to (Random.nextFloat()*100f-50f) }
+                }
+                val targetX = targetPair.first
+                val targetZ = targetPair.second
                 val currentlyInside = kotlin.math.abs(p.x)<17f && kotlin.math.abs(p.z)<14f
                 val targetInside = kotlin.math.abs(targetX)<17f && kotlin.math.abs(targetZ)<14f
                 p.gateTransit = currentlyInside != targetInside
@@ -1416,8 +1443,13 @@ class DemonGame : ApplicationAdapter() {
             p.x=nextX.coerceIn(-86f,86f); p.z=nextZ.coerceIn(-86f,86f)
             if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
                 when(p.kind) {
-                    "scout" -> { gold=(gold+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
-                    "worker" -> when(index%3) { 0->wood=(wood+1).coerceAtMost(9999); 1->food=(food+1).coerceAtMost(9999); else->stone=(stone+1).coerceAtMost(9999) }
+                    "scout" -> { gold=(gold+1).coerceAtMost(9999); research=(research+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
+                    "worker" -> when(p.goal) {
+                        "کشاورزی و جمع‌آوری غذا" -> food=(food+2).coerceAtMost(9999)
+                        "جمع‌آوری چوب" -> wood=(wood+2).coerceAtMost(9999)
+                        "جمع‌آوری سنگ" -> stone=(stone+2).coerceAtMost(9999)
+                        else -> { if(food<100) food=(food+1).coerceAtMost(9999); if(wood<100) wood=(wood+1).coerceAtMost(9999) }
+                    }
                 }
             }
         }
