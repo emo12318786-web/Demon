@@ -1,4 +1,4 @@
-# DEMON — Honest Feature Audit (baseline 2.23.0)
+# DEMON — Honest Feature Audit (baseline 2.25.0)
 
 This file is an implementation audit, not a feature wishlist. A feature is marked **Implemented** only when source code shows working behavior; an event message or resource pulse alone is not full implementation.
 
@@ -15,8 +15,8 @@ The current repository does **not** contain a numbered catalogue of 300 ideas. T
 | 3 | Battlefield remains | Partial | Event grants salvage resources; no persistent battlefield debris objects. |
 | 4 | Realm history | Partial | Reputation/research pulse; no persistent chronological event history per rival realm. |
 | 5 | Rebuilding settlements | Partial | Resource-gated event; no persistent damaged settlement state and construction animation. |
-| 6 | Dragon breeding | Partial | One fixed egg hatches into one juvenile; no breeding pair, pregnancy/egg production, genetics, or repeatable lifecycle. |
-| 7 | Dragon territory | Partial | Adult dragon patrol/attack behavior exists; no territory map or contested territory ownership. |
+| 6 | Dragon breeding | Partial; repeatable offspring added | The first egg hatches into a juvenile. Afterward the nest can produce additional young dragons on a timer, capped at five extra offspring. Young dragons move, hunt nearby enemies, fire low-damage bolts, and their count is saved. Still missing breeding pairs, genetics, age stages, sex/compatibility, and a full population lifecycle. |
+| 7 | Dragon territory | Partial | Adult dragon patrol/attack behavior exists and juvenile/additional dragons join nearby hunts; no territory map or contested territory ownership. |
 | 8 | Dragon temperament | Missing as a real mechanic | Event text mentions mood; no persistent dragon personality/mood state driving actions. |
 | 9 | Anti-dragon defence | Partial | Event can alter resources/defences; no dedicated anti-dragon units/tactics demonstrated. |
 | 10 | Dragon fossils | Partial | Event grants artifact/research; no visible fossil discovery site. |
@@ -43,7 +43,7 @@ The current repository does **not** contain a numbered catalogue of 300 ideas. T
 
 ## Other verified code-level systems
 
-- **Implemented/partial:** 3D scene, castle/walls/towers, visible workers/guards/scouts, role markers, basic role-based NPC goals, dragon adult and juvenile/egg, rival castles/residents/travellers, day/night lighting, weather particles, seasons, resource economy, era progression visuals, save/load, and event log.
+- **Implemented/partial:** 3D scene, castle/walls/towers, visible workers/guards/scouts, role markers, basic role-based NPC goals, adult dragon patrol/hunting, first juvenile hatch, repeatable timed additional offspring (maximum five), nearby enemy hunting for young dragons, saved offspring count, rival castles/residents/travellers, day/night lighting, weather particles, seasons, resource economy, era progression visuals, save/load, and event log.
 - **Not equivalent to full implementation:** names in a list, status messages, a one-time resource reward, a counter, or an abstract event are not a visible/interactive world mechanic.
 - **Not verified by this audit:** all 300 historical ideas, because a complete 300-item source list was not found in the repository or retrievable conversation context. This is a tracking gap, not evidence that the features exist.
 
