@@ -484,37 +484,48 @@ class DemonGame : ApplicationAdapter() {
     private fun addWallSegment(x: Float, z: Float) {
         val inst = ModelInstance(villageWallModel)
         inst.transform.setToTranslation(x,.85f,z)
-        // Rotate east/west wall pieces so they follow the perimeter rather than all facing one way.
-        if (kotlin.math.abs(x) == 18f) inst.transform.rotate(Vector3.Y, 90f)
+        val sideWall = kotlin.math.abs(x) == 18f
+        if (sideWall) inst.transform.rotate(Vector3.Y, 90f)
         scene.add(inst)
         villageWalls.add(VillageWallSegment(x,z,inst))
+        // Stone merlons along the top make the rampart read as a fortified medieval wall.
+        for (offset in listOf(-1.05f,1.05f)) {
+            scene.add(ModelInstance(crenelModel).apply {
+                transform.setToTranslation(
+                    if (sideWall) x else x+offset,
+                    1.98f,
+                    if (sideWall) z+offset else z
+                )
+            })
+        }
     }
 
     private fun buildVillageWalls() {
-        // Every wall piece has independent health and can visibly collapse and rebuild.
-        // Four deliberate gate openings. Citizens must use these instead of walking through masonry.
+        // Dense overlapping masonry closes oversized gaps. One narrow gate remains on each face.
         for (x in -18..18 step 3) {
-            if (x !in -3..3) addWallSegment(x.toFloat(),-15f)
-            if (x !in -3..3) addWallSegment(x.toFloat(),15f)
+            if (kotlin.math.abs(x.toFloat()) > 1.5f) addWallSegment(x.toFloat(),-15f)
+            if (kotlin.math.abs(x.toFloat()) > 1.5f) addWallSegment(x.toFloat(),15f)
         }
         for (z in -12..12 step 3) {
-            if (z !in -3..3) addWallSegment(-18f,z.toFloat())
-            if (z !in -3..3) addWallSegment(18f,z.toFloat())
+            if (kotlin.math.abs(z.toFloat()) > 1.5f) addWallSegment(-18f,z.toFloat())
+            if (kotlin.math.abs(z.toFloat()) > 1.5f) addWallSegment(18f,z.toFloat())
         }
-        // Stone gateposts make the openings readable in the world.
+        // Gateposts and dark spikes frame each narrow entrance.
         for (z in listOf(-15f,15f)) for (x in listOf(-3.2f,3.2f)) {
-            addStructure(towerModel,x,.95f,z)
+            addStructure(towerModel,x,.95f,z,.82f,1f,.82f)
             addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
         }
         for (x in listOf(-18f,18f)) for (z in listOf(-3.2f,3.2f)) {
-            addStructure(towerModel,x,.95f,z)
+            addStructure(towerModel,x,.95f,z,.82f,1f,.82f)
             addStructure(spikeModel,x,2.85f,z,.65f,.7f,.65f)
         }
         for (x in listOf(-12f,0f,12f)) {
-            addStructure(archerPostModel,x,1.9f,-15f)
-            addStructure(archerPostModel,x,1.9f,15f)
+            if (x != 0f) {
+                addStructure(archerPostModel,x,1.9f,-15f)
+                addStructure(archerPostModel,x,1.9f,15f)
+            }
         }
-        for (z in listOf(-6f,6f)) {
+        for (z in listOf(-9f,9f)) {
             addStructure(archerPostModel,-18f,1.9f,z)
             addStructure(archerPostModel,18f,1.9f,z)
         }
@@ -531,11 +542,10 @@ class DemonGame : ApplicationAdapter() {
             addStructure(towerModel, x+dx, 2.8f, z+dz, .82f, .9f, .82f)
             addStructure(spikeModel, x+dx, 4.9f, z+dz, .55f, .8f, .55f)
         }
-        // Four continuous perimeter walls. Leave one deliberate gate on each side.
-        // Side-wall pieces are rotated so their long axis follows the north/south perimeter.
-        for (dx in listOf(-7f, -3.5f, 3.5f, 7f)) {
-            addStructure(villageWallModel, x+dx, .85f, z-6.5f)
-            addStructure(villageWallModel, x+dx, .85f, z+6.5f)
+        // Continuous rival-fortress walls with one narrow gate on each face.
+        for (dx in listOf(-7f,-3.5f,3.5f,7f)) {
+            addStructure(villageWallModel,x+dx,.85f,z-6.5f)
+            addStructure(villageWallModel,x+dx,.85f,z+6.5f)
         }
         for (dz in listOf(-3.25f,3.25f)) {
             scene.add(ModelInstance(villageWallModel).apply {
@@ -547,12 +557,12 @@ class DemonGame : ApplicationAdapter() {
                 transform.rotate(Vector3.Y,90f)
             })
         }
-        // Gate towers mark the openings; the gaps remain wide enough for people and cavalry.
+        // Stronger gate towers and merlons make the side walls look complete.
         for (gx in listOf(-7f,7f)) for (gz in listOf(-6.5f,6.5f)) {
-            addStructure(towerModel,x+gx,.95f,z+gz,.52f,.62f,.52f)
+            addStructure(towerModel,x+gx,.95f,z+gz,.72f,.8f,.72f)
         }
         for (gz in listOf(-3.25f,3.25f)) for (gx in listOf(-7f,7f)) {
-            addStructure(towerModel,x+gx,.95f,z+gz,.52f,.62f,.52f)
+            addStructure(towerModel,x+gx,.95f,z+gz,.72f,.8f,.72f)
         }
         addStructure(bannerModel, x-4.8f, 2.8f, z)
         addStructure(bannerModel, x+4.8f, 2.8f, z)
