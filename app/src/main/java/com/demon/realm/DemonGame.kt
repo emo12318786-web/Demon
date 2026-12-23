@@ -174,6 +174,12 @@ class DemonGame : ApplicationAdapter() {
     private var resourceTimer = 0f
     private var waterSourceTimer = 0f
     private var dragonAttackTimer = 0f
+    private var dragonWorldX = 0f
+    private var dragonWorldZ = 0f
+    private var dragonPatrolX = 58f
+    private var dragonPatrolZ = -52f
+    private var dragonPatrolTimer = 0f
+    private var dragonFacingAngle = 90f
     private var realmMilestone = 0
     private var ironMineTimer = 0f
     private var heroSkillTimer = 0f
@@ -1373,34 +1379,57 @@ class DemonGame : ApplicationAdapter() {
             magicInstance.transform.scale(magicScale,magicScale,magicScale)
             batch.render(magicInstance,env)
         }
-        // The guardian dragon patrols close to the keep and launches visible firebolts at threats.
+        // Dragon patrols the whole map, hunts enemies, and fires homing firebolts.
         dragonAttackTimer=(dragonAttackTimer-dt).coerceAtLeast(0f)
-        val dragonX=MathUtils.cos(time*.17f)*6.2f
-        val dragonZ=MathUtils.sin(time*.17f)*5.4f
-        if(dragonAttackTimer<=0f && enemies.isNotEmpty()) {
-            val target=enemies.minByOrNull { (it.x-dragonX)*(it.x-dragonX)+(it.z-dragonZ)*(it.z-dragonZ) }
-            if(target!=null && (target.x-dragonX)*(target.x-dragonX)+(target.z-dragonZ)*(target.z-dragonZ)<24f*24f) {
-                bolts.add(Bolt3D(dragonX,dragonZ,target,ModelInstance(boltModel),6+land/5))
-                dragonAttackTimer=1.65f
-                status="اژدهای نگهبان آتش پرتاب کرد و از قلعه دفاع می‌کند!"
+        dragonPatrolTimer-=dt
+        val dragonTarget=enemies.minByOrNull { (it.x-dragonWorldX)*(it.x-dragonWorldX)+(it.z-dragonWorldZ)*(it.z-dragonWorldZ) }
+        var dragonMoveX=dragonPatrolX-dragonWorldX
+        var dragonMoveZ=dragonPatrolZ-dragonWorldZ
+        var dragonSpeed=5.6f
+        if(dragonTarget!=null) {
+            val huntX=dragonTarget.x-dragonWorldX
+            val huntZ=dragonTarget.z-dragonWorldZ
+            val huntDistance2=huntX*huntX+huntZ*huntZ
+            if(huntDistance2>100f) { dragonMoveX=huntX; dragonMoveZ=huntZ; dragonSpeed=8.8f }
+            else { dragonMoveX=huntX*.18f; dragonMoveZ=huntZ*.18f; dragonSpeed=2.2f }
+            if(dragonAttackTimer<=0f && huntDistance2<2304f) {
+                bolts.add(Bolt3D(dragonWorldX,dragonWorldZ,dragonTarget,ModelInstance(boltModel),8+land/4))
+                dragonAttackTimer=.95f
+                status="اژدها دشمن را در هر نقطهٔ نقشه شکار کرد و آتش پرتاب کرد!"
             }
+        } else if(dragonPatrolTimer<=0f || dragonMoveX*dragonMoveX+dragonMoveZ*dragonMoveZ<8f) {
+            val mapReach=(72f+land.coerceAtMost(30)*.55f).coerceAtMost(90f)
+            dragonPatrolX=Random.nextFloat()*mapReach*2f-mapReach
+            dragonPatrolZ=Random.nextFloat()*mapReach*2f-mapReach
+            dragonPatrolTimer=5f+Random.nextFloat()*7f
+            dragonMoveX=dragonPatrolX-dragonWorldX
+            dragonMoveZ=dragonPatrolZ-dragonWorldZ
         }
+        val moveLength=MathUtils.sqrt(dragonMoveX*dragonMoveX+dragonMoveZ*dragonMoveZ)
+        if(moveLength>.001f) {
+            dragonFacingAngle=MathUtils.atan2(dragonMoveX,dragonMoveZ)*MathUtils.radiansToDegrees
+            val step=(dragonSpeed*dt).coerceAtMost(moveLength)
+            dragonWorldX=(dragonWorldX+dragonMoveX/moveLength*step).coerceIn(-96f,96f)
+            dragonWorldZ=(dragonWorldZ+dragonMoveZ/moveLength*step).coerceIn(-96f,96f)
+        }
+        val dragonX=dragonWorldX
+        val dragonZ=dragonWorldZ
         val dragonY=8.5f+MathUtils.sin(time*1.7f)*.45f
-        val dragonFacing= -time*.24f*MathUtils.radiansToDegrees+90f
+        val dragonFacing=dragonFacingAngle
         dragonBody.transform.setToTranslation(dragonX,dragonY,dragonZ)
         dragonBody.transform.scale(2.15f,.72f,.82f)
         dragonBody.transform.rotate(Vector3.Y,dragonFacing)
-        val headX=dragonX+MathUtils.cos(time*.24f)*1.8f
-        val headZ=dragonZ-MathUtils.sin(time*.24f)*1.8f
+        val headX=dragonX+MathUtils.sin(dragonFacing*MathUtils.degreesToRadians)*1.8f
+        val headZ=dragonZ+MathUtils.cos(dragonFacing*MathUtils.degreesToRadians)*1.8f
         dragonNeck.transform.setToTranslation(headX-.45f,dragonY-.05f,headZ+.28f)
         dragonNeck.transform.rotate(Vector3.Y,dragonFacing)
         dragonNeck.transform.rotate(Vector3.X,-22f)
         dragonHead.transform.setToTranslation(headX,dragonY+.32f,headZ)
         dragonHead.transform.scale(1.12f,.78f,1.25f)
         dragonHead.transform.rotate(Vector3.Y,dragonFacing)
-        dragonSnout.transform.setToTranslation(headX+MathUtils.sin(time*.24f)*.58f,dragonY+.14f,headZ+MathUtils.cos(time*.24f)*.58f)
+        dragonSnout.transform.setToTranslation(headX+MathUtils.sin(dragonFacing*MathUtils.degreesToRadians)*.58f,dragonY+.14f,headZ+MathUtils.cos(dragonFacing*MathUtils.degreesToRadians)*.58f)
         dragonSnout.transform.rotate(Vector3.Y,dragonFacing)
-        dragonJaw.transform.setToTranslation(headX+MathUtils.sin(time*.24f)*.63f,dragonY-.12f,headZ+MathUtils.cos(time*.24f)*.68f)
+        dragonJaw.transform.setToTranslation(headX+MathUtils.sin(dragonFacing*MathUtils.degreesToRadians)*.63f,dragonY-.12f,headZ+MathUtils.cos(dragonFacing*MathUtils.degreesToRadians)*.68f)
         dragonJaw.transform.rotate(Vector3.Y,dragonFacing)
         dragonHornLeft.transform.setToTranslation(headX-.38f,dragonY+.86f,headZ-.16f)
         dragonHornLeft.transform.rotate(Vector3.X,180f)
