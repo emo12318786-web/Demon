@@ -1213,9 +1213,9 @@ class DemonGame : ApplicationAdapter() {
                     civilizationAge = nextAge
                     army = (army + nextAge * 2).coerceAtMost(999)
                     realmReputation += 3
-                    status = "پیشرفت بزرگ تمدن: عصر ${civilizationAgeName()} آغاز شد؛ فناوری جنگ و حمل‌ونقل ارتقا یافت."
                     applyCivilizationVisuals()
                     save()
+                    status = "پیشرفت بزرگ تمدن: عصر ${civilizationAgeName()} آغاز شد؛ فناوری جنگ و حمل‌ونقل ارتقا یافت."
                 }
             }
         }
