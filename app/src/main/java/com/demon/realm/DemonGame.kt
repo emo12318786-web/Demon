@@ -247,6 +247,10 @@ class DemonGame : ApplicationAdapter() {
     private var worldAwayProgress = 0
     private var civilizationAge = 0
     private val worldSystems = DemonWorldSystems()
+    private val advancedSystems = DemonAdvancedSystems()
+    val forestHealth: Int get() = advancedSystems.forestHealth
+    val dragonTemperament: Int get() = advancedSystems.dragonTemperament
+    val enemyAdaptation: Int get() = advancedSystems.enemyAdaptation
     private var weather = "آرام"
     private var policyFocus = 0
     private val castleParts = mutableListOf<ModelInstance>()
@@ -1244,6 +1248,24 @@ class DemonGame : ApplicationAdapter() {
             status = pulse.message
             save()
         }
+        val dragonNearEnemy = enemies.any { enemy ->
+            val dx = enemy.x - dragonWorldX
+            val dz = enemy.z - dragonWorldZ
+            dx * dx + dz * dz < 400f
+        }
+        advancedSystems.advance(
+            dt, season, weather, people3d.count { it.kind == "worker" }, people3d.size,
+            food, water, enemies.size, defenseTowers.size, dragonNearEnemy
+        )?.let { pulse ->
+            wood = (wood + pulse.wood).coerceIn(0, 9999)
+            happiness = (happiness + pulse.happiness).coerceIn(0, 100)
+            castleHp = (castleHp - pulse.castleDamage).coerceAtLeast(0)
+            if (pulse.enemyDamage > 0) {
+                enemies.sortedBy { it.x * it.x + it.z * it.z }.take(6).forEach { it.hp -= pulse.enemyDamage }
+                enemies.removeAll { it.hp <= 0 }
+            }
+            status = pulse.message
+        }
         waterSourceTimer += dt
         if(waterSourceTimer >= 5f) {
             waterSourceTimer = 0f
@@ -2107,6 +2129,9 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("weatherIndex",when(weather) {"آرام"->0;"بارانی"->1;"مه‌آلود"->2;else->3})
             .putInteger("policyFocus",policyFocus).putInteger("civilizationAge",civilizationAge).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3})
             .putInteger("dragonlingCount", additionalDragonlings.size.coerceIn(0, 5))
+            .putInteger("forestHealth", advancedSystems.forestHealth)
+            .putInteger("dragonTemperament", advancedSystems.dragonTemperament)
+            .putInteger("enemyAdaptation", advancedSystems.enemyAdaptation)
             .putLong("savedAtMs", System.currentTimeMillis()).flush()
         status="پیشرفت بازی به‌صورت خودکار ذخیره شد."
     }
@@ -2128,6 +2153,11 @@ class DemonGame : ApplicationAdapter() {
         dynastyGeneration=p.getInteger("dynastyGeneration",dynastyGeneration)
         weather=when(p.getInteger("weatherIndex",0)) {1->"بارانی";2->"مه‌آلود";3->"طوفانی";else->"آرام"}
         season=when(p.getInteger("seasonIndex",0)) {1->"تابستان";2->"پاییز";3->"زمستان";else->"بهار"}
+        advancedSystems.restore(
+            p.getInteger("forestHealth", 82),
+            p.getInteger("dragonTemperament", 64),
+            p.getInteger("enemyAdaptation", 0)
+        )
         val count=p.getInteger("people",people3d.size).coerceIn(15,180)
         while(people3d.size>count) people3d.removeAt(people3d.lastIndex)
         while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
