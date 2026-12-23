@@ -17,7 +17,7 @@ The current repository does **not** contain a numbered catalogue of 300 ideas. T
 | 5 | Rebuilding settlements | Partial | Resource-gated event; no persistent damaged settlement state and construction animation. |
 | 6 | Dragon breeding | Partial; repeatable offspring added | The first egg hatches into a juvenile. Afterward the nest can produce additional young dragons on a timer, capped at five extra offspring. Young dragons move, hunt nearby enemies, fire low-damage bolts, and their count is saved. Still missing breeding pairs, genetics, age stages, sex/compatibility, and a full population lifecycle. |
 | 7 | Dragon territory | Partial | Adult dragon patrol/attack behavior exists and juvenile/additional dragons join nearby hunts; no territory map or contested territory ownership. |
-| 8 | Dragon temperament | Missing as a real mechanic | Event text mentions mood; no persistent dragon personality/mood state driving actions. |
+| 8 | Dragon temperament | Code added; build pending | Persistent temperament changes with food, season, and nearby enemies; it affects the dragon's combat damage. Visual personality animations and richer individual traits remain missing. |
 | 9 | Anti-dragon defence | Partial | Event can alter resources/defences; no dedicated anti-dragon units/tactics demonstrated. |
 | 10 | Dragon fossils | Partial | Event grants artifact/research; no visible fossil discovery site. |
 | 11 | War logistics | Partial | Supplies influence resource/army events; no full supply-route simulation. |
@@ -36,10 +36,18 @@ The current repository does **not** contain a numbered catalogue of 300 ideas. T
 | 24 | Maritime trade | Partial | Trade-themed resource pulses; no visible ships, ports, or sea routes. |
 | 25 | Unknown lands | Partial | Quest/reputation rewards; no persistent unexplored regions that the player can visit. |
 | 26 | Cosmic events | Partial | Eclipse-themed event rewards; no verified persistent sky event that changes world visuals/gameplay beyond event effects. |
-| 27 | Adaptive enemy | Partial | Event damage scales with research; no demonstrated enemy strategic model that observes and counters player habits. |
-| 28 | Living forest | Partial | Tree/forest visuals and a forest-health variable in the event layer; no tree-by-tree growth, depletion, and regrowth linked to visible objects. |
+| 27 | Adaptive enemy | Partial; code added, build pending | A persistent adaptation value rises when enemies face three or more towers and can cause extra castle damage; it does not yet model broader player habits or strategic counter-plans. |
+| 28 | Living forest | Partial; code added, build pending | Persistent forest health regenerates by season/weather and directly scales worker wood production; tree-by-tree visible growth, depletion and regrowth are still missing. |
 | 29 | Migrating giants | Partial | Resource event only; no visible migrating giant-creature entities. |
 | 30 | Simulation while away | Previously missing; now implemented in code, build pending | Saves a timestamp and applies up to 120 offline game-days to resources, seasons, population, reputation, and limited raids when the game is reopened. Needs build and device verification. |
+
+## Newly coded mechanics in the current change set (APK not yet verified)
+
+- **Forest ecology:** forest health is persisted, recovers or declines with season/weather, and scales worker wood production.
+- **Population welfare:** low food or water lowers happiness; comfortable reserves can raise it.
+- **Dragon temperament:** persistent temperament responds to scarcity and nearby combat; a sufficiently bold dragon can damage nearby attackers.
+- **Enemy adaptation:** enemies gradually adapt to tower-heavy defences and may inflict additional castle damage.
+- **Verification boundary:** these changes are committed to source, but must remain **build-pending** until GitHub Actions succeeds. No device test has been performed.
 
 ## Other verified code-level systems
 
