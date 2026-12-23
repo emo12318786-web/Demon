@@ -119,6 +119,8 @@ class DemonGame : ApplicationAdapter() {
     private val realmResidents = mutableListOf<RealmResident>()
     private val realmTravellers = mutableListOf<RealmTraveller>()
     private lateinit var dragonBody: ModelInstance
+    private lateinit var magicInstance: ModelInstance
+    private var visualDaylight = .65f
     private lateinit var dragonHead: ModelInstance
     private lateinit var dragonWingLeft: ModelInstance
     private lateinit var dragonWingRight: ModelInstance
@@ -261,6 +263,7 @@ class DemonGame : ApplicationAdapter() {
         archerPostModel = box(1.6f,.6f,1.6f,Color.valueOf("40364a"),attr)
         boltModel = sphere(.22f,Color.valueOf("ffd36a"),attr)
         blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
+        magicInstance = ModelInstance(blackMagicModel)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
         treeModel = sphere(.8f, Color.valueOf("263f38"), attr)
         treeTrunkModel = cylinder(.38f,1.7f,.38f,Color.valueOf("49352e"),attr)
@@ -755,6 +758,11 @@ class DemonGame : ApplicationAdapter() {
     private fun renderScene() {
         val dt=Gdx.graphics.deltaTime.coerceAtMost(.05f) * simulationSpeed
         time+=dt
+        // Dynamic day-night lighting makes the realm visibly change without manual commands.
+        val cycle = ((time % 180f) / 180f) * MathUtils.PI2
+        visualDaylight = .28f + .52f * ((MathUtils.sin(cycle - MathUtils.PI/2f) + 1f) * .5f)
+        val ambient = env.get(ColorAttribute.AmbientLight) as ColorAttribute
+        ambient.color.set(.34f + visualDaylight*.48f, .36f + visualDaylight*.46f, .42f + visualDaylight*.38f, 1f)
         eventTimer += dt
         autoSaveTimer += dt
         dynastyTimer += dt
@@ -839,12 +847,36 @@ class DemonGame : ApplicationAdapter() {
             if(season=="زمستان") { food=(food-workers/3).coerceAtLeast(0); happiness=(happiness-2).coerceAtLeast(0) }
             else happiness=(happiness+1).coerceAtMost(100)
             if(food<0)food=0;if(water<0)water=0
-            if(day%3==0 && food>20 && water>20 && people3d.size<500) {
+            if(day%3==0 && food>20 && water>20 && people3d.size<180) {
                 addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
                 food-=5;water-=4;status="خانواده‌ای تازه در قلمرو متولد شد."
             }
             if(day%5==0) { worldAwayProgress++; realmReputation++; if(worldAwayProgress%3==0) gold+=5 }
             if(day%7==0 && people3d.size>=25 && happiness>=55) heirReady=true
+            // Autonomous policy director reacts to real shortages and threats each game week.
+            if(day%7==0) {
+                policyFocus = when {
+                    food < 45 || water < 45 -> 3
+                    castleHp < 65 || villageWallHp < 55 -> 1
+                    gold < 35 || research < land -> 2
+                    else -> 0
+                }
+                when(policyFocus) {
+                    0 -> { wood=(wood+5).coerceAtMost(9999); food=(food+4).coerceAtMost(9999) }
+                    1 -> { castleHp=(castleHp+4).coerceAtMost(100); villageWalls.filter { it.hp in 1..99 }.take(4).forEach { it.hp=(it.hp+12).coerceAtMost(100); it.instance.transform.setToTranslation(it.x,.85f,it.z) } }
+                    2 -> { if(gold>=5) { gold-=5; research++ } }
+                    else -> { food=(food+8).coerceAtMost(9999); water=(water+8).coerceAtMost(9999); happiness=(happiness+2).coerceAtMost(100) }
+                }
+            }
+            // Scouts explore automatically; after several expeditions they return with a relic and rewards.
+            if(day%9==0 && people3d.any { it.kind=="scout" }) {
+                questProgress++
+                if(questProgress>=3) {
+                    questProgress=0; completedQuests++; artifactCount++
+                    gold=(gold+14).coerceAtMost(9999); realmReputation+=3
+                    status="گروه اکتشاف به‌طور خودکار یک یادگار پیدا کرد؛ مأموریت و شهرت افزایش یافت."
+                }
+            }
             if(day%4==0) {
                 achievementCount++
                 if(achievementCount%3==0) { gold+=8; happiness=(happiness+4).coerceAtMost(100); status="دستاورد قلمرو باز شد؛ پاداش طلا و شادی دریافت شد." }
@@ -1190,7 +1222,15 @@ class DemonGame : ApplicationAdapter() {
             people3d.filter { it.kind == "guard" }.take(1).forEach { it.kind = "worker" }
         }
         Gdx.gl.glViewport(0,0,Gdx.graphics.width,Gdx.graphics.height)
-        Gdx.gl.glClearColor(.035f,.09f,.075f,1f)
+        val skyDim = (1f-visualDaylight)*.055f
+        val skyR:Float; val skyG:Float; val skyB:Float
+        when(weather) {
+            "بارانی" -> { skyR=.045f; skyG=.065f; skyB=.075f }
+            "مه‌آلود" -> { skyR=.095f; skyG=.105f; skyB=.11f }
+            "طوفانی" -> { skyR=.025f; skyG=.035f; skyB=.055f }
+            else -> { skyR=.035f; skyG=.09f; skyB=.075f }
+        }
+        Gdx.gl.glClearColor((skyR-skyDim).coerceAtLeast(.005f),(skyG-skyDim).coerceAtLeast(.005f),(skyB-skyDim).coerceAtLeast(.008f),1f)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST)
         camera.viewportWidth=Gdx.graphics.width.toFloat();camera.viewportHeight=Gdx.graphics.height.toFloat()
@@ -1217,10 +1257,10 @@ class DemonGame : ApplicationAdapter() {
             batch.render(b.model,env)
         }
         if(magicFlash > 0f) {
-            val magic = ModelInstance(blackMagicModel)
-            magic.transform.setToTranslation(0f,1.8f,0f)
-            magic.transform.scale(1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f,1f+(.8f-magicFlash)*1.5f)
-            batch.render(magic,env)
+            magicInstance.transform.setToTranslation(0f,1.8f,0f)
+            val magicScale = 1f+(.8f-magicFlash)*1.5f
+            magicInstance.transform.scale(magicScale,magicScale,magicScale)
+            batch.render(magicInstance,env)
         }
         // The guardian dragon patrols close to the keep and launches visible firebolts at threats.
         dragonAttackTimer=(dragonAttackTimer-dt).coerceAtLeast(0f)
@@ -1312,7 +1352,10 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("research",research).putInteger("allies",allies).putInteger("happiness",happiness)
             .putInteger("wave",wave).putInteger("completedQuests",completedQuests).putInteger("artifactCount",artifactCount)
             .putInteger("dynastyGeneration",dynastyGeneration).putInteger("realmReputation",realmReputation)
-            .putInteger("treasuryLevel",treasuryLevel).flush()
+            .putInteger("treasuryLevel",treasuryLevel).putInteger("achievementCount",achievementCount)
+            .putInteger("dynastyGeneration",dynastyGeneration).putInteger("worldAwayProgress",worldAwayProgress)
+            .putInteger("weatherIndex",when(weather) {"آرام"->0;"بارانی"->1;"مه‌آلود"->2;else->3})
+            .putInteger("policyFocus",policyFocus).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3}).flush()
         status="پیشرفت بازی به‌صورت خودکار ذخیره شد."
     }
     private fun loadSave() {
@@ -1326,7 +1369,14 @@ class DemonGame : ApplicationAdapter() {
         completedQuests=p.getInteger("completedQuests",0); artifactCount=p.getInteger("artifactCount",0)
         dynastyGeneration=p.getInteger("dynastyGeneration",1); realmReputation=p.getInteger("realmReputation",0)
         treasuryLevel=p.getInteger("treasuryLevel",1)
-        val count=p.getInteger("people",people3d.size).coerceIn(1,500)
+        achievementCount=p.getInteger("achievementCount",0)
+        worldAwayProgress=p.getInteger("worldAwayProgress",0)
+        policyFocus=p.getInteger("policyFocus",0).coerceIn(0,3)
+        dynastyGeneration=p.getInteger("dynastyGeneration",dynastyGeneration)
+        weather=when(p.getInteger("weatherIndex",0)) {1->"بارانی";2->"مه‌آلود";3->"طوفانی";else->"آرام"}
+        season=when(p.getInteger("seasonIndex",0)) {1->"تابستان";2->"پاییز";3->"زمستان";else->"بهار"}
+        val count=p.getInteger("people",people3d.size).coerceIn(15,180)
+        while(people3d.size>count) people3d.removeAt(people3d.lastIndex)
         while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
         rebuildCastle()
     }
