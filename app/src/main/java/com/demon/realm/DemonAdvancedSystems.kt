@@ -1,0 +1,116 @@
+package com.demon.realm
+
+import kotlin.math.max
+
+/**
+ * Stateful simulation mechanics (not just event text): woodland regeneration,
+ * population welfare, dragon temperament, and enemy adaptation.
+ * Returned deltas are applied to the live economy/combat state by DemonGame.
+ */
+internal data class AdvancedRealmPulse(
+    val wood: Int = 0,
+    val happiness: Int = 0,
+    val castleDamage: Int = 0,
+    val enemyDamage: Int = 0,
+    val message: String
+)
+
+internal class DemonAdvancedSystems {
+    private var timer = 0f
+    private var welfareTimer = 0f
+    var forestHealth: Int = 82
+        private set
+    var dragonTemperament: Int = 64
+        private set
+    var enemyAdaptation: Int = 0
+        private set
+
+    fun restore(forest: Int, temperament: Int, adaptation: Int) {
+        forestHealth = forest.coerceIn(0, 100)
+        dragonTemperament = temperament.coerceIn(0, 100)
+        enemyAdaptation = adaptation.coerceIn(0, 100)
+    }
+
+    fun advance(
+        delta: Float,
+        season: String,
+        weather: String,
+        workers: Int,
+        population: Int,
+        food: Int,
+        water: Int,
+        enemyCount: Int,
+        towerCount: Int,
+        dragonNearEnemy: Boolean
+    ): AdvancedRealmPulse? {
+        val dt = delta.coerceIn(0f, .25f)
+        welfareTimer += dt
+        if (welfareTimer >= 8f) {
+            welfareTimer = 0f
+            if (population > 0 && (food < population / 2 || water < population / 2)) {
+                dragonTemperament = (dragonTemperament - 1).coerceAtLeast(0)
+            } else if (food > population && water > population) {
+                dragonTemperament = (dragonTemperament + 1).coerceAtMost(100)
+            }
+        }
+
+        timer += dt
+        if (timer < 24f) return null
+        timer = 0f
+
+        val forestDelta = when {
+            season == "بهار" && (weather == "بارانی" || weather == "آرام") -> 4
+            season == "تابستان" && weather == "بارانی" -> 3
+            season == "زمستان" -> -2
+            weather == "طوفانی" -> -3
+            else -> 1
+        }
+        forestHealth = (forestHealth + forestDelta).coerceIn(8, 100)
+        val forestFactor = when {
+            forestHealth >= 75 -> 1.0
+            forestHealth >= 50 -> .65
+            forestHealth >= 30 -> .35
+            else -> .1
+        }
+        val woodYield = if (workers >= 4) max(1, (workers / 10.0 * forestFactor).toInt()) else 0
+        val shortage = food < max(8, population / 2) || water < max(8, population / 2)
+        val comfort = food > population && water > population
+        val welfareDelta = when {
+            shortage -> -3
+            comfort -> 2
+            else -> 0
+        }
+
+        dragonTemperament = when {
+            food < max(5, population / 3) -> (dragonTemperament - 5).coerceAtLeast(0)
+            dragonNearEnemy && food > 10 -> (dragonTemperament + 4).coerceAtMost(100)
+            else -> (dragonTemperament + if (season == "بهار") 1 else 0).coerceAtMost(100)
+        }
+
+        if (enemyCount > 0 && towerCount >= 3) {
+            enemyAdaptation = (enemyAdaptation + 2).coerceAtMost(100)
+        } else {
+            enemyAdaptation = (enemyAdaptation - 1).coerceAtLeast(0)
+        }
+        val enemyDamage = if (enemyCount > 0 && dragonNearEnemy && dragonTemperament >= 45) {
+            2 + dragonTemperament / 30
+        } else 0
+        val castleDamage = if (enemyCount > 0 && enemyAdaptation >= 35 && towerCount >= 3) 1 else 0
+
+        val message = when {
+            shortage -> "سامانهٔ رفاه: کمبود غذا یا آب رضایت مردم را پایین آورد؛ انبارها را تقویت کن."
+            forestHealth < 30 -> "بوم‌شناسی جنگل: منابع چوب رو به پایان است؛ تولید کاهش یافته و جنگل به زمان باززایی نیاز دارد."
+            forestHealth >= 85 && woodYield > 0 -> "جنگل زنده: باززایی طبیعی خوب است؛ کارگران $woodYield چوب پایدار جمع‌آوری کردند."
+            enemyAdaptation >= 35 && castleDamage > 0 -> "هوش دشمن: مهاجمان دفاع برج‌محور را یاد گرفته‌اند و به سازه‌ها فشار می‌آورند."
+            dragonNearEnemy && dragonTemperament >= 45 && enemyDamage > 0 -> "خلق‌وخوی اژدها: اژدهای جسور به نبرد پیوست و به مهاجمان آسیب زد."
+            else -> "جهان زنده: سلامت جنگل $forestHealth%، خلق‌وخوی اژدها $dragonTemperament%، سازگاری دشمن $enemyAdaptation%."
+        }
+        return AdvancedRealmPulse(
+            wood = woodYield,
+            happiness = welfareDelta,
+            castleDamage = castleDamage,
+            enemyDamage = enemyDamage,
+            message = message
+        )
+    }
+}
