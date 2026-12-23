@@ -180,6 +180,17 @@ class DemonGame : ApplicationAdapter() {
     private var dragonPatrolZ = -52f
     private var dragonPatrolTimer = 0f
     private var dragonFacingAngle = 90f
+    private var dragonBabyX = 18f
+    private var dragonBabyZ = -24f
+    private var dragonBabyTimer = 0f
+    private var dragonEggTimer = 0f
+    private lateinit var dragonBabyBody: ModelInstance
+    private lateinit var dragonBabyHead: ModelInstance
+    private lateinit var dragonBabyWingLeft: ModelInstance
+    private lateinit var dragonBabyWingRight: ModelInstance
+    private lateinit var dragonBabyTail: ModelInstance
+    private lateinit var dragonNest: ModelInstance
+    private lateinit var dragonEgg: ModelInstance
     private var realmMilestone = 0
     private var ironMineTimer = 0f
     private var heroSkillTimer = 0f
@@ -390,6 +401,15 @@ class DemonGame : ApplicationAdapter() {
         buildRealmRoadsAndMines()
         createRealmResidents()
         dragonBody = ModelInstance(dragonBodyModel)
+        dragonBabyBody = ModelInstance(dragonBodyModel)
+        dragonBabyHead = ModelInstance(dragonHeadModel)
+        dragonBabyWingLeft = ModelInstance(dragonWingModel)
+        dragonBabyWingRight = ModelInstance(dragonWingModel)
+        dragonBabyTail = ModelInstance(dragonTailModel)
+        dragonNest = ModelInstance(campModel).apply { transform.setToTranslation(18f,.45f,-24f).scale(1.7f,.7f,1.7f) }
+        dragonEgg = ModelInstance(dragonHeadModel).apply { transform.setToTranslation(18f,1.1f,-24f).scale(.48f,.72f,.48f) }
+        scene.add(dragonNest)
+        scene.add(ModelInstance(roofModel).apply { transform.setToTranslation(18f,1.25f,-24f).scale(1.8f,.55f,1.8f) })
         dragonHead = ModelInstance(dragonHeadModel)
         dragonWingLeft = ModelInstance(dragonWingModel)
         dragonWingRight = ModelInstance(dragonWingModel)
@@ -1462,6 +1482,38 @@ class DemonGame : ApplicationAdapter() {
         batch.render(dragonWingLeft,env); batch.render(dragonWingRight,env); batch.render(dragonTail,env)
         batch.render(dragonLegFrontLeft,env); batch.render(dragonLegFrontRight,env)
         batch.render(dragonLegBackLeft,env); batch.render(dragonLegBackRight,env)
+        // A juvenile dragon lives in its own lair, hatches from an egg, and grows over time.
+        dragonEggTimer += dt
+        if(dragonEggTimer < 28f) {
+            dragonEgg.transform.setToTranslation(18f,1.05f+MathUtils.sin(time*2f)*.04f,-24f)
+            batch.render(dragonEgg,env)
+        } else {
+            dragonBabyTimer += dt
+            val babyTargetX=18f+MathUtils.cos(time*.28f)*7f
+            val babyTargetZ=-24f+MathUtils.sin(time*.28f)*6f
+            dragonBabyX += (babyTargetX-dragonBabyX).coerceIn(-2.2f*dt,2.2f*dt)
+            dragonBabyZ += (babyTargetZ-dragonBabyZ).coerceIn(-2.2f*dt,2.2f*dt)
+            val babyY=2.2f+MathUtils.sin(time*3f)*.22f
+            val babyFacing=MathUtils.atan2(babyTargetX-dragonBabyX,babyTargetZ-dragonBabyZ)*MathUtils.radiansToDegrees
+            dragonBabyBody.transform.setToTranslation(dragonBabyX,babyY,dragonBabyZ)
+            dragonBabyBody.transform.scale(.82f,.42f,.48f)
+            dragonBabyBody.transform.rotate(Vector3.Y,babyFacing)
+            dragonBabyHead.transform.setToTranslation(dragonBabyX+MathUtils.sin(babyFacing*MathUtils.degreesToRadians)*.72f,babyY+.16f,dragonBabyZ+MathUtils.cos(babyFacing*MathUtils.degreesToRadians)*.72f)
+            dragonBabyHead.transform.scale(.62f,.48f,.68f)
+            dragonBabyHead.transform.rotate(Vector3.Y,babyFacing)
+            dragonBabyWingLeft.transform.setToTranslation(dragonBabyX-.48f,babyY+.18f,dragonBabyZ)
+            dragonBabyWingLeft.transform.scale(.42f,.42f,.42f)
+            dragonBabyWingLeft.transform.rotate(Vector3.Z,35f+MathUtils.sin(time*7f)*28f)
+            dragonBabyWingRight.transform.setToTranslation(dragonBabyX+.48f,babyY+.18f,dragonBabyZ)
+            dragonBabyWingRight.transform.scale(.42f,.42f,.42f)
+            dragonBabyWingRight.transform.rotate(Vector3.Z,-35f-MathUtils.sin(time*7f)*28f)
+            dragonBabyTail.transform.setToTranslation(dragonBabyX,babyY-.08f,dragonBabyZ+.9f)
+            dragonBabyTail.transform.scale(.5f,.5f,.5f)
+            dragonBabyTail.transform.rotate(Vector3.X,90f)
+            dragonBabyTail.transform.rotate(Vector3.Y,babyFacing)
+            batch.render(dragonBabyBody,env); batch.render(dragonBabyHead,env)
+            batch.render(dragonBabyWingLeft,env); batch.render(dragonBabyWingRight,env); batch.render(dragonBabyTail,env)
+        }
         realmResidents.forEach { r ->
             r.body.transform.setToTranslation(r.x,.95f,r.z)
             r.head.transform.setToTranslation(r.x,1.72f,r.z)
