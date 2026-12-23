@@ -183,13 +183,13 @@ class DemonGame : ApplicationAdapter() {
     private var time = 0f
     private var cameraYaw = 35f
     private var cameraElevation = 64f
-    private var cameraDistance = 54f
+    private var cameraDistance = 76f
     private var cameraTargetX = 0f
     private var cameraTargetZ = 0f
     @Volatile private var pendingCameraDragX = 0f
     @Volatile private var pendingCameraDragY = 0f
     @Volatile private var pendingCameraZoom = 1f
-    private val rivalCastlePositions = listOf(-40f to -40f, 40f to -40f, -40f to 40f, 40f to 40f, 0f to -43f, 43f to 0f, 0f to 43f, -43f to 0f)
+    private val rivalCastlePositions = listOf(-68f to -68f, 68f to -68f, -68f to 68f, 68f to 68f, 0f to -74f, 74f to 0f, 0f to 74f, -74f to 0f)
     private var selectedRivalCastle = -1
     @Volatile private var fatalError = false
     var day = 1; private set
@@ -235,13 +235,13 @@ class DemonGame : ApplicationAdapter() {
         env.add(DirectionalLight().set(Color(.78f, .76f, .68f, 1f), Vector3(-.6f, -1f, -.4f)))
         env.add(DirectionalLight().set(Color(.25f, .22f, .28f, 1f), Vector3(.8f, -.45f, .2f)))
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
-        camera.position.set(0f, 48f, 24f)
+        camera.position.set(0f, 64f, 32f)
         camera.lookAt(0f, 0f, 0f)
-        camera.near = .1f; camera.far = 220f; camera.update()
+        camera.near = .1f; camera.far = 420f; camera.update()
         val attr = (VertexAttributes.Usage.Position or VertexAttributes.Usage.Normal or VertexAttributes.Usage.TextureCoordinates).toLong()
         groundTexture = createNoiseTexture(128, Color.valueOf("596b4b"), 701, false)
         stoneTexture = createNoiseTexture(96, Color.valueOf("666a70"), 911, true)
-        groundModel = texturedBox(110f,.3f,110f,groundTexture,attr)
+        groundModel = texturedBox(180f,.3f,180f,groundTexture,attr)
         tileA = box(2f,.035f,2f, Color.valueOf("657b52"), attr)
         tileB = box(2f,.035f,2f, Color.valueOf("5b7049"), attr)
         wallModel = texturedBox(8f,2.4f,7f,stoneTexture,attr)
@@ -275,7 +275,7 @@ class DemonGame : ApplicationAdapter() {
         treeCrownModel = sphere(.62f,Color.valueOf("35584a"),attr)
         windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
         bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
-        roadModel = box(3.6f,.12f,58f,Color.valueOf("9b896d"),attr)
+        roadModel = box(4.8f,.16f,90f,Color.valueOf("9b896d"),attr)
         mineModel = box(3.2f,2.4f,2.8f,Color.valueOf("3d4149"),attr)
         oreModel = sphere(.62f,Color.valueOf("68a9bd"),attr)
         ironOreModel = sphere(.58f,Color.valueOf("687b8b"),attr)
@@ -313,9 +313,9 @@ class DemonGame : ApplicationAdapter() {
         val river = box(1.25f,.08f,27f,Color.valueOf("39b9df"),attr)
         scene.add(ModelInstance(river).apply { transform.setToTranslation(-9f,.06f,1f); transform.rotate(Vector3.Y, -38f) })
         // Layered trees replace the old single-sphere forest with trunks and overlapping crowns.
-        for (i in 0 until 42) {
-            val x = Random.nextFloat()*50f-25f
-            val z = Random.nextFloat()*50f-25f
+        for (i in 0 until 105) {
+            val x = Random.nextFloat()*164f-82f
+            val z = Random.nextFloat()*164f-82f
             if (kotlin.math.abs(x)>9f || kotlin.math.abs(z)>9f) {
                 val h = .85f + Random.nextFloat()*.75f
                 scene.add(ModelInstance(treeTrunkModel).apply { transform.setToTranslation(x,.82f,z); transform.scale(1f,h,1f) })
@@ -574,7 +574,7 @@ class DemonGame : ApplicationAdapter() {
     private fun returnToHomeCastle() {
         selectedRivalCastle = -1
         cameraTargetX = 0f; cameraTargetZ = 0f
-        cameraDistance = 42f; cameraYaw = 35f; cameraElevation = 48f
+        cameraDistance = 58f; cameraYaw = 35f; cameraElevation = 48f
         status = "به قلعه اصلی برگشتی؛ اژدهای نگهبان بالای قلمرو گشت می‌زند."
     }
 
@@ -589,7 +589,7 @@ class DemonGame : ApplicationAdapter() {
         pendingCameraDragX = 0f; pendingCameraDragY = 0f; pendingCameraZoom = 1f
         cameraYaw = (cameraYaw - dx*.28f) % 360f
         cameraElevation = (cameraElevation + dy*.18f).coerceIn(18f,72f)
-        cameraDistance = (cameraDistance / zoom).coerceIn(14f,88f)
+        cameraDistance = (cameraDistance / zoom).coerceIn(18f,155f)
         val elev = cameraElevation * MathUtils.degreesToRadians
         val yaw = cameraYaw * MathUtils.degreesToRadians
         val horizontal = cameraDistance * MathUtils.cos(elev)
@@ -807,8 +807,8 @@ class DemonGame : ApplicationAdapter() {
             repeat(count) {
                 val side=Random.nextInt(4)
                 val edge=Random.nextFloat()*32f-16f
-                val ex=when(side){0->-27f;1->27f;else->edge}
-                val ez=when(side){2->-27f;3->27f;else->edge}
+                val ex=when(side){0->-78f;1->78f;else->edge*4.8f}
+                val ez=when(side){2->-78f;3->78f;else->edge*4.8f}
                 enemies.add(Enemy3D(ex,ez,3 + wave/2,ModelInstance(enemyModel),ModelInstance(enemyHeadModel)))
             }
             enemySpawnTimer = (38f - wave.coerceAtMost(20)*.7f).coerceAtLeast(22f) + Random.nextFloat()*7f
@@ -940,7 +940,7 @@ class DemonGame : ApplicationAdapter() {
                 val dist=kotlin.math.sqrt(dx*dx+dz*dz).coerceAtLeast(.001f)
                 if(dist>.35f) { unit.x+=dx/dist*dt*3.5f; unit.z+=dz/dist*dt*3.5f }
             }
-            unit.x=unit.x.coerceIn(-27f,27f); unit.z=unit.z.coerceIn(-28f,28f)
+            unit.x=unit.x.coerceIn(-82f,82f); unit.z=unit.z.coerceIn(-82f,82f)
             unit.horse.transform.setToTranslation(unit.x,.85f,unit.z)
             unit.neck.transform.setToTranslation(unit.x+.55f,1.1f,unit.z-.05f)
             unit.head.transform.setToTranslation(unit.x+.78f,1.32f,unit.z-.05f)
@@ -948,13 +948,13 @@ class DemonGame : ApplicationAdapter() {
             unit.riderHead.transform.setToTranslation(unit.x,2.08f,unit.z-.03f)
         }
         // Fully autonomous population: citizens travel across the whole world, not only the castle perimeter.
-        // The world is a 110 x 110 field; the central walls are crossed only through one of four gates.
+        // The world is a 180 x 180 field; the central walls are crossed only through one of four gates.
         people3d.forEachIndexed { index, p ->
             p.phase += dt*3f
             val arrived = (p.tx-p.x)*(p.tx-p.x)+(p.tz-p.z)*(p.tz-p.z) < 1.4f
             if(arrived || Random.nextFloat() < dt*.006f) {
-                val targetX = Random.nextFloat()*94f-47f
-                val targetZ = Random.nextFloat()*94f-47f
+                val targetX = Random.nextFloat()*158f-79f
+                val targetZ = Random.nextFloat()*158f-79f
                 val currentlyInside = kotlin.math.abs(p.x)<17f && kotlin.math.abs(p.z)<14f
                 val targetInside = kotlin.math.abs(targetX)<17f && kotlin.math.abs(targetZ)<14f
                 p.gateTransit = currentlyInside != targetInside
@@ -992,7 +992,7 @@ class DemonGame : ApplicationAdapter() {
             // Side walls occupy only the castle's central span; do not block movement once outside that span.
             if(crossingEastWest && kotlin.math.abs(p.z)>3.1f && kotlin.math.abs(p.z)<15f) nextX=p.x
             if(crossingNorthSouth && kotlin.math.abs(p.x)>3.1f && kotlin.math.abs(p.x)<18f) nextZ=p.z
-            p.x=nextX.coerceIn(-50f,50f); p.z=nextZ.coerceIn(-50f,50f)
+            p.x=nextX.coerceIn(-86f,86f); p.z=nextZ.coerceIn(-86f,86f)
             if(arrived && (kotlin.math.abs(p.x)>15f || kotlin.math.abs(p.z)>15f)) {
                 when(p.kind) {
                     "scout" -> { gold=(gold+1).coerceAtMost(9999); if(Random.nextFloat()<.3f) food=(food+1).coerceAtMost(9999) }
