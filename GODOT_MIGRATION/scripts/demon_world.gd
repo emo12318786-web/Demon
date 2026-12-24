@@ -287,7 +287,7 @@ func _on_attack() -> void:
 
 func _on_save() -> void:
 	var cfg := ConfigFile.new()
-	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "threat"]:
+	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "has_dragon_nest", "threat"]:
 		cfg.set_value("world", key, simulation.get(key))
 	var err := cfg.save("user://demon_save.cfg")
 	_log_to_hud("Local save complete." if err == OK else "Save failed.")
@@ -297,7 +297,7 @@ func _on_load() -> void:
 	if cfg.load("user://demon_save.cfg") != OK:
 		_log_to_hud("No save file yet.")
 		return
-	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "threat"]:
+	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "has_dragon_nest", "threat"]:
 		if cfg.has_section_key("world", key):
 			simulation.set(key, cfg.get_value("world", key))
 	_log_to_hud("Resources and progression loaded.")
