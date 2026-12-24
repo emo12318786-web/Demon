@@ -10,6 +10,7 @@ var status_label: Label
 var units: Array[Node3D] = []
 const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
 var simulation = SIMULATION_SCRIPT.new()
+var hud_elapsed := 0.0
 
 func _ready() -> void:
 	_build_environment()
@@ -208,8 +209,13 @@ func _setup_camera() -> void:
 func _process(delta: float) -> void:
 	day_time += delta
 	simulation.tick(delta)
-	if status_label and selected_unit == null:
-		status_label.text = simulation.summary()
+	hud_elapsed += delta
+	if status_label and hud_elapsed >= 1.0:
+		hud_elapsed = 0.0
+		var selected_text := ""
+		if selected_unit:
+			selected_text = "\\nSelected: %s | HP: 100 | Goal: %s" % [selected_unit.name, "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
+		status_label.text = simulation.summary() + selected_text
 	var dragon := get_node_or_null("Dragon")
 	if dragon:
 		dragon.position.x = 6.0 + sin(day_time * 0.28) * 9.0
