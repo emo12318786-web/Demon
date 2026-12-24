@@ -612,7 +612,60 @@ func to_save_data() -> Dictionary:
         "mine_count": mine_count, "barracks_count": barracks_count,
         "weather": weather, "siege_damage": siege_damage,
         "people": people.duplicate(true), "elapsed": elapsed,
-        "event_log": event_log.duplicate()
+        "event_log": event_log.duplicate(),
+        "realm_state": {
+            "reputation": reputation,
+            "culture": culture,
+            "education": education,
+            "disease_risk": disease_risk,
+            "sanitation": sanitation,
+            "crime": crime,
+            "loyalty": loyalty,
+            "stability": stability,
+            "happiness": happiness,
+            "housing_capacity": housing_capacity,
+            "livestock": livestock,
+            "fish_stock": fish_stock,
+            "trade_routes": trade_routes,
+            "road_quality": road_quality,
+            "fortification": fortification,
+            "trap_count": trap_count,
+            "scout_intel": scout_intel,
+            "quest_progress": quest_progress,
+            "achievement_points": achievement_points,
+            "dragon_bond": dragon_bond,
+            "dragon_health": dragon_health,
+            "dragon_age": dragon_age,
+            "dragon_maturity": dragon_maturity,
+            "dragon_treasure": dragon_treasure,
+            "army_morale": army_morale,
+            "training": training,
+            "weapon_level": weapon_level,
+            "armor_level": armor_level,
+            "siege_engines": siege_engines,
+            "patrol_strength": patrol_strength,
+            "treaties": treaties,
+            "espionage": espionage,
+            "festival_days": festival_days,
+            "library_level": library_level,
+            "hospital_level": hospital_level,
+            "granary_level": granary_level,
+            "blacksmith_level": blacksmith_level,
+            "market_level": market_level,
+            "harbor_level": harbor_level,
+            "irrigation_level": irrigation_level,
+            "fertility": fertility,
+            "migration_pressure": migration_pressure,
+            "plague_days": plague_days,
+            "fire_risk": fire_risk,
+            "bandit_risk": bandit_risk,
+            "law_level": law_level,
+            "tax_rate": tax_rate,
+            "unrest": unrest,
+            "artifacts": artifacts,
+            "wonder_progress": wonder_progress,
+            "realm_tick_count": realm_tick_count
+        }
     }
 
 func load_save_data(data: Dictionary) -> bool:
@@ -640,6 +693,11 @@ func load_save_data(data: Dictionary) -> bool:
         event_log.clear()
         for entry in data["event_log"]:
             event_log.append(str(entry))
+    var realm_state = data.get("realm_state", {})
+    if realm_state is Dictionary:
+        for key in realm_state.keys():
+            if ["reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
+                set(str(key), realm_state[key])
     population = 0
     for person in people:
         if bool(person.get("alive", true)):
