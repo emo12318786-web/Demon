@@ -106,7 +106,13 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
             p.color=Color.WHITE; p.textSize=10*s; p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
             c.drawText("⛏ کندن بلوک",width-143*s,height-172*s,p)
             p.textSize=8*s; p.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
-            c.drawText("جمع‌آوری منابع",width-143*s,height-158*s,p)
+            c.drawText("فقط بلوک نزدیک",width-143*s,height-158*s,p)
+            p.color=Color.argb(235,62,92,72)
+            c.drawRoundRect(width-158*s,height-145*s,width-12*s,height-91*s,10*s,10*s,p)
+            p.color=Color.WHITE; p.textSize=10*s; p.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            c.drawText("🧱 ساخت بلوک",width-143*s,height-119*s,p)
+            p.textSize=8*s; p.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+            c.drawText("۱ چوب + ۲ سنگ",width-143*s,height-104*s,p)
         }
         // Expandable event log lives at the bottom; no command menus are introduced.
         if (logExpanded) {
@@ -150,8 +156,9 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                 downX=e.x; downY=e.y; lastX=e.x; lastY=e.y; moved=false
                 previousPinchDistance=0f
                 joystickGesture = game.roamingMode && e.x < width*.34f && e.y > height-250*s
-                val harvestButton = game.roamingMode && e.x > width-170*s && e.y > height-218*s && e.y < height-135*s
-                cameraGesture=!joystickGesture && !harvestButton && !(e.y<65*s && e.x>width-180*s) && e.y>64*s && e.y<height-68*s
+                val harvestButton = game.roamingMode && e.x > width-170*s && e.y > height-218*s && e.y < height-148*s
+                val placeButton = game.roamingMode && e.x > width-170*s && e.y >= height-148*s && e.y < height-85*s
+                cameraGesture=!joystickGesture && !harvestButton && !placeButton && !(e.y<65*s && e.x>width-180*s) && e.y>64*s && e.y<height-68*s
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
@@ -198,8 +205,11 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
                 if (!moved && dy < 12*s && downY < 65*s && downX > width-180*s) {
                     game.toggleRoamingMode()
                     invalidate()
-                } else if (!moved && game.roamingMode && downX > width-170*s && downY > height-218*s && downY < height-135*s) {
+                } else if (!moved && game.roamingMode && downX > width-170*s && downY > height-218*s && downY < height-148*s) {
                     game.harvestNearbyBlock()
+                    invalidate()
+                } else if (!moved && game.roamingMode && downX > width-170*s && downY >= height-148*s && downY < height-85*s) {
+                    game.placeVoxelBlock()
                     invalidate()
                 } else if (!moved && dy < 12*s && downY >= height-70*s) {
                     logExpanded = !logExpanded
