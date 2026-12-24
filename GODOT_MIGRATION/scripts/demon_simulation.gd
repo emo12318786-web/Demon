@@ -452,6 +452,7 @@ func invest_in_realm(system_name: String) -> bool:
     var wood_cost: float = 0.0
     var stone_cost: float = 0.0
     var gold_cost: float = 0.0
+    var food_cost: float = 0.0
     match system_name:
         "sanitation": wood_cost = 8.0; stone_cost = 4.0
         "housing": wood_cost = 15.0; stone_cost = 5.0
@@ -465,7 +466,13 @@ func invest_in_realm(system_name: String) -> bool:
         "market": wood_cost = 10.0; gold_cost = 5.0
         "irrigation": wood_cost = 8.0; stone_cost = 6.0
         "festival": gold_cost = 8.0
-        "livestock": food = maxf(0.0, food - 5.0)
+        "livestock": food_cost = 5.0
+        "fishing": wood_cost = 6.0; gold_cost = 2.0
+        "harbor": wood_cost = 20.0; stone_cost = 10.0
+        "spy_network": gold_cost = 15.0
+        "dragon_training": food_cost = 8.0; gold_cost = 5.0
+        "tax_relief": gold_cost = 5.0
+        "raise_taxes": gold_cost = 0.0
         "law": gold_cost = 12.0
         "armor": stone_cost = 12.0; gold_cost = 10.0
         "siege_engine": wood_cost = 20.0; stone_cost = 15.0
@@ -475,11 +482,12 @@ func invest_in_realm(system_name: String) -> bool:
         "artifact": gold_cost = 20.0
         _:
             return false
-    if wood < wood_cost or stone < stone_cost or gold < gold_cost:
+    if wood < wood_cost or stone < stone_cost or gold < gold_cost or food < food_cost:
         return false
     wood -= wood_cost
     stone -= stone_cost
     gold -= gold_cost
+    food -= food_cost
     match system_name:
         "sanitation": sanitation = minf(100.0, sanitation + 25.0)
         "housing": housing_capacity += 6
@@ -494,6 +502,12 @@ func invest_in_realm(system_name: String) -> bool:
         "irrigation": irrigation_level += 1
         "festival": festival_days = 3; morale = minf(100.0, morale + 8.0)
         "livestock": livestock += 2
+        "fishing": fish_stock = minf(100.0, fish_stock + 25.0)
+        "harbor": harbor_level += 1; trade_routes += 1
+        "spy_network": espionage = minf(100.0, espionage + 30.0); scout_intel = minf(100.0, scout_intel + 15.0)
+        "dragon_training": dragon_bond = minf(100.0, dragon_bond + 15.0); dragon_health = minf(100.0, dragon_health + 5.0)
+        "tax_relief": tax_rate = maxf(0.0, tax_rate - 5.0); unrest = maxf(0.0, unrest - 5.0)
+        "raise_taxes": tax_rate = minf(40.0, tax_rate + 5.0); gold += 5.0; unrest = minf(100.0, unrest + 4.0)
         "law": law_level = mini(law_level + 1, 5); crime = maxf(0.0, crime - 5.0)
         "armor": armor_level = mini(armor_level + 1, 6); army_morale = minf(100.0, army_morale + 5.0)
         "siege_engine": siege_engines += 1
