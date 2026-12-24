@@ -364,3 +364,43 @@ func _log(message: String) -> void:
     event_log.append("Day %d: %s" % [day, message])
     if event_log.size() > 30:
         event_log.pop_front()
+
+func to_save_data() -> Dictionary:
+	return {
+		"save_version": 2,
+		"day": day, "season": season, "hour": hour,
+		"food": food, "wood": wood, "stone": stone, "gold": gold,
+		"population": population, "morale": morale, "tech_level": tech_level,
+		"dragon_count": dragon_count, "dragon_eggs": dragon_eggs,
+		"has_dragon_nest": has_dragon_nest, "job_cursor": job_cursor,
+		"threat": threat, "diplomacy": diplomacy.duplicate(true),
+		"faction_state": faction_state.duplicate(true),
+		"military": military.duplicate(true), "territory_count": territory_count,
+		"ruler_power_multiplier": ruler_power_multiplier, "dragon_hunger": dragon_hunger,
+		"weather": weather, "siege_damage": siege_damage,
+		"people": people.duplicate(true), "elapsed": elapsed,
+		"event_log": event_log.duplicate()
+	}
+
+func load_save_data(data: Dictionary) -> bool:
+	if int(data.get("save_version", 0)) < 1:
+		return false
+	var numeric_fields := ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "job_cursor", "threat", "territory_count", "ruler_power_multiplier", "dragon_hunger", "siege_damage", "elapsed"]
+	for key in numeric_fields:
+		if data.has(key):
+			set(key, data[key])
+	for key in ["has_dragon_nest", "weather"]:
+		if data.has(key):
+			set(key, data[key])
+	for key in ["diplomacy", "faction_state", "military", "people"]:
+		if data.has(key) and data[key] is Dictionary or (data.has(key) and data[key] is Array):
+			set(key, data[key].duplicate(true))
+	if data.has("event_log") and data["event_log"] is Array:
+		event_log.clear()
+		for entry in data["event_log"]:
+			event_log.append(str(entry))
+	population = 0
+	for person in people:
+		if bool(person.get("alive", true)):
+			population += 1
+	return true
