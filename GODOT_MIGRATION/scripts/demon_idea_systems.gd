@@ -197,7 +197,7 @@ func tick(sim: Object) -> void:
 
 	# 61–90: family life, water/food logistics, construction, trade and military readiness.
 	state.family_stability = clampf(45.0 + loyalty * 0.25 + happiness * 0.25 - unrest * 0.35 - float(state.housing_pressure) * 0.15, 0.0, 100.0)
-	state.birth_readiness = clampf((fertility if sim.get("fertility") != null else 50.0) * 0.45 + float(state.food_security) * 0.35 + float(state.family_stability) * 0.2 - float(state.disease_containment < 25.0) * 20.0, 0.0, 100.0)
+	state.birth_readiness = clampf((fertility if sim.get("fertility") != null else 50.0) * 0.45 + float(state.food_security) * 0.35 + float(state.family_stability) * 0.2 - (20.0 if float(state.disease_containment) < 25.0 else 0.0), 0.0, 100.0)
 	state.child_welfare = clampf(float(state.food_security) * 0.4 + float(state.medical_capacity) * 0.25 + float(state.housing_pressure) * -0.25 + happiness * 0.1, 0.0, 100.0)
 	state.food_spoilage = clampf(100.0 - float(state.winter_stores) * 0.25 - float(sim.get("granary_level")) * 8.0 + (15.0 if season == 1 else 0.0), 0.0, 100.0)
 	state.water_demand = clampf(float(population) * 2.0 + float(farms) * 3.0 + float(livestock) * 0.8, 0.0, 100.0)
