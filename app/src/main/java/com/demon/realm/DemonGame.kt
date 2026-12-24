@@ -321,6 +321,9 @@ class DemonGame : ApplicationAdapter() {
     var completedQuests = 0; private set
     var treasuryLevel = 1; private set
     val people: Int get() = people3d.size
+    val dragonAge: Int get() = dragonAgeDays
+    val dragonHungerLevel: Int get() = dragonHunger
+    val dragonBondLevel: Int get() = dragonBond
     val civilizationEra: String get() = civilizationAgeName()
 
     private fun civilizationAgeName(): String = when (civilizationAge) {
