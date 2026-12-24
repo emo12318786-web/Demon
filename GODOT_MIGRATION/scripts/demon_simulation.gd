@@ -100,6 +100,8 @@ var enemy_adaptation: float = 0.0
 var advanced_system_timer: float = 0.0
 var welfare_timer: float = 0.0
 var last_offline_unix: int = 0
+const IDEA_SYSTEMS_SCRIPT = preload("res://scripts/demon_idea_systems.gd")
+var idea_systems = IDEA_SYSTEMS_SCRIPT.new()
 
 
 func _init() -> void:
@@ -139,6 +141,7 @@ func tick(delta: float) -> void:
     _simulate_threat()
     _simulate_realm_systems()
     _simulate_original_demon_systems(5.0)
+    idea_systems.tick(self)
 
 func _simulate_realm_systems() -> void:
     realm_tick_count += 1
@@ -777,7 +780,8 @@ func to_save_data() -> Dictionary:
             "enemy_adaptation": enemy_adaptation,
             "advanced_system_timer": advanced_system_timer,
             "welfare_timer": welfare_timer,
-            "last_offline_unix": last_offline_unix
+            "last_offline_unix": last_offline_unix,
+            "idea_systems": idea_systems.to_save_data()
         }
     }
 
@@ -811,6 +815,8 @@ func load_save_data(data: Dictionary) -> bool:
         for key in realm_state.keys():
             if ["water", "forest_health", "dragon_temperament", "enemy_adaptation", "advanced_system_timer", "welfare_timer", "last_offline_unix", "reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
                 set(str(key), realm_state[key])
+    if realm_state is Dictionary and realm_state.get("idea_systems", {}) is Dictionary:
+        idea_systems.load_save_data(realm_state["idea_systems"])
     population = 0
     for person in people:
         if bool(person.get("alive", true)):
