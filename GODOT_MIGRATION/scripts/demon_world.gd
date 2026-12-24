@@ -20,6 +20,8 @@ var game_camera: Camera3D
 var drag_active := false
 var last_pointer := Vector2.ZERO
 var moved_pointer := false
+var first_person_view := false
+var camera_pitch := 0.0
 var ruler_target := Vector3.ZERO
 
 func _ready() -> void:
@@ -234,6 +236,7 @@ func _build_ui() -> void:
 	_add_action_button(actions2, "Diplomacy", _on_diplomacy)
 	_add_action_button(actions2, "Dragon Attack", _on_dragon_attack)
 	_add_action_button(actions2, "Conquer", _on_conquer)
+	_add_action_button(actions2, "First Person", _on_toggle_view)
 	var info := Label.new()
 	info.text = "Drag to orbit; tap ground to move ruler"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
@@ -257,6 +260,22 @@ func _add_action_button(parent: HBoxContainer, text_value: String, callback: Cal
 	button.custom_minimum_size = Vector2(76, 32)
 	button.pressed.connect(callback)
 	parent.add_child(button)
+
+func _on_toggle_view() -> void:
+	first_person_view = not first_person_view
+	if game_camera == null or camera_pivot == null:
+		return
+	if first_person_view:
+		camera_pitch = 0.0
+		game_camera.position = Vector3.ZERO
+		game_camera.rotation = Vector3.ZERO
+		camera_pivot.position = selected_unit.global_position + Vector3(0, 1.4, 0) if selected_unit else Vector3(0, 1.4, 0)
+		_log_to_hud("First-person ruler view enabled. Tap ground to move; drag to look.")
+	else:
+		camera_pivot.position = Vector3.ZERO
+		game_camera.position = Vector3(28, 25, 34)
+		game_camera.look_at(Vector3.ZERO, Vector3.UP)
+		_log_to_hud("Third-person realm view enabled.")
 
 func _on_build_house() -> void:
 	if simulation.build("house"):
@@ -424,6 +443,8 @@ func _process(delta: float) -> void:
 	var dragon := get_node_or_null("Dragon") as Node3D
 	if selected_unit and selected_unit.name == "PlayerRuler":
 		selected_unit.position = selected_unit.position.move_toward(ruler_target, delta * 6.0)
+	if first_person_view and selected_unit and game_camera and camera_pivot:
+		camera_pivot.global_position = selected_unit.global_position + Vector3(0, 1.35, 0)
 	if dragon:
 		dragon.position.x = 6.0 + sin(day_time * 0.28) * 9.0
 		dragon.position.z = -2.0 + cos(day_time * 0.2) * 6.0
@@ -550,11 +571,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _orbit_camera(delta: Vector2) -> void:
 	if camera_pivot == null or game_camera == null:
 		return
-	camera_pivot.rotation.y -= delta.x * 0.006
-	var offset := game_camera.position
-	offset.y = clampf(offset.y - delta.y * 0.12, 12.0, 42.0)
-	game_camera.position = offset
-	game_camera.look_at(camera_pivot.global_position, Vector3.UP)
+	if first_person_view:
+		camera_pivot.rotation.y -= delta.x * 0.006
+		camera_pitch = clampf(camera_pitch - delta.y * 0.004, -1.15, 1.15)
+		game_camera.rotation = Vector3(camera_pitch, 0.0, 0.0)
+	else:
+		camera_pivot.rotation.y -= delta.x * 0.006
+		var offset := game_camera.position
+		offset.y = clampf(offset.y - delta.y * 0.12, 12.0, 42.0)
+		game_camera.position = offset
+		game_camera.look_at(camera_pivot.global_position, Vector3.UP)
 
 func _handle_tap(screen_pos: Vector2) -> void:
 	var nearest := _find_nearest_unit(screen_pos)
