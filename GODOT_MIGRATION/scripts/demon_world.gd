@@ -448,7 +448,7 @@ func _process(delta: float) -> void:
 		if event_label and not simulation.event_log.is_empty():
 			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
 		if faction_label:
-			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%\nRealm: Happiness %.0f | Stability %.0f | Disease %.0f | Reputation %.0f\nCulture %.0f | Education %.0f | Housing %d | Livestock %d | Artifacts %d" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger, simulation.happiness, simulation.stability, simulation.disease_risk, simulation.reputation, simulation.culture, simulation.education, simulation.housing_capacity, simulation.livestock, simulation.artifacts]
+			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%\nRealm: Happiness %.0f | Stability %.0f | Disease %.0f | Reputation %.0f\nCulture %.0f | Education %.0f | Housing %d | Livestock %d | Artifacts %d\nWater %.0f | Forest %.0f%% | Dragon Temperament %.0f%% | Enemy Adaptation %.0f%%" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger, simulation.happiness, simulation.stability, simulation.disease_risk, simulation.reputation, simulation.culture, simulation.education, simulation.housing_capacity, simulation.livestock, simulation.artifacts, simulation.water, simulation.forest_health, simulation.dragon_temperament, simulation.enemy_adaptation]
 		if population_label:
 			population_label.text = _population_report()
 	_sync_dragon_visuals()
