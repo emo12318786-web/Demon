@@ -347,7 +347,22 @@ func _on_load() -> void:
 	if not data is Dictionary or not simulation.load_save_data(data):
 		_log_to_hud("Save is invalid or from an unsupported version.")
 		return
+	_sync_villager_visuals()
 	_log_to_hud("Simulation loaded: residents, jobs, resources, factions, military and dragon state restored.")
+
+func _sync_villager_visuals() -> void:
+	var existing: Dictionary = {}
+	for unit in units:
+		if is_instance_valid(unit) and unit.name.begins_with("Villager_"):
+			existing[int(unit.name.trim_prefix("Villager_")) - 1] = unit
+	for i in range(simulation.people.size()):
+		if not existing.has(i):
+			var unit := _make_unit("Villager_%d" % (i + 1), Color(0.72, 0.57, 0.34), Vector3(-7.0 + i * 1.5, 0, 2.0))
+			units.append(unit)
+	for unit in units:
+		if unit.name.begins_with("Villager_"):
+			var idx := int(unit.name.trim_prefix("Villager_")) - 1
+			unit.visible = idx >= 0 and idx < simulation.people.size() and bool(simulation.people[idx].get("alive", true))
 
 func _log_to_hud(message: String) -> void:
 	if status_label:
