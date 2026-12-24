@@ -1,23 +1,30 @@
 # Demon — Unity migration prototype
 
-The initial Unity migration prototype has been merged into `main` for visibility and continued development. The existing LibGDX Android game remains the current release baseline; this merge does **not** replace it or produce a verified Unity APK.
+This folder is now on `main` and has a dedicated Unity Android build workflow. It is an initial vertical slice, not yet a feature-complete migration of the existing game.
 
-## Current status
-- Early Unity project skeleton and runtime-generated vertical slice.
-- Runtime scene: blocky terrain, castle, forest, villagers, guards, raiders, and a roaming dragon.
-- Basic autonomous villager needs and work loops, simple combat, player movement, day/night lighting, and local prototype save/load.
-- This is a foundation for testing architecture, **not** a feature-complete port and not yet a release APK.
+## What is in this prototype
+- Runtime-generated blocky terrain, keep, farm, workshop, trees, villagers, guards, raiders, and a roaming dragon.
+- Simple villager needs and work loops, combat behaviours, ruler movement, day/night lighting, and local prototype save/load.
+- Unity Package Manager manifest and an Editor build entry point that creates a bootstrap scene and builds an Android APK.
+- GitHub Actions workflow: **Build Demon Unity Prototype APK** (`.github/workflows/build-unity-prototype.yml`).
+
+## Build the Unity APK
+1. Add a valid Unity license XML to the repository Actions secret named `UNITY_LICENSE`.
+2. In GitHub, open Actions → **Build Demon Unity Prototype APK** → Run workflow.
+3. Wait for the run to finish. Only a successful run with the `Demon-Unity-Prototype-APK` artifact proves that Unity produced an APK.
+4. Install that APK separately from the current game. Its application ID is `com.demon.realm.unityprototype` so it does not overwrite the LibGDX app.
+
+The GitHub workflow has been added but has **not yet been verified by a Unity Editor build**. Until a successful Unity workflow run and on-device test, do not consider the engine migration complete.
 
 ## Open in Unity
-1. Install a supported Unity 6 editor and the **Android Build Support**, Android SDK & NDK Tools, and OpenJDK modules. See the [official Android setup](https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/android/getting-started/sdksetup).
+1. Install Unity 6 with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
 2. Open the `UNITY_MIGRATION` folder as a Unity project.
 3. Press Play. The scene is created at runtime by `DemonBootstrap`.
-4. For Android, select Android in Build Profiles/Build Settings, use the Universal Render Pipeline only after device profiling, and initially test with conservative graphics settings.
-5. The prototype uses keyboard input in the editor and a simple touch-drag movement fallback on mobile. Input handling and project settings still need validation in Unity Editor.
+4. For Android, use Build Profiles to select Android and test on a real mid-range phone.
 
 ## Not yet implemented or verified
-- Unity Editor import/compilation and Android APK build have not been run or verified in this environment.
+- No Unity Editor import/compilation or Android APK build has been verified yet.
 - No production voxel/chunk system, robust navigation/pathfinding, full population/family simulation, diplomacy, technology progression, dragon breeding, world streaming, or LibGDX save converter is included yet.
-- The current LibGDX APK remains the release reference until Unity compile, on-device performance, save compatibility, and signing/update behavior are tested.
+- Existing release remains LibGDX until Unity gameplay, performance, save compatibility, and signing/update behaviour are tested.
 
-See `MIGRATION_AUDIT.md` for the detailed scope and acceptance gates.
+See the [official Unity Android build guide](https://docs.unity.com/en-us/engine/6000.6/manual/platform-specific/android/building-and-delivering/build-process) for Unity's Android build process.
