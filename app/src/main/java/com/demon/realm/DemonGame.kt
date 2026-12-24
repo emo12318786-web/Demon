@@ -29,6 +29,14 @@ private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Floa
 private data class RealmTraveller(val realm: Int, var progress: Float, var direction: Float, val body: ModelInstance, val head: ModelInstance)
 private data class Cavalry3D(var x: Float, var z: Float, var cooldown: Float, val horse: ModelInstance, val neck: ModelInstance, val head: ModelInstance, val rider: ModelInstance, val riderHead: ModelInstance)
 private data class Dragonling3D(var x: Float, var z: Float, var attackCooldown: Float = 0f, val body: ModelInstance, val head: ModelInstance, val wingLeft: ModelInstance, val wingRight: ModelInstance, val tail: ModelInstance)
+private data class VoxelBlock3D(
+    val id: String,
+    val kind: String,
+    val x: Float,
+    val z: Float,
+    val instance: ModelInstance,
+    val placedByPlayer: Boolean
+)
 
 private data class Person3D(
     var kind: String,
@@ -89,6 +97,11 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var bushModel: Model
     private lateinit var tileA: Model
     private lateinit var tileB: Model
+    private lateinit var voxelWoodBlockModel: Model
+    private lateinit var voxelDirtBlockModel: Model
+    private lateinit var voxelCrystalBlockModel: Model
+    private val voxelBlocks = mutableListOf<VoxelBlock3D>()
+    private val minedVoxelIds = mutableSetOf<String>()
     private lateinit var wallModel: Model
     private lateinit var platformModel: Model
     private lateinit var throneBaseModel: Model
@@ -495,6 +508,9 @@ class DemonGame : ApplicationAdapter() {
         ironOreModel = box(1.0f,1.0f,1.0f,Color.valueOf("687b8b"),attr)
         stoneOreModel = box(1.15f,1.15f,1.15f,Color.valueOf("858b98"),attr)
         goldOreModel = box(.9f,.9f,.9f,Color.valueOf("f3c64f"),attr)
+        voxelWoodBlockModel = box(1f,1f,1f,Color.valueOf("79513a"),attr)
+        voxelDirtBlockModel = box(1f,1f,1f,Color.valueOf("73543b"),attr)
+        voxelCrystalBlockModel = box(1f,1f,1f,Color.valueOf("55d9e8"),attr)
         forgeModel = box(3.5f,2.25f,3f,Color.valueOf("55434a"),attr)
         forgeRoofModel = builder.createCone(2.65f,.9f,2.45f,4,Material(ColorAttribute.createDiffuse(Color.valueOf("392b38"))),attr)
         anvilModel = box(1.15f,.38f,.62f,Color.valueOf("353d49"),attr)
@@ -653,11 +669,65 @@ class DemonGame : ApplicationAdapter() {
         dragonLegBackLeft = ModelInstance(dragonLegModel)
         dragonLegBackRight = ModelInstance(dragonLegModel)
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
+        createVoxelWorld()
         loadSave()
         // Recreate offspring recorded in the save after their shared meshes are initialized.
         repeat(Gdx.app.getPreferences("demon-save").getInteger("dragonlingCount", 0).coerceIn(0, 5)) {
             additionalDragonlings.add(createDragonling(18f + it * 1.4f, -24f - it * 1.1f))
         }
+    }
+
+    private fun createVoxelWorld() {
+        val prefs = Gdx.app.getPreferences("demon-save")
+        minedVoxelIds.clear()
+        minedVoxelIds.addAll(prefs.getString("minedVoxelIds", "").split(',').filter { it.isNotBlank() })
+        voxelBlocks.clear()
+        val rng = Random(1701)
+        repeat(96) { index ->
+            var x = 0f
+            var z = 0f
+            var attempts = 0
+            do {
+                x = rng.nextInt(-86, 87).toFloat()
+                z = rng.nextInt(-86, 87).toFloat()
+                attempts++
+            } while (attempts < 30 && kotlin.math.abs(x) < 23f && kotlin.math.abs(z) < 23f)
+            val kind = when (index % 12) {
+                0 -> "iron"
+                1 -> "gold"
+                2 -> "crystal"
+                in 3..6 -> "stone"
+                in 7..9 -> "wood"
+                else -> "dirt"
+            }
+            val id = "natural-$index"
+            if (id !in minedVoxelIds) addVoxelBlock(id, kind, x, z, false)
+        }
+        prefs.getString("placedVoxelBlocks", "").split(';').filter { it.isNotBlank() }.forEach { record ->
+            val part = record.split('|')
+            if (part.size == 4) {
+                val kind = part[0]
+                val x = part[1].toFloatOrNull()
+                val z = part[2].toFloatOrNull()
+                val id = part[3]
+                if (x != null && z != null && id.isNotBlank()) addVoxelBlock(id, kind, x, z, true)
+            }
+        }
+    }
+
+    private fun addVoxelBlock(id: String, kind: String, x: Float, z: Float, placed: Boolean) {
+        val model = when (kind) {
+            "wood" -> voxelWoodBlockModel
+            "stone" -> stoneOreModel
+            "iron" -> ironOreModel
+            "gold" -> goldOreModel
+            "crystal" -> voxelCrystalBlockModel
+            else -> voxelDirtBlockModel
+        }
+        val instance = ModelInstance(model)
+        instance.transform.setToTranslation(x, .55f, z)
+        scene.add(instance)
+        voxelBlocks.add(VoxelBlock3D(id, kind, x, z, instance, placed))
     }
 
     private fun createDragonling(x: Float, z: Float): Dragonling3D = Dragonling3D(
@@ -1006,36 +1076,67 @@ class DemonGame : ApplicationAdapter() {
         heroMoveZ = z.coerceIn(-1f, 1f)
     }
 
-    // A small survival/crafting loop: the ruler can harvest voxel resources while exploring.
+    // Mine a real, visible voxel in the world. No random resource reward is given when no block is nearby.
     fun harvestNearbyBlock() {
         if (!roamingMode) return
         if (blockHarvestCooldown > 0f) {
             status = "برای کندن بلوک بعدی کمی صبر کن."
             return
         }
-        val nearMine = rivalCastlePositions.any { pos ->
-            val mx = pos.first * .62f + if (pos.first < 0f) -3f else 3f
-            val mz = pos.second * .62f + if (pos.second < 0f) -3f else 3f
-            val dx = heroX - mx
-            val dz = heroZ - mz
-            dx * dx + dz * dz < 100f
+        val target = voxelBlocks.minByOrNull { block ->
+            val dx = block.x - heroX
+            val dz = block.z - heroZ
+            dx * dx + dz * dz
         }
-        if (nearMine) {
-            when (Random.nextInt(4)) {
-                0 -> { iron += 2; status = "⛏ بلوک سنگ‌آهن استخراج شد: +۲ آهن." }
-                1 -> { stone += 3; status = "⛏ بلوک سنگ استخراج شد: +۳ سنگ." }
-                2 -> { gold += 1; status = "✨ رگهٔ طلای بلوکی پیدا شد: +۱ طلا." }
-                else -> { wood += 1; status = "چوب‌های معدن جمع شد: +۱ چوب." }
-            }
-        } else if (kotlin.math.abs(heroX) > 18f || kotlin.math.abs(heroZ) > 18f) {
-            wood += 3
-            if (Random.nextFloat() < .22f) stone += 1
-            status = "🌲 منابع بلوکی جنگل جمع شد: +۳ چوب."
-        } else {
-            stone += 1
-            status = "🧱 یک بلوک سنگی از زمین جمع شد: +۱ سنگ."
+        if (target == null) {
+            status = "اطراف تو بلوکی باقی نمانده؛ کمی دورتر برو."
+            return
         }
-        blockHarvestCooldown = 1.5f
+        val dx = target.x - heroX
+        val dz = target.z - heroZ
+        if (dx * dx + dz * dz > 25f) {
+            status = "برای استخراج باید به بلوک نزدیک‌تر شوی."
+            return
+        }
+        voxelBlocks.remove(target)
+        scene.remove(target.instance)
+        if (!target.placedByPlayer) minedVoxelIds.add(target.id)
+        when (target.kind) {
+            "wood" -> { wood = (wood + 2).coerceAtMost(9999); status = "⛏ بلوک چوب واقعی شکسته شد: +۲ چوب." }
+            "stone" -> { stone = (stone + 2).coerceAtMost(9999); status = "⛏ بلوک سنگ واقعی شکسته شد: +۲ سنگ." }
+            "iron" -> { iron = (iron + 2).coerceAtMost(9999); status = "⛏ رگهٔ آهن استخراج شد: +۲ آهن." }
+            "gold" -> { gold = (gold + 1).coerceAtMost(9999); status = "⛏ بلوک طلا استخراج شد: +۱ طلا." }
+            "crystal" -> { research = (research + 1).coerceAtMost(999); gold = (gold + 1).coerceAtMost(9999); status = "💎 کریستال کهن استخراج شد: +۱ پژوهش و +۱ طلا." }
+            else -> { stone = (stone + 1).coerceAtMost(9999); status = "🧱 بلوک خاک شکسته شد: +۱ سنگ." }
+        }
+        blockHarvestCooldown = 1.0f
+        save()
+    }
+
+    // Place a persistent stone voxel in front of the hero; this consumes real resources.
+    fun placeVoxelBlock() {
+        if (!roamingMode) return
+        if (wood < 1 || stone < 2) {
+            status = "برای ساخت بلوک به ۱ چوب و ۲ سنگ نیاز داری."
+            return
+        }
+        val angle = (cameraYaw + 180f) * MathUtils.degreesToRadians
+        val rawX = heroX + MathUtils.sin(angle) * 2.4f
+        val rawZ = heroZ + MathUtils.cos(angle) * 2.4f
+        val x = (kotlin.math.round(rawX / 1.5f) * 1.5f).coerceIn(-89f, 89f)
+        val z = (kotlin.math.round(rawZ / 1.5f) * 1.5f).coerceIn(-89f, 89f)
+        if (voxelBlocks.any { block ->
+                val dx = block.x - x
+                val dz = block.z - z
+                dx * dx + dz * dz < 1.8f
+            }) {
+            status = "اینجا جا برای بلوک نیست؛ کمی جابه‌جا شو."
+            return
+        }
+        wood -= 1
+        stone -= 2
+        addVoxelBlock("placed-${System.currentTimeMillis()}", "stone", x, z, true)
+        status = "🧱 بلوک سنگی ساخته و در جهان قرار گرفت؛ ۱ چوب و ۲ سنگ مصرف شد."
         save()
     }
 
@@ -2236,6 +2337,9 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("forestHealth", advancedSystems.forestHealth)
             .putInteger("dragonTemperament", advancedSystems.dragonTemperament)
             .putInteger("enemyAdaptation", advancedSystems.enemyAdaptation)
+            .putString("minedVoxelIds", minedVoxelIds.joinToString(","))
+            .putString("placedVoxelBlocks", voxelBlocks.filter { it.placedByPlayer }
+                .joinToString(";") { "${it.kind}|${it.x}|${it.z}|${it.id}" })
             .putFloat("heroX", heroX).putFloat("heroZ", heroZ)
             .putBoolean("roamingMode", roamingMode)
             .putLong("savedAtMs", System.currentTimeMillis()).flush()
@@ -2326,7 +2430,7 @@ class DemonGame : ApplicationAdapter() {
 
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,workerMarkerModel,guardMarkerModel,scoutMarkerModel,rainDropModel,snowFlakeModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,voxelWoodBlockModel,voxelDirtBlockModel,voxelCrystalBlockModel,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,workerMarkerModel,guardMarkerModel,scoutMarkerModel,rainDropModel,snowFlakeModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
         civilizationVisualModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
