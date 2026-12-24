@@ -22,6 +22,8 @@ var last_pointer := Vector2.ZERO
 var moved_pointer := false
 var first_person_view := false
 var camera_pitch := 0.0
+var realm_project_cursor := 0
+const REALM_PROJECTS := ["sanitation", "housing", "trade_route", "road", "fortification", "library", "hospital", "granary", "blacksmith", "market", "irrigation", "festival", "livestock", "law", "armor", "siege_engine", "treaty", "scouts", "trap", "artifact"]
 var ruler_target := Vector3.ZERO
 
 func _ready() -> void:
@@ -237,6 +239,7 @@ func _build_ui() -> void:
 	_add_action_button(actions2, "Dragon Attack", _on_dragon_attack)
 	_add_action_button(actions2, "Conquer", _on_conquer)
 	_add_action_button(actions2, "First Person", _on_toggle_view)
+	_add_action_button(actions2, "Realm Project", _on_realm_project)
 	var info := Label.new()
 	info.text = "Drag to orbit; tap ground to move ruler"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
@@ -260,6 +263,14 @@ func _add_action_button(parent: HBoxContainer, text_value: String, callback: Cal
 	button.custom_minimum_size = Vector2(76, 32)
 	button.pressed.connect(callback)
 	parent.add_child(button)
+
+func _on_realm_project() -> void:
+	var project_name: String = REALM_PROJECTS[realm_project_cursor]
+	realm_project_cursor = (realm_project_cursor + 1) % REALM_PROJECTS.size()
+	if simulation.invest_in_realm(project_name):
+		_log_to_hud("Realm project funded: %s. Tap again to select the next project." % project_name.replace("_", " "))
+	else:
+		_log_to_hud("Cannot fund %s. Need more resources; tap Realm Project to cycle projects." % project_name.replace("_", " "))
 
 func _on_toggle_view() -> void:
 	first_person_view = not first_person_view
@@ -437,7 +448,7 @@ func _process(delta: float) -> void:
 		if event_label and not simulation.event_log.is_empty():
 			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
 		if faction_label:
-			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger]
+			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%\nRealm: Happiness %.0f | Stability %.0f | Disease %.0f | Reputation %.0f\nCulture %.0f | Education %.0f | Housing %d | Livestock %d | Artifacts %d" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger, simulation.happiness, simulation.stability, simulation.disease_risk, simulation.reputation, simulation.culture, simulation.education, simulation.housing_capacity, simulation.livestock, simulation.artifacts]
 		if population_label:
 			population_label.text = _population_report()
 	_sync_dragon_visuals()
