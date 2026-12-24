@@ -406,12 +406,17 @@ func load_save_data(data: Dictionary) -> bool:
 	for key in ["has_dragon_nest", "weather"]:
 		if data.has(key):
 			set(key, data[key])
-	for key in ["diplomacy", "faction_state", "military", "people"]:
-		if not data.has(key):
+	for key in ["diplomacy", "faction_state"]:
+		if data.has(key) and data[key] is Dictionary:
+			set(key, data[key].duplicate(true))
+	for key in ["military", "people"]:
+		if not data.has(key) or not data[key] is Array:
 			continue
-		var value = data[key]
-		if value is Dictionary or value is Array:
-			set(key, value.duplicate(true))
+		var restored: Array[Dictionary] = []
+		for entry in data[key]:
+			if entry is Dictionary:
+				restored.append(entry.duplicate(true))
+		set(key, restored)
 	if data.has("event_log") and data["event_log"] is Array:
 		event_log.clear()
 		for entry in data["event_log"]:
