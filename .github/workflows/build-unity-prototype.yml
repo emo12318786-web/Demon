@@ -1,0 +1,35 @@
+name: Build Demon Unity Prototype APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-unity-android:
+    name: Build Unity Android prototype
+    if: ${{ secrets.UNITY_LICENSE != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Android APK with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: UNITY_MIGRATION
+          targetPlatform: Android
+          buildMethod: Demon.UnityPrototype.Editor.BuildDemonAndroid.BuildApk
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Upload Unity APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Demon-Unity-Prototype-APK
+          path: UNITY_MIGRATION/Build/Demon-unity-prototype.apk
+          if-no-files-found: error
+          retention-days: 14
