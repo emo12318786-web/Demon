@@ -39,6 +39,60 @@ var people: Array[Dictionary] = []
 var elapsed: float = 0.0
 var event_log: Array[String] = []
 
+# Expanded realm simulation systems
+var reputation: float = 50.0
+var culture: float = 10.0
+var education: float = 5.0
+var disease_risk: float = 3.0
+var sanitation: float = 20.0
+var crime: float = 2.0
+var loyalty: float = 70.0
+var stability: float = 70.0
+var happiness: float = 65.0
+var housing_capacity: int = 12
+var livestock: int = 4
+var fish_stock: float = 30.0
+var trade_routes: int = 0
+var road_quality: float = 25.0
+var fortification: float = 10.0
+var trap_count: int = 0
+var scout_intel: float = 0.0
+var quest_progress: int = 0
+var achievement_points: int = 0
+var dragon_bond: float = 45.0
+var dragon_health: float = 100.0
+var dragon_age: int = 5
+var dragon_maturity: float = 10.0
+var dragon_treasure: float = 0.0
+var army_morale: float = 65.0
+var training: float = 0.0
+var weapon_level: int = 1
+var armor_level: int = 1
+var siege_engines: int = 0
+var patrol_strength: float = 10.0
+var treaties: int = 0
+var espionage: float = 0.0
+var festival_days: int = 0
+var library_level: int = 0
+var hospital_level: int = 0
+var granary_level: int = 0
+var blacksmith_level: int = 0
+var market_level: int = 0
+var harbor_level: int = 0
+var irrigation_level: int = 0
+var fertility: float = 50.0
+var migration_pressure: float = 0.0
+var plague_days: int = 0
+var fire_risk: float = 3.0
+var bandit_risk: float = 5.0
+var law_level: int = 1
+var tax_rate: float = 10.0
+var unrest: float = 5.0
+var artifacts: int = 0
+var wonder_progress: float = 0.0
+var realm_tick_count: int = 0
+
+
 func _init() -> void:
     for i in range(population):
         people.append({
@@ -74,6 +128,70 @@ func tick(delta: float) -> void:
     _simulate_diplomacy()
     _simulate_dragons()
     _simulate_threat()
+    _simulate_realm_systems()
+
+func _simulate_realm_systems() -> void:
+    realm_tick_count += 1
+    disease_risk = clampf(disease_risk + (0.18 if sanitation < 35.0 else -0.12) - float(hospital_level) * 0.04, 0.0, 100.0)
+    crime = clampf(crime + (0.08 if unrest > 35.0 else -0.03) - float(law_level) * 0.015, 0.0, 100.0)
+    happiness = clampf(50.0 + morale * 0.35 + loyalty * 0.15 - unrest * 0.3 - disease_risk * 0.2, 0.0, 100.0)
+    stability = clampf(100.0 - unrest - crime * 0.5 - disease_risk * 0.2, 0.0, 100.0)
+    loyalty = clampf(loyalty + (0.08 if food > population * 3.0 and happiness > 55.0 else -0.12), 0.0, 100.0)
+    reputation = clampf(reputation + (0.03 if treaties > 0 else -0.01) + (0.02 if morale > 70.0 else -0.02), 0.0, 100.0)
+    culture = clampf(culture + 0.015 + float(library_level) * 0.01 + (0.08 if festival_days > 0 else 0.0), 0.0, 100.0)
+    education = clampf(education + float(library_level) * 0.025 + float(tech_level) * 0.005, 0.0, 100.0)
+    fertility = clampf(50.0 + morale * 0.2 + food * 0.02 - disease_risk * 0.25, 0.0, 100.0)
+    migration_pressure = clampf(float(population - housing_capacity) * 4.0 + unrest * 0.4 - reputation * 0.2, 0.0, 100.0)
+    fish_stock = clampf(fish_stock + 0.08, 0.0, 100.0)
+    if realm_tick_count % 288 == 0:
+        dragon_age += 1
+    dragon_maturity = clampf(float(dragon_age) * 3.0, 0.0, 100.0)
+    dragon_bond = clampf(dragon_bond + (0.04 if food > 0.0 else -0.15), 0.0, 100.0)
+    dragon_health = clampf(dragon_health - (0.1 if dragon_hunger > 80.0 else 0.0) + (0.12 if dragon_hunger < 30.0 else 0.0), 0.0, 100.0)
+    army_morale = clampf(army_morale + (0.05 if threat < 35.0 else -0.12), 0.0, 100.0)
+    training = clampf(training + float(military.size()) * 0.015, 0.0, 100.0)
+    patrol_strength = clampf(float(tower_count) * 8.0 + float(military.size()) * 3.0 + float(law_level) * 2.0, 0.0, 100.0)
+    scout_intel = clampf(scout_intel + (0.15 if randf() < 0.2 else 0.0), 0.0, 100.0)
+    espionage = clampf(espionage + (0.08 if randf() < 0.12 else 0.0), 0.0, 100.0)
+    road_quality = clampf(road_quality + (0.015 if wood >= 5.0 else -0.005), 0.0, 100.0)
+    fortification = clampf(fortification + float(tower_count) * 0.004 - siege_damage * 0.003, 0.0, 100.0)
+    fire_risk = clampf(fire_risk + (0.08 if weather == "Wind" or weather == "Storm" else -0.03) - float(law_level) * 0.005, 0.0, 100.0)
+    bandit_risk = clampf(threat * 0.25 + crime * 0.3 - patrol_strength * 0.2, 0.0, 100.0)
+    unrest = clampf(unrest + (0.15 if food < population * 2.0 else -0.06) + (0.05 if tax_rate > 20.0 else 0.0), 0.0, 100.0)
+    dragon_treasure = maxf(0.0, dragon_treasure + (0.1 if dragon_bond > 60.0 and randf() < 0.03 else 0.0))
+    wonder_progress = clampf(wonder_progress + (0.02 if wood > 20.0 and stone > 20.0 else 0.0), 0.0, 100.0)
+    if festival_days > 0:
+        festival_days -= 1
+    if plague_days > 0:
+        plague_days -= 1
+    if realm_tick_count % 24 == 0:
+        if food > 0.0 and granary_level > 0:
+            food = maxf(0.0, food - 0.2 * float(granary_level))
+        if randf() < fire_risk / 1000.0:
+            wood = maxf(0.0, wood - 2.0)
+            morale = maxf(0.0, morale - 1.0)
+            _log("A small settlement fire damaged stored timber.")
+        if randf() < bandit_risk / 1200.0:
+            var stolen: float = minf(3.0, gold)
+            gold -= stolen
+            _log("Bandits stole %.0f gold from the market." % stolen)
+        if disease_risk > 60.0 and randf() < disease_risk / 500.0:
+            plague_days = maxi(plague_days, 3)
+            morale = maxf(0.0, morale - 2.0)
+            _log("Illness spread through crowded homes; sanitation and hospital care matter.")
+        if plague_days > 0:
+            for person in people:
+                if bool(person.get("alive", true)):
+                    person["health"] = maxf(0.0, float(person.get("health", 100.0)) - 0.1 * (1.0 + disease_risk / 50.0))
+        if quest_progress < day and randf() < 0.12:
+            quest_progress = day
+            achievement_points += 1
+            _log("Realm quest updated: strengthen the settlement and protect its people.")
+        if wonder_progress >= 100.0 and artifacts < 5:
+            artifacts += 1
+            wonder_progress = 0.0
+            reputation = minf(100.0, reputation + 3.0)
+            _log("A cultural wonder was completed; an artifact was discovered.")
 
 func _new_day() -> void:
     day += 1
@@ -327,6 +445,63 @@ func build(building: String) -> bool:
         _:
             return false
     _log("Construction completed: %s" % building)
+    return true
+
+
+func invest_in_realm(system_name: String) -> bool:
+    var wood_cost: float = 0.0
+    var stone_cost: float = 0.0
+    var gold_cost: float = 0.0
+    match system_name:
+        "sanitation": wood_cost = 8.0; stone_cost = 4.0
+        "housing": wood_cost = 15.0; stone_cost = 5.0
+        "trade_route": wood_cost = 5.0; gold_cost = 8.0
+        "road": wood_cost = 10.0; stone_cost = 2.0
+        "fortification": wood_cost = 8.0; stone_cost = 12.0
+        "library": wood_cost = 12.0; gold_cost = 10.0
+        "hospital": wood_cost = 10.0; stone_cost = 10.0
+        "granary": wood_cost = 12.0; stone_cost = 4.0
+        "blacksmith": wood_cost = 15.0; stone_cost = 8.0
+        "market": wood_cost = 10.0; gold_cost = 5.0
+        "irrigation": wood_cost = 8.0; stone_cost = 6.0
+        "festival": gold_cost = 8.0
+        "livestock": food = maxf(0.0, food - 5.0)
+        "law": gold_cost = 12.0
+        "armor": stone_cost = 12.0; gold_cost = 10.0
+        "siege_engine": wood_cost = 20.0; stone_cost = 15.0
+        "treaty": gold_cost = 10.0
+        "scouts": gold_cost = 6.0
+        "trap": wood_cost = 10.0; stone_cost = 2.0
+        "artifact": gold_cost = 20.0
+        _:
+            return false
+    if wood < wood_cost or stone < stone_cost or gold < gold_cost:
+        return false
+    wood -= wood_cost
+    stone -= stone_cost
+    gold -= gold_cost
+    match system_name:
+        "sanitation": sanitation = minf(100.0, sanitation + 25.0)
+        "housing": housing_capacity += 6
+        "trade_route": trade_routes += 1; treaties += 1; reputation = minf(100.0, reputation + 2.0)
+        "road": road_quality = minf(100.0, road_quality + 20.0)
+        "fortification": fortification = minf(100.0, fortification + 20.0)
+        "library": library_level += 1
+        "hospital": hospital_level += 1
+        "granary": granary_level += 1
+        "blacksmith": blacksmith_level += 1
+        "market": market_level += 1
+        "irrigation": irrigation_level += 1
+        "festival": festival_days = 3; morale = minf(100.0, morale + 8.0)
+        "livestock": livestock += 2
+        "law": law_level = mini(law_level + 1, 5); crime = maxf(0.0, crime - 5.0)
+        "armor": armor_level = mini(armor_level + 1, 6); army_morale = minf(100.0, army_morale + 5.0)
+        "siege_engine": siege_engines += 1
+        "treaty": treaties += 1; reputation = minf(100.0, reputation + 4.0)
+        "scouts": scout_intel = minf(100.0, scout_intel + 20.0); espionage = minf(100.0, espionage + 5.0)
+        "trap": trap_count += 2; threat = maxf(0.0, threat - 3.0)
+        "artifact": artifacts += 1; achievement_points += 2
+    _log("Realm project completed: %s." % system_name.replace("_", " "))
     return true
 
 func research() -> bool:
