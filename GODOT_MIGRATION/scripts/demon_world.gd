@@ -195,10 +195,87 @@ func _build_ui() -> void:
 	var hint := Label.new()
 	hint.text = "Tap a unit to select it. Drag to orbit camera."
 	column.add_child(hint)
+	var actions := HBoxContainer.new()
+	column.add_child(actions)
+	_add_action_button(actions, "House", _on_build_house)
+	_add_action_button(actions, "Tower", _on_build_tower)
+	_add_action_button(actions, "Research", _on_research)
+	var actions2 := HBoxContainer.new()
+	column.add_child(actions2)
+	_add_action_button(actions2, "Trade", _on_trade)
+	_add_action_button(actions2, "Attack", _on_attack)
+	_add_action_button(actions2, "Save", _on_save)
+	_add_action_button(actions2, "Load", _on_load)
 	var info := Label.new()
-	info.text = "Prototype build — separate from the current release"
+	info.text = "Drag to orbit; tap ground to move ruler"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
 	column.add_child(info)
+
+
+func _add_action_button(parent: HBoxContainer, text_value: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = text_value
+	button.custom_minimum_size = Vector2(76, 32)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+func _on_build_house() -> void:
+	if simulation.build("house"):
+		_build_house(Vector3(randf_range(-18, 18), 0, randf_range(8, 22)), _mat(Color(0.48, 0.34, 0.20)), _mat(Color(0.28, 0.13, 0.10)), "House_%d" % simulation.day)
+	else:
+		_log_to_hud("Need 15 wood and 5 stone.")
+
+func _on_build_tower() -> void:
+	if simulation.build("tower"):
+		_box(self, "DefenseTower_%d" % simulation.day, Vector3(randf_range(-18, 18), 2.0, randf_range(7, 22)), Vector3(2.4, 4.0, 2.4), _mat(Color(0.25, 0.27, 0.28)))
+	else:
+		_log_to_hud("Need 12 wood and 12 stone.")
+
+func _on_research() -> void:
+	if not simulation.research():
+		_log_to_hud("Research needs more gold and wood.")
+
+func _on_trade() -> void:
+	if not simulation.trade("wood", 10.0, "gold"):
+		_log_to_hud("Trade failed: need 10 wood.")
+
+func _on_attack() -> void:
+	var raider := get_node_or_null("Raider")
+	if raider == null:
+		_log_to_hud("No raider remains.")
+		return
+	if selected_unit == null or selected_unit.name != "PlayerRuler":
+		_log_to_hud("Select the ruler first.")
+		return
+	if selected_unit.global_position.distance_to(raider.global_position) > 18.0:
+		_log_to_hud("Move closer to the raider.")
+		return
+	raider.queue_free()
+	units.erase(raider)
+	simulation.threat = maxf(0.0, simulation.threat - 20.0)
+	simulation.gold += 8.0
+	simulation._log("Ruler defeated a raider and recovered 8 gold.")
+
+func _on_save() -> void:
+	var cfg := ConfigFile.new()
+	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "threat"]:
+		cfg.set_value("world", key, simulation.get(key))
+	var err := cfg.save("user://demon_save.cfg")
+	_log_to_hud("Local save complete." if err == OK else "Save failed.")
+
+func _on_load() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://demon_save.cfg") != OK:
+		_log_to_hud("No save file yet.")
+		return
+	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "threat"]:
+		if cfg.has_section_key("world", key):
+			simulation.set(key, cfg.get_value("world", key))
+	_log_to_hud("Resources and progression loaded.")
+
+func _log_to_hud(message: String) -> void:
+	if status_label:
+		status_label.text = simulation.summary() + "\n" + message
 
 func _setup_camera() -> void:
 	camera_pivot = Node3D.new()
