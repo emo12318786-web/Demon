@@ -8,6 +8,8 @@ var day_time := 0.0
 var selected_unit: Node3D
 var status_label: Label
 var units: Array[Node3D] = []
+const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
+var simulation = SIMULATION_SCRIPT.new()
 
 func _ready() -> void:
 	_build_environment()
@@ -181,7 +183,7 @@ func _build_ui() -> void:
 	title.add_theme_font_size_override("font_size", 20)
 	column.add_child(title)
 	status_label = Label.new()
-	status_label.text = "Settlement: 6 residents   |   Food: 120   |   Wood: 85"
+	status_label.text = simulation.summary()
 	column.add_child(status_label)
 	var hint := Label.new()
 	hint.text = "Tap a unit to select it. Drag to orbit camera."
@@ -205,6 +207,9 @@ func _setup_camera() -> void:
 
 func _process(delta: float) -> void:
 	day_time += delta
+	simulation.tick(delta)
+	if status_label and selected_unit == null:
+		status_label.text = simulation.summary()
 	var dragon := get_node_or_null("Dragon")
 	if dragon:
 		dragon.position.x = 6.0 + sin(day_time * 0.28) * 9.0
@@ -241,4 +246,4 @@ func _select_nearest_unit(screen_pos: Vector2) -> void:
 	if nearest:
 		selected_unit = nearest
 		if status_label:
-			status_label.text = "Selected: %s   |   HP: 100   |   State: idle" % nearest.name
+			status_label.text = "%s\\n%s" % [simulation.summary(), "Selected: %s | HP: 100 | State: %s" % [nearest.name, "idle"]]
