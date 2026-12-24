@@ -323,20 +323,21 @@ func _on_attack() -> void:
 
 func _on_save() -> void:
 	var cfg := ConfigFile.new()
-	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "has_dragon_nest", "threat", "territory_count", "dragon_hunger", "weather", "siege_damage"]:
-		cfg.set_value("world", key, simulation.get(key))
+	cfg.set_value("save", "simulation", simulation.to_save_data())
+	cfg.set_value("save", "schema_version", 2)
 	var err := cfg.save("user://demon_save.cfg")
-	_log_to_hud("Local save complete." if err == OK else "Save failed.")
+	_log_to_hud("Full simulation save complete." if err == OK else "Save failed.")
 
 func _on_load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://demon_save.cfg") != OK:
 		_log_to_hud("No save file yet.")
 		return
-	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "has_dragon_nest", "threat"]:
-		if cfg.has_section_key("world", key):
-			simulation.set(key, cfg.get_value("world", key))
-	_log_to_hud("Resources and progression loaded.")
+	var data = cfg.get_value("save", "simulation", {})
+	if not data is Dictionary or not simulation.load_save_data(data):
+		_log_to_hud("Save is invalid or from an unsupported version.")
+		return
+	_log_to_hud("Simulation loaded: residents, jobs, resources, factions, military and dragon state restored.")
 
 func _log_to_hud(message: String) -> void:
 	if status_label:
