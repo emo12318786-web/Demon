@@ -132,7 +132,7 @@ func _build_forest() -> void:
 		tree.add_child(crown)
 
 func _build_units() -> void:
-	for i in range(5):
+	for i in range(simulation.people.size()):
 		var unit := _make_unit("Villager_%d" % (i + 1), Color(0.72, 0.57, 0.34), Vector3(-7.0 + i * 3.5, 0, 2.0 + (i % 2) * 2.0))
 		units.append(unit)
 	var ruler := _make_unit("PlayerRuler", Color(0.18, 0.48, 0.88), Vector3(0, 0, 0))
@@ -182,7 +182,7 @@ func _build_ui() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 18)
-	panel.custom_minimum_size = Vector2(330, 112)
+	panel.custom_minimum_size = Vector2(390, 112)
 	layer.add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
@@ -196,8 +196,13 @@ func _build_ui() -> void:
 	var hint := Label.new()
 	hint.text = "Tap a unit to select it. Drag to orbit camera."
 	column.add_child(hint)
+	var action_scroll := ScrollContainer.new()
+	action_scroll.custom_minimum_size = Vector2(360, 42)
+	action_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	action_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(action_scroll)
 	var actions := HBoxContainer.new()
-	column.add_child(actions)
+	action_scroll.add_child(actions)
 	_add_action_button(actions, "House", _on_build_house)
 	_add_action_button(actions, "Tower", _on_build_tower)
 	_add_action_button(actions, "Research", _on_research)
@@ -205,8 +210,13 @@ func _build_ui() -> void:
 	_add_action_button(actions, "Dragon Nest", _on_build_nest)
 	_add_action_button(actions, "Mine", _on_build_mine)
 	_add_action_button(actions, "Barracks", _on_build_barracks)
+	var action_scroll2 := ScrollContainer.new()
+	action_scroll2.custom_minimum_size = Vector2(360, 42)
+	action_scroll2.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	action_scroll2.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(action_scroll2)
 	var actions2 := HBoxContainer.new()
-	column.add_child(actions2)
+	action_scroll2.add_child(actions2)
 	_add_action_button(actions2, "Trade", _on_trade)
 	_add_action_button(actions2, "Attack", _on_attack)
 	_add_action_button(actions2, "Save", _on_save)
@@ -378,8 +388,43 @@ func _process(delta: float) -> void:
 	for i in range(units.size()):
 		var unit := units[i]
 		if unit.name.begins_with("Villager"):
-			unit.position.x += sin(day_time * 0.35 + i) * delta * 0.35
-			unit.position.z += cos(day_time * 0.28 + i) * delta * 0.25
+			var person_index := int(unit.name.trim_prefix("Villager_")) - 1
+			if person_index >= 0 and person_index < simulation.people.size():
+				var person: Dictionary = simulation.people[person_index]
+				if not bool(person.get("alive", true)):
+					unit.visible = false
+					continue
+				unit.visible = true
+				var target := _job_target(str(person.get("job", "farmer")), person_index)
+				if str(person.get("goal", "work")) == "rest":
+					target = Vector3(-12.0 + float(person_index % 4) * 7.0, 0, 7.0)
+				unit.position = unit.position.move_toward(target, delta * (1.3 if str(person.get("goal", "work")) == "work" else 0.8))
+	if dragon:
+		var wings = dragon.get_meta("wing_nodes", [])
+		if wings.size() == 2:
+			wings[0].rotation.z = sin(day_time * 7.0) * 0.32
+			wings[1].rotation.z = -sin(day_time * 7.0) * 0.32
+
+func _job_target(job: String, index: int) -> Vector3:
+	var lane := float(index % 5) * 2.2
+	match job:
+		"farmer", "hunter":
+			return Vector3(14.0 + lane, 0.0, 16.0)
+		"woodcutter":
+			return Vector3(-45.0 + lane, 0.0, 30.0)
+		"miner":
+			return Vector3(-24.0 + lane, 0.0, -24.0)
+		"builder":
+			return Vector3(0.0 + lane, 0.0, -12.0)
+		"guard", "soldier":
+			return Vector3(-8.0 + lane, 0.0, -21.0)
+		"scout":
+			return Vector3(35.0 + lane, 0.0, 20.0)
+		"merchant":
+			return Vector3(0.0 + lane, 0.0, 4.0)
+		"healer":
+			return Vector3(0.0 + lane, 0.0, 0.0)
+	return Vector3(-7.0 + lane, 0.0, 2.0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
