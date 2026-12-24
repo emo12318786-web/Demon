@@ -22,13 +22,15 @@ var moved_pointer := false
 var ruler_target := Vector3.ZERO
 
 func _ready() -> void:
+	# Bring up a visible camera and HUD before generating world content.
+	# If a later world-building step fails on a device, the screen is not left entirely black.
 	_build_environment()
+	_setup_camera()
+	_build_ui()
 	_build_ground()
 	_build_settlement()
 	_build_forest()
 	_build_units()
-	_build_ui()
-	_setup_camera()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
