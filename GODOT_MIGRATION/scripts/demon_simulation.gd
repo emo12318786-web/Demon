@@ -92,6 +92,15 @@ var artifacts: int = 0
 var wonder_progress: float = 0.0
 var realm_tick_count: int = 0
 
+# Ported from the original LibGDX DemonAdvancedSystems.kt
+var water: float = 80.0
+var forest_health: float = 82.0
+var dragon_temperament: float = 64.0
+var enemy_adaptation: float = 0.0
+var advanced_system_timer: float = 0.0
+var welfare_timer: float = 0.0
+var last_offline_unix: int = 0
+
 
 func _init() -> void:
     for i in range(population):
@@ -129,6 +138,7 @@ func tick(delta: float) -> void:
     _simulate_dragons()
     _simulate_threat()
     _simulate_realm_systems()
+    _simulate_original_demon_systems(delta)
 
 func _simulate_realm_systems() -> void:
     realm_tick_count += 1
@@ -192,6 +202,88 @@ func _simulate_realm_systems() -> void:
             wonder_progress = 0.0
             reputation = minf(100.0, reputation + 3.0)
             _log("A cultural wonder was completed; an artifact was discovered.")
+
+
+# Direct Godot port of the stateful systems in the original LibGDX game.
+# Unlike the old event-only pulses, these values directly alter production and combat.
+func _simulate_original_demon_systems(delta: float) -> void:
+    var dt: float = clampf(delta, 0.0, 0.25)
+    welfare_timer += dt
+    if welfare_timer >= 8.0:
+        welfare_timer = 0.0
+        if population > 0 and (food < float(population) * 0.5 or water < float(population) * 0.5):
+            dragon_temperament = maxf(0.0, dragon_temperament - 1.0)
+        elif food > population and water > population:
+            dragon_temperament = minf(100.0, dragon_temperament + 1.0)
+
+    advanced_system_timer += dt
+    if advanced_system_timer < 24.0:
+        return
+    advanced_system_timer = 0.0
+
+    var season_name: String = ["Spring", "Summer", "Autumn", "Winter"][posmod(season, 4)]
+    var forest_delta: float = 1.0
+    if season_name == "Spring" and (weather == "Rain" or weather == "Clear"):
+        forest_delta = 4.0
+    elif season_name == "Summer" and weather == "Rain":
+        forest_delta = 3.0
+    elif season_name == "Winter":
+        forest_delta = -2.0
+    elif weather == "Storm":
+        forest_delta = -3.0
+    forest_health = clampf(forest_health + forest_delta, 8.0, 100.0)
+
+    var forest_factor: float = 1.0
+    if forest_health < 30.0:
+        forest_factor = 0.1
+    elif forest_health < 50.0:
+        forest_factor = 0.35
+    elif forest_health < 75.0:
+        forest_factor = 0.65
+    var woodcutters: int = 0
+    for person in people:
+        if bool(person.get("alive", true)) and str(person.get("job", "")) == "woodcutter":
+            woodcutters += 1
+    var wood_yield: float = 0.0
+    if woodcutters >= 4:
+        wood_yield = maxf(1.0, float(woodcutters) / 10.0 * forest_factor)
+    wood += wood_yield
+
+    var shortage: bool = food < maxf(8.0, float(population) * 0.5) or water < maxf(8.0, float(population) * 0.5)
+    if shortage:
+        happiness = maxf(0.0, happiness - 3.0)
+        morale = maxf(0.0, morale - 1.0)
+    elif food > population and water > population:
+        happiness = minf(100.0, happiness + 2.0)
+
+    var enemies_near: bool = threat > 15.0
+    if food < maxf(5.0, float(population) / 3.0):
+        dragon_temperament = maxf(0.0, dragon_temperament - 5.0)
+    elif enemies_near and food > 10.0:
+        dragon_temperament = minf(100.0, dragon_temperament + 4.0)
+    elif season_name == "Spring":
+        dragon_temperament = minf(100.0, dragon_temperament + 1.0)
+
+    if threat > 0.0 and tower_count >= 3:
+        enemy_adaptation = minf(100.0, enemy_adaptation + 2.0)
+    else:
+        enemy_adaptation = maxf(0.0, enemy_adaptation - 1.0)
+
+    if enemies_near and dragon_temperament >= 45.0 and dragon_count > 0:
+        threat = maxf(0.0, threat - (2.0 + dragon_temperament / 30.0))
+    if enemies_near and enemy_adaptation >= 35.0 and tower_count >= 3:
+        siege_damage = minf(100.0, siege_damage + 1.0)
+
+    if realm_tick_count % 24 == 0:
+        water = maxf(0.0, water - float(population) * 0.25)
+    if forest_health < 30.0 and realm_tick_count % 12 == 0:
+        _log("Living forest: wood production has fallen; reduce cutting and allow regrowth.")
+    elif wood_yield > 0.0 and forest_health >= 75.0:
+        _log("Living forest: sustainable wood yield +%.1f." % wood_yield)
+    if enemy_adaptation >= 35.0 and enemies_near:
+        _log("Adaptive enemy: tower-heavy defences are being countered.")
+    if dragon_temperament >= 70.0 and enemies_near:
+        _log("Dragon temperament: the dragon is bold and pressures nearby attackers.")
 
 func _new_day() -> void:
     day += 1
@@ -678,7 +770,14 @@ func to_save_data() -> Dictionary:
             "unrest": unrest,
             "artifacts": artifacts,
             "wonder_progress": wonder_progress,
-            "realm_tick_count": realm_tick_count
+            "realm_tick_count": realm_tick_count,
+            "water": water,
+            "forest_health": forest_health,
+            "dragon_temperament": dragon_temperament,
+            "enemy_adaptation": enemy_adaptation,
+            "advanced_system_timer": advanced_system_timer,
+            "welfare_timer": welfare_timer,
+            "last_offline_unix": last_offline_unix
         }
     }
 
@@ -710,7 +809,7 @@ func load_save_data(data: Dictionary) -> bool:
     var realm_state = data.get("realm_state", {})
     if realm_state is Dictionary:
         for key in realm_state.keys():
-            if ["reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
+            if ["water", "forest_health", "dragon_temperament", "enemy_adaptation", "advanced_system_timer", "welfare_timer", "last_offline_unix", "reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
                 set(str(key), realm_state[key])
     population = 0
     for person in people:
