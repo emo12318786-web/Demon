@@ -336,7 +336,7 @@ func _on_attack() -> void:
 	if selected_unit.global_position.distance_to(raider.global_position) > 18.0:
 		_log_to_hud("Move closer to the raider.")
 		return
-	var damage := 100.0 * simulation.ruler_power_multiplier / 10.0
+	var damage: float = 100.0 * float(simulation.ruler_power_multiplier) / 10.0
 	raider.set_meta("hp", maxf(0.0, float(raider.get_meta("hp", 100.0)) - damage))
 	if float(raider.get_meta("hp", 0.0)) <= 0.0:
 		raider.queue_free()
