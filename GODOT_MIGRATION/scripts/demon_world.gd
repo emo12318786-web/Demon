@@ -198,8 +198,9 @@ func _setup_camera() -> void:
 	add_child(pivot)
 	var camera := Camera3D.new()
 	camera.position = Vector3(28, 25, 34)
-	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
 	pivot.add_child(camera)
+	# Node3D.look_at() requires the camera to be inside the scene tree.
+	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
 	camera.current = true
 
 func _process(delta: float) -> void:
