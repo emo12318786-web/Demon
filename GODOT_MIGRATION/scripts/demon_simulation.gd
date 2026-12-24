@@ -2,7 +2,7 @@ extends RefCounted
 class_name DemonSimulation
 
 # Deterministic, offline-first simulation core. Visual actors are only a presentation layer.
-const JOBS := ["farmer", "woodcutter", "builder", "guard", "scout"]
+const JOBS := ["farmer", "woodcutter", "builder", "guard", "scout", "miner", "merchant", "soldier", "hunter", "healer"]
 var day: int = 1
 var season: int = 0
 var hour: int = 6
@@ -59,6 +59,7 @@ func tick(delta: float) -> void:
         _new_day()
     _simulate_people()
     _simulate_economy()
+    dragon_hunger = minf(100.0, dragon_hunger + 1.5)
     _simulate_diplomacy()
     _simulate_dragons()
     _simulate_threat()
@@ -200,6 +201,14 @@ func _simulate_economy() -> void:
                     gold += 1.2
             "soldier":
                 threat = maxf(0.0, threat - 0.12)
+            "hunter":
+                if randf() < 0.2:
+                    food += 1.5
+            "healer":
+                for resident in people:
+                    if resident.alive and float(resident.get("health", 100.0)) < 100.0:
+                        resident["health"] = minf(100.0, float(resident["health"]) + 0.5)
+                        break
 
 func _simulate_diplomacy() -> void:
     for faction in diplomacy.keys():
@@ -349,7 +358,7 @@ func has_variable_resource(resource: String) -> bool:
     return resource in ["food", "wood", "stone", "gold"]
 
 func summary() -> String:
-    return "Day %d | Pop %d | Food %.0f | Wood %.0f | Stone %.0f | Gold %.0f | %s | Dragons %d | Land %d" % [day, population, food, wood, stone, gold, era_name(), dragon_count, territory_count]
+    return "Day %d | Pop %d | Food %.0f | Wood %.0f | Stone %.0f | Gold %.0f | %s | Dragons %d | Land %d | Weather %s" % [day, population, food, wood, stone, gold, era_name(), dragon_count, territory_count, weather]
 
 func _log(message: String) -> void:
     event_log.append("Day %d: %s" % [day, message])
