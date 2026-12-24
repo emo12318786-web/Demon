@@ -4,13 +4,13 @@ This register is the acceptance checklist for the Godot branch. It distinguishes
 
 ## Core direction
 - [x] Godot 4 Android prototype, separate application ID from the legacy LibGDX release.
-- [x] Offline-first simulation tick and local save file for core resources/progression.
-- [x] Touch tap selection, ruler move orders, and camera drag/orbit prototype.
+- [x] Offline-first simulation tick and versioned local save for simulation resources, residents/jobs, factions, military, technology and dragon state (built visual objects are not fully reconstructed yet).
+- [x] Touch tap selection, ruler move orders, camera drag/orbit, and horizontally scrollable action rows for narrow screens.
 - [x] Resource costs for house, farm, tower, dragon nest, mine, and barracks.
-- [x] Basic jobs, hunger/fatigue, food shortage, morale, population growth, seasons/weather, research eras.
+- [x] Basic jobs, hunger/fatigue, job-based villager destinations, food shortage, morale, population growth, seasons/weather, research eras.
 - [x] Basic neighbor faction state, diplomacy values, war pressure, siege damage/repair simulation.
-- [x] Dragon nest gating, egg/hatchling counters, dragon strike prototype.
-- [x] Basic trade, job reassignment, diplomacy, save/load, and combat buttons.
+- [x] Dragon nest gating, egg/hatchling counters, dragon strike prototype, and simple wing animation.
+- [x] Basic trade, job reassignment, diplomacy, save/load, HUD faction/threat status, and ruler-versus-raider health/combat prototype.
 
 ## Required full-game systems — still need implementation and validation
 - [ ] Replace placeholder primitives with detailed, animated Stronghold-Crusader-like buildings, characters, armor, weapons, dragons, terrain and VFX.
@@ -38,4 +38,4 @@ This register is the acceptance checklist for the Godot branch. It distinguishes
 - Persian game language is required in the target design; avoid relying on network services for core gameplay.
 
 ## Current status
-The branch contains an early playable prototype, not a complete port. Several checkboxes above are implemented only as initial mechanics and have not yet been validated in an Android build. Do not describe the game as feature-complete until all required systems are implemented and tested.
+The branch contains an early playable prototype with several newly integrated mechanics, not a complete port. The ruler combat and NPC job destinations are simplified; villagers do not yet use navigation meshes or collision-aware pathfinding, dragon attacks are still abstract in the simulation, and built structures are not all reconstructed from save data. No successful Android export has been confirmed for the latest commits. Do not describe the game as feature-complete until all required systems are implemented and tested.
