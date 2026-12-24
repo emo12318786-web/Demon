@@ -1605,9 +1605,44 @@ class DemonGame : ApplicationAdapter() {
             if(day%4==0) {
                 season=when(season) {"بهار"->"تابستان";"تابستان"->"پاییز";"پاییز"->"زمستان";else->"بهار"}
                 status="فصل تازه: "+season+". منابع و نیازهای مردم را بررسی کن."
+                // Weather is a real state transition, not only a random event description.
+                val oldWeather = weather
+                weather = when (Random.nextInt(100)) {
+                    in 0..27 -> "آرام"
+                    in 28..49 -> "بارانی"
+                    in 50..66 -> "مه‌آلود"
+                    else -> "طوفانی"
+                }
+                if (season == "زمستان" && weather == "بارانی") weather = "آرام"
+                if (oldWeather != weather) status = "آب‌وهوا تغییر کرد: $oldWeather ← $weather؛ تولید و رفت‌وآمد تحت تأثیر قرار می‌گیرد."
             }
-            if(season=="زمستان") { food=(food-workers/3).coerceAtLeast(0); happiness=(happiness-2).coerceAtLeast(0) }
-            else happiness=(happiness+1).coerceAtMost(100)
+            // Seasonal production, upkeep, morale and weather now have measurable consequences.
+            when (season) {
+                "زمستان" -> {
+                    food = (food - maxOf(1, workers / 3)).coerceAtLeast(0)
+                    wood = (wood - maxOf(0, people3d.size / 35)).coerceAtLeast(0)
+                    happiness = (happiness - if (weather == "طوفانی") 3 else 2).coerceAtLeast(0)
+                }
+                "تابستان" -> {
+                    food = (food + workers / 3).coerceAtMost(9999)
+                    water = (water - maxOf(1, people3d.size / 30)).coerceAtLeast(0)
+                    if (weather == "بارانی") water = (water + 3).coerceAtMost(9999)
+                }
+                "بهار" -> {
+                    food = (food + workers / 4).coerceAtMost(9999)
+                    if (weather == "بارانی") { food = (food + workers / 5).coerceAtMost(9999); water = (water + 4).coerceAtMost(9999) }
+                    happiness = (happiness + 1).coerceAtMost(100)
+                }
+                else -> {
+                    food = (food + workers / 5).coerceAtMost(9999)
+                    happiness = (happiness + if (weather == "آرام") 1 else 0).coerceAtMost(100)
+                }
+            }
+            when (weather) {
+                "طوفانی" -> { wood = (wood - 1).coerceAtLeast(0); castleHp = (castleHp - if (day % 2 == 0) 1 else 0).coerceAtLeast(0) }
+                "بارانی" -> water = (water + 2).coerceAtMost(9999)
+                "مه‌آلود" -> if (day % 2 == 0) research = (research + 1).coerceAtMost(999)
+            }
             if(food<0)food=0;if(water<0)water=0
             if(day%3==0 && food>20 && water>20 && people3d.size<180) {
                 addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
