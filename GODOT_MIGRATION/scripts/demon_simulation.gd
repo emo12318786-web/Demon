@@ -49,6 +49,12 @@ func _init() -> void:
             "fatigue": 0.0,
             "health": 100.0,
             "mood": 70.0,
+            "age": 18 + (i % 35),
+            "personality": ["brave", "curious", "kind", "ambitious", "patient"][i % 5],
+            "social": 60.0 + float(i % 30),
+            "family_id": int(i / 2),
+            "memory": "settlement founded",
+            "inventory": {"food": 1.0, "wood": 0.0},
             "goal": "work",
             "alive": true
         })
@@ -89,16 +95,36 @@ func _new_day() -> void:
                 person.hunger = minf(100.0, person.hunger + 18.0)
         _log("Food shortage! Villagers are hungry.")
     if day % 12 == 0 and population < 40 and food > population * 5.0 and morale > 55.0:
-        population += 1
-        people.append({"id": people.size() + 1, "name": "New settler", "job": "farmer", "hunger": 0.0, "fatigue": 0.0, "health": 100.0, "mood": morale, "goal": "work", "alive": true})
+        _add_resident("New settler", "farmer", 18, "patient")
         food -= 5.0
         _log("A new resident joined the settlement.")
+
+
+func _add_resident(resident_name: String, resident_job: String, resident_age: int, resident_personality: String) -> void:
+    var resident_id: int = people.size() + 1
+    people.append({
+        "id": resident_id,
+        "name": resident_name,
+        "job": resident_job,
+        "age": resident_age,
+        "personality": resident_personality,
+        "family_id": resident_id,
+        "social": 65.0,
+        "memory": "arrived in the realm",
+        "inventory": {"food": 1.0, "wood": 0.0},
+        "hunger": 0.0,
+        "fatigue": 0.0,
+        "health": 100.0,
+        "mood": morale,
+        "goal": "work",
+        "alive": true
+    })
 
 func _simulate_births_and_aging() -> void:
     if day % 30 != 0:
         return
     if population < 60 and food > population * 4.0 and morale >= 60.0:
-        people.append({"id": people.size() + 1, "name": "Young settler", "job": "unassigned", "age": 0, "hunger": 0.0, "fatigue": 0.0, "health": 100.0, "mood": morale, "goal": "grow", "alive": true})
+        _add_resident("Young settler", "unassigned", 0, "curious")
         population += 1
         _log("A child was born into the settlement.")
     for person in people:
@@ -158,21 +184,39 @@ func _simulate_siege() -> void:
 
 func _simulate_people() -> void:
     for person in people:
-        if not person.alive:
+        if not bool(person.get("alive", true)):
             continue
-        person.hunger = minf(100.0, person.hunger + 0.8)
-        person.fatigue = minf(100.0, person.fatigue + (0.7 if hour >= 7 and hour <= 18 else -2.0))
-        if person.fatigue < 0:
-            person.fatigue = 0.0
-        if person.hunger > 75.0:
-            person.mood = maxf(0.0, person.mood - 1.0)
-            person.goal = "find_food"
-        elif person.fatigue > 85.0:
-            person.goal = "rest"
+        person["hunger"] = minf(100.0, float(person.get("hunger", 0.0)) + 0.8)
+        person["fatigue"] = clampf(float(person.get("fatigue", 0.0)) + (0.7 if hour >= 7 and hour <= 18 else -2.0), 0.0, 100.0)
+        person["social"] = clampf(float(person.get("social", 60.0)) - 0.15, 0.0, 100.0)
+        var hunger_value: float = float(person["hunger"])
+        var fatigue_value: float = float(person["fatigue"])
+        var health_value: float = float(person.get("health", 100.0))
+        var social_value: float = float(person["social"])
+        if hunger_value > 78.0:
+            person["mood"] = maxf(0.0, float(person.get("mood", 70.0)) - 1.0)
+            person["goal"] = "find_food"
+            person["memory"] = "food shortage"
+        elif health_value < 45.0:
+            person["goal"] = "seek_healer"
+        elif fatigue_value > 85.0 or hour < 6 or hour > 21:
+            person["goal"] = "rest"
+        elif social_value < 20.0:
+            person["goal"] = "socialize"
+        elif str(person.get("personality", "")) == "curious" and randf() < 0.08:
+            person["goal"] = "explore"
         else:
-            person.goal = "work"
-        if person.health <= 0.0:
-            person.alive = false
+            person["goal"] = "work"
+        if hunger_value > 35.0 and food > 0.5:
+            var meal: float = minf(1.0, food)
+            food -= meal
+            person["hunger"] = maxf(0.0, hunger_value - meal * 38.0)
+            person["memory"] = "ate at settlement"
+        if str(person["goal"]) == "socialize":
+            person["social"] = minf(100.0, social_value + 12.0)
+            person["mood"] = minf(100.0, float(person.get("mood", 70.0)) + 0.5)
+        if health_value <= 0.0:
+            person["alive"] = false
     var living := 0
     for person in people:
         if person.alive:
@@ -379,7 +423,7 @@ func _log(message: String) -> void:
 
 func to_save_data() -> Dictionary:
     return {
-        "save_version": 2,
+        "save_version": 3,
         "day": day, "season": season, "hour": hour,
         "food": food, "wood": wood, "stone": stone, "gold": gold,
         "population": population, "morale": morale, "tech_level": tech_level,
