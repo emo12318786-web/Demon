@@ -440,6 +440,7 @@ func _process(delta: float) -> void:
 			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger]
 		if population_label:
 			population_label.text = _population_report()
+	_sync_dragon_visuals()
 	var dragon := get_node_or_null("Dragon") as Node3D
 	if selected_unit and selected_unit.name == "PlayerRuler":
 		selected_unit.position = selected_unit.position.move_toward(ruler_target, delta * 6.0)
@@ -460,16 +461,62 @@ func _process(delta: float) -> void:
 					unit.visible = false
 					continue
 				unit.visible = true
+				var goal := str(person.get("goal", "work"))
 				var target := _job_target(str(person.get("job", "farmer")), person_index)
-				if str(person.get("goal", "work")) == "rest":
-					target = Vector3(-12.0 + float(person_index % 4) * 7.0, 0, 7.0)
-				unit.position = unit.position.move_toward(target, delta * (1.3 if str(person.get("goal", "work")) == "work" else 0.8))
+				match goal:
+					"rest":
+						target = Vector3(-12.0 + float(person_index % 4) * 7.0, 0, 7.0)
+					"find_food":
+						target = Vector3(14.0 + float(person_index % 3) * 2.0, 0, 16.0)
+					"socialize":
+						target = Vector3(-2.0 + float(person_index % 4) * 1.8, 0, 3.0)
+					"explore":
+						target = Vector3(sin(day_time * 0.1 + float(person_index)) * 55.0, 0, cos(day_time * 0.13 + float(person_index)) * 55.0)
+					"seek_healer":
+						target = Vector3(0.0, 0, 0.0)
+				unit.position = unit.position.move_toward(target, delta * (1.3 if goal == "work" else 0.8))
+				if unit.position.distance_to(target) > 0.2:
+					unit.look_at(Vector3(target.x, unit.position.y, target.z), Vector3.UP)
 	if dragon:
 		var wings = dragon.get_meta("wing_nodes", [])
 		if wings.size() == 2:
 			wings[0].rotation.z = sin(day_time * 7.0) * 0.32
 			wings[1].rotation.z = -sin(day_time * 7.0) * 0.32
 
+
+func _sync_dragon_visuals() -> void:
+	var wanted := mini(simulation.dragon_count, 4)
+	for index in range(1, wanted):
+		var dragon_name := "Dragon_%d" % index
+		if get_node_or_null(dragon_name) != null:
+			continue
+		var dragon := Node3D.new()
+		dragon.name = dragon_name
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.48 if index > 0 else 1.1
+		body_mesh.height = 0.96 if index > 0 else 2.2
+		body.mesh = body_mesh
+		body.material_override = _mat(Color(0.28 + 0.08 * index, 0.12, 0.08))
+		dragon.add_child(body)
+		var wing_l := _box(dragon, "LeftWing", Vector3(-0.65, 0.0, 0), Vector3(0.8, 0.08, 0.55), _mat(Color(0.18, 0.06, 0.05)))
+		var wing_r := _box(dragon, "RightWing", Vector3(0.65, 0.0, 0), Vector3(0.8, 0.08, 0.55), _mat(Color(0.18, 0.06, 0.05)))
+		dragon.set_meta("wing_nodes", [wing_l, wing_r])
+		dragon.set_meta("dragon_index", index)
+		dragon.position = Vector3(6.0 + index * 2.0, 3.0 + index, -2.0)
+		add_child(dragon)
+	for child in get_children():
+		if child is Node3D and str(child.name).begins_with("Dragon_"):
+			var index := int(str(child.name).trim_prefix("Dragon_"))
+			child.visible = index < wanted
+			if child.visible:
+				child.position.x = 6.0 + sin(day_time * (0.22 + index * 0.03) + index) * (8.0 + index * 2.0)
+				child.position.z = -2.0 + cos(day_time * 0.19 + index) * (5.0 + index)
+				child.position.y = 3.0 + index + sin(day_time * 0.6 + index) * 0.6
+				var wings = child.get_meta("wing_nodes", [])
+				if wings.size() == 2:
+					wings[0].rotation.z = sin(day_time * 6.0 + index) * 0.3
+					wings[1].rotation.z = -sin(day_time * 6.0 + index) * 0.3
 
 func _population_report() -> String:
 	var working := 0
