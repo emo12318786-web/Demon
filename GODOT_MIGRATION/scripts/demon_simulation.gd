@@ -138,7 +138,7 @@ func tick(delta: float) -> void:
     _simulate_dragons()
     _simulate_threat()
     _simulate_realm_systems()
-    _simulate_original_demon_systems(delta)
+    _simulate_original_demon_systems(5.0)
 
 func _simulate_realm_systems() -> void:
     realm_tick_count += 1
