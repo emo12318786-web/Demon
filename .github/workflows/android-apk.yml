@@ -48,8 +48,24 @@ jobs:
             local artifact="$1"
             local output="$2"
             local path="com/badlogicgames/gdx/gdx-platform/1.13.1/$artifact"
-            curl --fail --location --silent --show-error --retry 6 --retry-all-errors --retry-delay 3 "https://repo.maven.apache.org/maven2/$path" -o "$output" && return 0
-            curl --fail --location --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 "https://repo1.maven.org/maven2/$path" -o "$output"
+            local base
+            # Maven Central can temporarily rate-limit GitHub-hosted runners (HTTP 429).
+            # Try independent mirrors before failing the build.
+            for base in \
+              "https://maven.aliyun.com/repository/central" \
+              "https://repo.huaweicloud.com/repository/maven" \
+              "https://repo.maven.apache.org/maven2" \
+              "https://repo1.maven.org/maven2"; do
+              if curl --fail --location --silent --show-error --connect-timeout 15 --max-time 120 --retry 2 --retry-all-errors --retry-delay 2 "$base/$path" -o "$output"; then
+                if unzip -t "$output" >/dev/null 2>&1; then
+                  echo "Downloaded $artifact from $base"
+                  return 0
+                fi
+                rm -f "$output"
+              fi
+            done
+            echo "Unable to download valid LibGDX native artifact: $artifact" >&2
+            return 1
           }
           fetch_maven gdx-platform-1.13.1-natives-arm64-v8a.jar /tmp/gdx-arm64.jar
           fetch_maven gdx-platform-1.13.1-natives-armeabi-v7a.jar /tmp/gdx-armv7.jar
