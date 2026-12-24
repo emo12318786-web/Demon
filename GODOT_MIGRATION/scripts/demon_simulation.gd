@@ -20,6 +20,16 @@ var job_cursor: int = 0
 const ERAS := ["Stone Age", "Iron Age", "Medieval", "Gunpowder", "Industrial", "Modern"]
 var threat: float = 10.0
 var diplomacy: Dictionary = {"Northhold": 50.0, "Ashvale": 50.0}
+var faction_state: Dictionary = {
+	"Northhold": {"food": 90.0, "wood": 60.0, "stone": 35.0, "army": 8, "population": 22, "at_war": false},
+	"Ashvale": {"food": 75.0, "wood": 80.0, "stone": 25.0, "army": 6, "population": 18, "at_war": false}
+}
+var military: Array[Dictionary] = []
+var territory_count: int = 1
+var ruler_power_multiplier: float = 10.0
+var dragon_hunger: float = 15.0
+var weather: String = "Clear"
+var siege_damage: float = 0.0
 var people: Array[Dictionary] = []
 var elapsed: float = 0.0
 var event_log: Array[String] = []
@@ -55,6 +65,11 @@ func tick(delta: float) -> void:
 
 func _new_day() -> void:
     day += 1
+    _simulate_factions_daily()
+    _simulate_weather()
+    _simulate_births_and_aging()
+    _simulate_military()
+    _simulate_siege()
     if day % 8 == 0:
         season = (season + 1) % 4
         _log("Season changed: %s" % ["Spring", "Summer", "Autumn", "Winter"][season])
@@ -72,6 +87,68 @@ func _new_day() -> void:
         people.append({"id": people.size() + 1, "name": "New settler", "job": "farmer", "hunger": 0.0, "fatigue": 0.0, "health": 100.0, "mood": morale, "goal": "work", "alive": true})
         food -= 5.0
         _log("A new resident joined the settlement.")
+
+func _simulate_births_and_aging() -> void:
+    if day % 30 != 0:
+        return
+    if population < 60 and food > population * 4.0 and morale >= 60.0:
+        people.append({"id": people.size() + 1, "name": "Young settler", "job": "unassigned", "age": 0, "hunger": 0.0, "fatigue": 0.0, "health": 100.0, "mood": morale, "goal": "grow", "alive": true})
+        population += 1
+        _log("A child was born into the settlement.")
+    for person in people:
+        if person.alive:
+            person["age"] = int(person.get("age", 18)) + 1
+            if int(person["age"]) >= 85 and randf() < 0.2:
+                person["alive"] = false
+                _log("%s died of old age." % person.get("name", "A resident"))
+
+func _simulate_weather() -> void:
+    if day % 3 == 0:
+        weather = ["Clear", "Rain", "Wind", "Fog", "Storm"][randi_range(0, 4)]
+        if weather == "Storm":
+            morale = maxf(0.0, morale - 1.0)
+            _log("Storm weather slows the settlement.")
+        elif weather == "Rain":
+            food += 2.0
+            _log("Rain improved the harvest.")
+        elif weather == "Fog":
+            threat = minf(100.0, threat + 2.0)
+            _log("Fog reduces visibility near the borders.")
+
+func _simulate_factions_daily() -> void:
+    for faction in faction_state.keys():
+        var state: Dictionary = faction_state[faction]
+        state["food"] = maxf(0.0, float(state["food"]) + float(state["population"]) * 0.25 - float(state["population"]) * 0.18)
+        state["wood"] = maxf(0.0, float(state["wood"]) + 1.0)
+        state["army"] = mini(30, int(state["army"]) + (1 if day % 10 == 0 and float(diplomacy[faction]) < 30.0 else 0))
+        if float(diplomacy[faction]) < 15.0 and not bool(state["at_war"]):
+            state["at_war"] = true
+            _log("%s declared war on our realm." % faction)
+        elif float(diplomacy[faction]) > 65.0 and bool(state["at_war"]):
+            state["at_war"] = false
+            _log("A peace agreement was reached with %s." % faction)
+        faction_state[faction] = state
+
+func _simulate_military() -> void:
+    for soldier in military:
+        if soldier.get("alive", true):
+            soldier["fatigue"] = maxf(0.0, float(soldier.get("fatigue", 0.0)) - 0.5)
+            soldier["state"] = "defending" if threat > 50.0 else "patrolling"
+
+func _simulate_siege() -> void:
+    var at_war := false
+    for faction in faction_state.values():
+        if bool(faction.get("at_war", false)):
+            at_war = true
+    if at_war and randf() < 0.12:
+        siege_damage = minf(100.0, siege_damage + randf_range(2.0, 7.0))
+        threat = minf(100.0, threat + 5.0)
+        _log("Enemy siege damaged the outer walls.")
+    elif siege_damage > 0.0 and wood >= 2.0 and stone >= 1.0 and randf() < 0.2:
+        wood -= 2.0
+        stone -= 1.0
+        siege_damage = maxf(0.0, siege_damage - 3.0)
+        _log("Workers repaired damaged walls.")
 
 func _simulate_people() -> void:
     for person in people:
@@ -115,6 +192,14 @@ func _simulate_economy() -> void:
                 if randf() < 0.08:
                     gold += 1.0
                     _log("Scout returned with a small trade find.")
+            "miner":
+                stone += 0.8
+            "merchant":
+                if wood >= 2.0:
+                    wood -= 2.0
+                    gold += 1.2
+            "soldier":
+                threat = maxf(0.0, threat - 0.12)
 
 func _simulate_diplomacy() -> void:
     for faction in diplomacy.keys():
@@ -163,6 +248,17 @@ func build(building: String) -> bool:
                 return false
             wood -= 20.0
             stone -= 15.0
+        "mine":
+            if wood < 12.0 or stone < 8.0:
+                return false
+            wood -= 12.0
+            stone -= 8.0
+        "barracks":
+            if wood < 18.0 or stone < 15.0:
+                return false
+            wood -= 18.0
+            stone -= 15.0
+            military.append({"id": military.size() + 1, "type": "guard", "health": 100.0, "fatigue": 0.0, "state": "patrolling", "alive": true})
         _:
             return false
     _log("Construction completed: %s" % building)
@@ -174,7 +270,15 @@ func research() -> bool:
         return false
     gold -= cost
     wood -= cost * 0.5
-    tech_level += 1
+    tech_level = mini(tech_level + 1, ERAS.size())
+    if tech_level >= 3:
+        for person in people:
+            if person.get("job", "") == "builder":
+                person["job"] = "miner"
+    if tech_level >= 4:
+        for person in people:
+            if person.get("job", "") == "guard":
+                person["job"] = "soldier"
     _log("Technology advanced: %s." % era_name())
     return true
 
@@ -199,6 +303,33 @@ func cycle_job() -> void:
             people[i].job = JOBS[(i + job_cursor) % JOBS.size()]
     _log("Work roles reassigned.")
 
+func conquer_faction(faction: String) -> bool:
+    if not faction_state.has(faction):
+        return false
+    var state: Dictionary = faction_state[faction]
+    if int(state["army"]) >= 12 or float(diplomacy[faction]) > 45.0:
+        return false
+    territory_count += 1
+    food += float(state["food"]) * 0.25
+    wood += float(state["wood"]) * 0.25
+    gold += 10.0
+    faction_state.erase(faction)
+    diplomacy.erase(faction)
+    _log("The realm conquered %s and expanded its territory." % faction)
+    return true
+
+func dragon_attack() -> bool:
+    if dragon_count <= 0 or dragon_hunger < 20.0:
+        return false
+    dragon_hunger = maxf(0.0, dragon_hunger - 20.0)
+    threat = maxf(0.0, threat - 18.0)
+    for faction in faction_state.keys():
+        var state: Dictionary = faction_state[faction]
+        state["army"] = maxi(0, int(state["army"]) - 2)
+        faction_state[faction] = state
+    _log("The dragon attacked hostile forces across the border.")
+    return true
+
 func negotiate() -> void:
     for faction in diplomacy.keys():
         diplomacy[faction] = clampf(float(diplomacy[faction]) + randf_range(3.0, 8.0), 0.0, 100.0)
@@ -218,7 +349,7 @@ func has_variable_resource(resource: String) -> bool:
     return resource in ["food", "wood", "stone", "gold"]
 
 func summary() -> String:
-    return "Day %d | Pop %d | Food %.0f | Wood %.0f | Stone %.0f | Gold %.0f | Tech %d | Dragons %d" % [day, population, food, wood, stone, gold, tech_level, dragon_count]
+    return "Day %d | Pop %d | Food %.0f | Wood %.0f | Stone %.0f | Gold %.0f | %s | Dragons %d | Land %d" % [day, population, food, wood, stone, gold, era_name(), dragon_count, territory_count]
 
 func _log(message: String) -> void:
     event_log.append("Day %d: %s" % [day, message])
