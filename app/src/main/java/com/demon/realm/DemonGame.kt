@@ -227,6 +227,11 @@ class DemonGame : ApplicationAdapter() {
     private var resourceTimer = 0f
     private var waterSourceTimer = 0f
     private var dragonAttackTimer = 0f
+    // Persistent dragon husbandry: age, hunger and trust influence flight and combat.
+    private var dragonAgeDays = 1
+    private var dragonHunger = 18
+    private var dragonBond = 55
+    private var dragonCareTimer = 0f
     private var dragonWorldX = 0f
     private var dragonWorldZ = 0f
     private var dragonPatrolX = 58f
@@ -445,8 +450,10 @@ class DemonGame : ApplicationAdapter() {
         env = Environment()
         // Dark-fantasy lighting: cool moonlight with a restrained warm key light.
         env.set(ColorAttribute(ColorAttribute.AmbientLight, .46f, .48f, .45f, 1f))
-        env.add(DirectionalLight().set(Color(.98f, .91f, .78f, 1f), Vector3(-.6f, -1f, -.4f)))
-        env.add(DirectionalLight().set(Color(.25f, .22f, .28f, 1f), Vector3(.8f, -.45f, .2f)))
+        val warmSun = DirectionalLight().set(Color(.98f, .91f, .78f, 1f), Vector3(-.6f, -1f, -.4f))
+        val coolFill = DirectionalLight().set(Color(.25f, .22f, .28f, 1f), Vector3(.8f, -.45f, .2f))
+        env.add(warmSun)
+        env.add(coolFill)
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.position.set(0f, 64f, 32f)
         camera.lookAt(0f, 0f, 0f)
@@ -1603,6 +1610,8 @@ class DemonGame : ApplicationAdapter() {
         }
         if(time-lastTick>12f) {
             lastTick=time;day++
+            dragonAgeDays = (dragonAgeDays + 1).coerceAtMost(3650)
+            dragonHunger = (dragonHunger + 2).coerceAtMost(100)
             val workers=people3d.count{it.kind=="worker"}
             val scouts=people3d.count{it.kind=="scout"}
             food=(food+workers/2+scouts-maxOf(1,people3d.size/8)).coerceIn(0,9999)
@@ -2202,13 +2211,28 @@ class DemonGame : ApplicationAdapter() {
             magicInstance.transform.scale(magicScale,magicScale,magicScale)
             batch.render(magicInstance,env)
         }
+        // Dragon husbandry: regular feeding builds trust; neglect weakens its attacks.
+        dragonCareTimer += dt
+        if (dragonCareTimer >= 20f) {
+            dragonCareTimer = 0f
+            if (food >= 3) {
+                food -= 3
+                dragonHunger = (dragonHunger - 32).coerceAtLeast(0)
+                dragonBond = (dragonBond + 2).coerceAtMost(100)
+                if (dragonHunger < 25 && dragonBond % 10 < 2) status = "اژدها تغذیه شد و پیوندش با فرمانروا قوی‌تر شد."
+            } else {
+                dragonBond = (dragonBond - 2).coerceAtLeast(0)
+                if (dragonHunger >= 70) status = "اژدها گرسنه است؛ ذخیرهٔ غذا برای شکار و دفاع کافی نیست."
+            }
+        }
         // Dragon patrols the whole map, hunts enemies, and fires homing firebolts.
         dragonAttackTimer=(dragonAttackTimer-dt).coerceAtLeast(0f)
         dragonPatrolTimer-=dt
         val dragonTarget=enemies.minByOrNull { (it.x-dragonWorldX)*(it.x-dragonWorldX)+(it.z-dragonWorldZ)*(it.z-dragonWorldZ) }
         var dragonMoveX=dragonPatrolX-dragonWorldX
         var dragonMoveZ=dragonPatrolZ-dragonWorldZ
-        var dragonSpeed=5.6f
+        val dragonGrowth = 1f + (dragonAgeDays / 220f).coerceIn(0f, .42f)
+        var dragonSpeed = (5.6f + dragonBond * .012f) * if (dragonHunger >= 75) .72f else 1f
         if(dragonTarget!=null) {
             val huntX=dragonTarget.x-dragonWorldX
             val huntZ=dragonTarget.z-dragonWorldZ
@@ -2216,7 +2240,9 @@ class DemonGame : ApplicationAdapter() {
             if(huntDistance2>100f) { dragonMoveX=huntX; dragonMoveZ=huntZ; dragonSpeed=8.8f }
             else { dragonMoveX=huntX*.18f; dragonMoveZ=huntZ*.18f; dragonSpeed=2.2f }
             if(dragonAttackTimer<=0f && huntDistance2<2304f) {
-                bolts.add(Bolt3D(dragonWorldX,dragonWorldZ,dragonTarget,ModelInstance(boltModel),8+land/4))
+                val hungerPenalty = if (dragonHunger >= 75) 3 else 0
+                val bondBonus = dragonBond / 25
+                bolts.add(Bolt3D(dragonWorldX,dragonWorldZ,dragonTarget,ModelInstance(boltModel),(8+land/4+bondBonus-hungerPenalty).coerceAtLeast(2)))
                 dragonAttackTimer=.95f
                 status="اژدها دشمن را در هر نقطهٔ نقشه شکار کرد و آتش پرتاب کرد!"
             }
@@ -2240,7 +2266,7 @@ class DemonGame : ApplicationAdapter() {
         val dragonY=8.5f+MathUtils.sin(time*1.7f)*.45f
         val dragonFacing=dragonFacingAngle
         dragonBody.transform.setToTranslation(dragonX,dragonY,dragonZ)
-        dragonBody.transform.scale(2.15f,.72f,.82f)
+        dragonBody.transform.scale(2.15f * dragonGrowth,.72f * dragonGrowth,.82f * dragonGrowth)
         dragonBody.transform.rotate(Vector3.Y,dragonFacing)
         val headX=dragonX+MathUtils.sin(dragonFacing*MathUtils.degreesToRadians)*1.8f
         val headZ=dragonZ+MathUtils.cos(dragonFacing*MathUtils.degreesToRadians)*1.8f
@@ -2248,7 +2274,7 @@ class DemonGame : ApplicationAdapter() {
         dragonNeck.transform.rotate(Vector3.Y,dragonFacing)
         dragonNeck.transform.rotate(Vector3.X,-22f)
         dragonHead.transform.setToTranslation(headX,dragonY+.32f,headZ)
-        dragonHead.transform.scale(1.12f,.78f,1.25f)
+        dragonHead.transform.scale(1.12f * dragonGrowth,.78f * dragonGrowth,1.25f * dragonGrowth)
         dragonHead.transform.rotate(Vector3.Y,dragonFacing)
         dragonSnout.transform.setToTranslation(headX+MathUtils.sin(dragonFacing*MathUtils.degreesToRadians)*.58f,dragonY+.14f,headZ+MathUtils.cos(dragonFacing*MathUtils.degreesToRadians)*.58f)
         dragonSnout.transform.rotate(Vector3.Y,dragonFacing)
@@ -2260,9 +2286,9 @@ class DemonGame : ApplicationAdapter() {
         dragonHornRight.transform.rotate(Vector3.X,180f)
         dragonEyeLeft.transform.setToTranslation(headX-.28f,dragonY+.42f,headZ+.28f)
         dragonEyeRight.transform.setToTranslation(headX+.28f,dragonY+.42f,headZ+.28f)
-        dragonWingLeft.transform.setToTranslation(dragonX-1.15f,dragonY+.35f,dragonZ)
+        dragonWingLeft.transform.setToTranslation(dragonX-1.15f * dragonGrowth,dragonY+.35f * dragonGrowth,dragonZ)
         dragonWingLeft.transform.rotate(Vector3.Z,35f+MathUtils.sin(time*5.5f)*24f)
-        dragonWingRight.transform.setToTranslation(dragonX+1.15f,dragonY+.35f,dragonZ)
+        dragonWingRight.transform.setToTranslation(dragonX+1.15f * dragonGrowth,dragonY+.35f * dragonGrowth,dragonZ)
         dragonWingRight.transform.rotate(Vector3.Z,-35f-MathUtils.sin(time*5.5f)*24f)
         dragonTail.transform.setToTranslation(dragonX,dragonY-.08f,dragonZ+2.45f)
         dragonTail.transform.rotate(Vector3.X,90f)
@@ -2532,6 +2558,8 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("weatherIndex",when(weather) {"آرام"->0;"بارانی"->1;"مه‌آلود"->2;else->3})
             .putInteger("policyFocus",policyFocus).putInteger("civilizationAge",civilizationAge).putInteger("seasonIndex",when(season) {"بهار"->0;"تابستان"->1;"پاییز"->2;else->3})
             .putInteger("dragonlingCount", additionalDragonlings.size.coerceIn(0, 5))
+            .putInteger("dragonAgeDays", dragonAgeDays).putInteger("dragonHunger", dragonHunger)
+            .putInteger("dragonBond", dragonBond)
             .putInteger("forestHealth", advancedSystems.forestHealth)
             .putInteger("dragonTemperament", advancedSystems.dragonTemperament)
             .putInteger("enemyAdaptation", advancedSystems.enemyAdaptation)
@@ -2569,6 +2597,9 @@ class DemonGame : ApplicationAdapter() {
         dynastyGeneration=p.getInteger("dynastyGeneration",dynastyGeneration)
         weather=when(p.getInteger("weatherIndex",0)) {1->"بارانی";2->"مه‌آلود";3->"طوفانی";else->"آرام"}
         season=when(p.getInteger("seasonIndex",0)) {1->"تابستان";2->"پاییز";3->"زمستان";else->"بهار"}
+        dragonAgeDays = p.getInteger("dragonAgeDays", 1).coerceIn(1, 3650)
+        dragonHunger = p.getInteger("dragonHunger", 18).coerceIn(0, 100)
+        dragonBond = p.getInteger("dragonBond", 55).coerceIn(0, 100)
         advancedSystems.restore(
             p.getInteger("forestHealth", 82),
             p.getInteger("dragonTemperament", 64),
