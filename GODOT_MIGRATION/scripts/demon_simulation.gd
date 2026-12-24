@@ -26,6 +26,11 @@ var faction_state: Dictionary = {
 }
 var military: Array[Dictionary] = []
 var territory_count: int = 1
+var house_count: int = 2
+var farm_count: int = 1
+var tower_count: int = 0
+var mine_count: int = 0
+var barracks_count: int = 0
 var ruler_power_multiplier: float = 10.0
 var dragon_hunger: float = 15.0
 var weather: String = "Clear"
@@ -180,7 +185,8 @@ func _simulate_economy() -> void:
             continue
         match person.job:
             "farmer":
-                food += 1.1 if season != 3 else 0.45
+                if farm_count > 0:
+                    food += (1.1 if season != 3 else 0.45) * float(farm_count)
             "woodcutter":
                 wood += 0.75
             "builder":
@@ -194,7 +200,8 @@ func _simulate_economy() -> void:
                     gold += 1.0
                     _log("Scout returned with a small trade find.")
             "miner":
-                stone += 0.8
+                if mine_count > 0:
+                    stone += 0.8 * float(mine_count)
             "merchant":
                 if wood >= 2.0:
                     wood -= 2.0
@@ -243,15 +250,18 @@ func build(building: String) -> bool:
                 return false
             wood -= 15.0
             stone -= 5.0
+            house_count += 1
         "farm":
             if wood < 10.0:
                 return false
             wood -= 10.0
+            farm_count += 1
         "tower":
             if wood < 12.0 or stone < 12.0:
                 return false
             wood -= 12.0
             stone -= 12.0
+            tower_count += 1
         "dragon_nest":
             if wood < 20.0 or stone < 15.0:
                 return false
@@ -262,11 +272,13 @@ func build(building: String) -> bool:
                 return false
             wood -= 12.0
             stone -= 8.0
+            mine_count += 1
         "barracks":
             if wood < 18.0 or stone < 15.0:
                 return false
             wood -= 18.0
             stone -= 15.0
+            barracks_count += 1
             military.append({"id": military.size() + 1, "type": "guard", "health": 100.0, "fatigue": 0.0, "state": "patrolling", "alive": true})
         _:
             return false
@@ -377,6 +389,8 @@ func to_save_data() -> Dictionary:
 		"faction_state": faction_state.duplicate(true),
 		"military": military.duplicate(true), "territory_count": territory_count,
 		"ruler_power_multiplier": ruler_power_multiplier, "dragon_hunger": dragon_hunger,
+		"house_count": house_count, "farm_count": farm_count, "tower_count": tower_count,
+		"mine_count": mine_count, "barracks_count": barracks_count,
 		"weather": weather, "siege_damage": siege_damage,
 		"people": people.duplicate(true), "elapsed": elapsed,
 		"event_log": event_log.duplicate()
@@ -385,7 +399,7 @@ func to_save_data() -> Dictionary:
 func load_save_data(data: Dictionary) -> bool:
 	if int(data.get("save_version", 0)) < 1:
 		return false
-	var numeric_fields := ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "job_cursor", "threat", "territory_count", "ruler_power_multiplier", "dragon_hunger", "siege_damage", "elapsed"]
+	var numeric_fields := ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "job_cursor", "threat", "territory_count", "ruler_power_multiplier", "dragon_hunger", "house_count", "farm_count", "tower_count", "mine_count", "barracks_count", "siege_damage", "elapsed"]
 	for key in numeric_fields:
 		if data.has(key):
 			set(key, data[key])
