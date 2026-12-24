@@ -3,7 +3,9 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Demon.UnityPrototype.Editor
 {
@@ -11,11 +13,16 @@ namespace Demon.UnityPrototype.Editor
     {
         public static void BuildApk()
         {
+            const string scenePath = "Assets/Scenes/DemonBootstrap.unity";
             const string output = "Build/Demon-unity-prototype.apk";
+            Directory.CreateDirectory("Assets/Scenes");
             Directory.CreateDirectory("Build");
 
-            // Keep the migration prototype installable alongside the current LibGDX app.
-            // Do not change the production application ID until signing compatibility is proven.
+            // Unity player builds need a real scene in the build list.
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, scenePath);
+
+            // Keep this prototype separate until production signing compatibility is proven.
             PlayerSettings.companyName = "Demon";
             PlayerSettings.productName = "Demon Unity Prototype";
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.demon.realm.unityprototype");
@@ -26,14 +33,13 @@ namespace Demon.UnityPrototype.Editor
 
             var options = new BuildPlayerOptions
             {
-                scenes = Array.Empty<string>(),
+                scenes = new[] { scenePath },
                 locationPathName = output,
                 target = BuildTarget.Android,
                 options = BuildOptions.Development
             };
 
-            // The prototype creates its scene from RuntimeInitializeOnLoadMethod,
-            // so an empty scene list is intentional.
+            // DemonBootstrap creates the runtime world from RuntimeInitializeOnLoadMethod.
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
                 throw new Exception("Unity Android build failed: " + report.summary.result +
