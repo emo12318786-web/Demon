@@ -412,7 +412,7 @@ func _process(delta: float) -> void:
 			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
 		if faction_label:
 			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger]
-	var dragon := get_node_or_null("Dragon")
+	var dragon := get_node_or_null("Dragon") as Node3D
 	if selected_unit and selected_unit.name == "PlayerRuler":
 		selected_unit.position = selected_unit.position.move_toward(ruler_target, delta * 6.0)
 	if dragon:
