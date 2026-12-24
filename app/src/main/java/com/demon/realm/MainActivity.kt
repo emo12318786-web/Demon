@@ -123,11 +123,12 @@ private class DemonHudView(activity: MainActivity, private val game: DemonGame) 
             c.drawText("گزارش قلمرو  •  ${eventLog.size} رویداد",22*s,panelTop+22*s,p)
             p.color=Color.WHITE; p.textSize=10*s; p.typeface=Typeface.create("sans-serif",Typeface.NORMAL)
             c.drawText("مردم ${game.people}  |  دشمن ${game.enemyCount}  |  سلامت دیوار ${game.villageWallHealth}%  |  شهرت ${game.realmReputation}",22*s,panelTop+41*s,p)
-            c.drawText("برای بستن گزارش، پایین صفحه را لمس کن  •  آخرین رویدادها",22*s,panelTop+58*s,p)
+            c.drawText("اژدها: سن ${game.dragonAge} روز  •  گرسنگی ${game.dragonHungerLevel}%  •  پیوند ${game.dragonBondLevel}%",22*s,panelTop+58*s,p)
+            c.drawText("برای بستن گزارش، پایین صفحه را لمس کن  •  آخرین رویدادها",22*s,panelTop+75*s,p)
             val visibleRows = 7
             val rows = eventLog.drop(logScroll).take(visibleRows)
             rows.forEachIndexed { i, item ->
-                val y=panelTop+(80+i*21)*s
+                val y=panelTop+(94+i*19)*s
                 p.color=if(i==0) Color.rgb(255,220,145) else Color.rgb(225,232,239)
                 c.drawText(item.take(110),22*s,y,p)
             }
