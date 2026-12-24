@@ -15,6 +15,9 @@ var morale: float = 75.0
 var tech_level: int = 1
 var dragon_count: int = 1
 var dragon_eggs: int = 0
+var has_dragon_nest: bool = false
+var job_cursor: int = 0
+const ERAS := ["Stone Age", "Iron Age", "Medieval", "Gunpowder", "Industrial", "Modern"]
 var threat: float = 10.0
 var diplomacy: Dictionary = {"Northhold": 50.0, "Ashvale": 50.0}
 var people: Array[Dictionary] = []
@@ -118,7 +121,7 @@ func _simulate_diplomacy() -> void:
         diplomacy[faction] = clampf(float(diplomacy[faction]) + randf_range(-0.15, 0.15), 0.0, 100.0)
 
 func _simulate_dragons() -> void:
-    if dragon_count < 4 and dragon_eggs == 0 and day % 20 == 0 and food > 20.0:
+    if has_dragon_nest and dragon_count < 4 and dragon_eggs == 0 and day % 20 == 0 and food > 20.0:
         dragon_eggs = 1
         _log("A dragon laid an egg in its nest.")
     if dragon_eggs > 0 and day % 28 == 0:
@@ -172,7 +175,7 @@ func research() -> bool:
     gold -= cost
     wood -= cost * 0.5
     tech_level += 1
-    _log("Technology advanced to era %d." % tech_level)
+    _log("Technology advanced: %s." % era_name())
     return true
 
 func trade(give: String, amount: float, receive: String) -> bool:
@@ -186,6 +189,30 @@ func trade(give: String, amount: float, receive: String) -> bool:
     set(receive, float(get(receive)) + amount * 0.5)
     _log("Trade completed: %s for %s." % [give, receive])
     return true
+
+func cycle_job() -> void:
+    if people.is_empty():
+        return
+    job_cursor = (job_cursor + 1) % JOBS.size()
+    for i in range(people.size()):
+        if people[i].alive:
+            people[i].job = JOBS[(i + job_cursor) % JOBS.size()]
+    _log("Work roles reassigned.")
+
+func negotiate() -> void:
+    for faction in diplomacy.keys():
+        diplomacy[faction] = clampf(float(diplomacy[faction]) + randf_range(3.0, 8.0), 0.0, 100.0)
+    gold = maxf(0.0, gold - 2.0)
+    _log("Envoys negotiated with neighboring factions.")
+
+func diplomacy_summary() -> String:
+    var parts: Array[String] = []
+    for faction in diplomacy.keys():
+        parts.append("%s %d%%" % [faction, int(diplomacy[faction])])
+    return " | ".join(parts)
+
+func era_name() -> String:
+    return ERAS[mini(maxi(tech_level - 1, 0), ERAS.size() - 1)]
 
 func has_variable_resource(resource: String) -> bool:
     return resource in ["food", "wood", "stone", "gold"]
