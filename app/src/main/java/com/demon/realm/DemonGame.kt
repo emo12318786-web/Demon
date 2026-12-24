@@ -1648,7 +1648,42 @@ class DemonGame : ApplicationAdapter() {
                 addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
                 food-=5;water-=4;status="خانواده‌ای تازه در قلمرو متولد شد."
             }
-            if(day%5==0) { worldAwayProgress++; realmReputation++; if(worldAwayProgress%3==0) gold+=5 }
+            // A scarcity-driven local market: prices react to the realm's actual stock.
+            if (day % 5 == 0) {
+                val foodPrice = when { food < 20 -> 5; food < 60 -> 3; food > 180 -> 1; else -> 2 }
+                val woodPrice = when { wood < 20 -> 4; wood < 60 -> 3; wood > 180 -> 1; else -> 2 }
+                if (food > 35 && wood > 20) {
+                    val foodSold = minOf(8 + land, (food - 20).coerceAtLeast(0))
+                    val woodSold = minOf(5 + land / 2, (wood - 12).coerceAtLeast(0))
+                    food = (food - foodSold).coerceAtLeast(0)
+                    wood = (wood - woodSold).coerceAtLeast(0)
+                    gold = (gold + foodSold * foodPrice / 2 + woodSold * woodPrice / 2).coerceAtMost(9999)
+                    status = "بازار پویا معامله کرد: $foodSold غذا و $woodSold چوب فروخته شد؛ قیمت‌ها با کمبود منابع تنظیم شدند."
+                } else if (gold >= 5 && (food < 25 || wood < 18)) {
+                    val boughtFood = if (food < 25) minOf(12, gold / 2) else 0
+                    val boughtWood = if (wood < 18) minOf(6, (gold - boughtFood * 2).coerceAtLeast(0) / 3) else 0
+                    food = (food + boughtFood).coerceAtMost(9999)
+                    wood = (wood + boughtWood).coerceAtMost(9999)
+                    gold = (gold - boughtFood * 2 - boughtWood * 3).coerceAtLeast(0)
+                    status = "بازار کمبود انبار را جبران کرد: $boughtFood غذا و $boughtWood چوب خریداری شد."
+                }
+                worldAwayProgress++
+                realmReputation++
+                if(worldAwayProgress%3==0) gold=(gold+5).coerceAtMost(9999)
+            }
+            // Upkeep and specialist progression make population/economy choices consequential.
+            if (day % 2 == 0) {
+                val guards = people3d.count { it.kind == "guard" }
+                val scoutsNow = people3d.count { it.kind == "scout" }
+                val upkeep = (guards / 12 + scoutsNow / 15).coerceAtMost(12)
+                gold = (gold - upkeep).coerceAtLeast(0)
+                if (guards > 0 && food > 0) food = (food - maxOf(1, guards / 18)).coerceAtLeast(0)
+                if (gold < 8 && guards > 12) {
+                    happiness = (happiness - 1).coerceAtLeast(0)
+                    status = "هزینهٔ نگهداری سپاه خزانه را تحت فشار گذاشت؛ تجارت یا کاهش هزینه لازم است."
+                }
+                if (scoutsNow >= 3 && day % 4 == 0) research = (research + 1).coerceAtMost(999)
+            }
             if(day%7==0 && people3d.size>=25 && happiness>=55) heirReady=true
             // Autonomous policy director reacts to real shortages and threats each game week.
             if(day%7==0) {
