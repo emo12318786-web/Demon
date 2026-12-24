@@ -9,6 +9,7 @@ var selected_unit: Node3D
 var status_label: Label
 var event_label: Label
 var faction_label: Label
+var population_label: Label
 var units: Array[Node3D] = []
 const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
 var simulation = SIMULATION_SCRIPT.new()
@@ -244,6 +245,10 @@ func _build_ui() -> void:
 	faction_label = Label.new()
 	faction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(faction_label)
+	population_label = Label.new()
+	population_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	population_label.add_theme_color_override("font_color", Color(0.72, 0.92, 0.78))
+	column.add_child(population_label)
 
 
 func _add_action_button(parent: HBoxContainer, text_value: String, callback: Callable) -> void:
@@ -414,6 +419,8 @@ func _process(delta: float) -> void:
 			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
 		if faction_label:
 			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger]
+		if population_label:
+			population_label.text = _population_report()
 	var dragon := get_node_or_null("Dragon") as Node3D
 	if selected_unit and selected_unit.name == "PlayerRuler":
 		selected_unit.position = selected_unit.position.move_toward(ruler_target, delta * 6.0)
@@ -442,6 +449,35 @@ func _process(delta: float) -> void:
 			wings[0].rotation.z = sin(day_time * 7.0) * 0.32
 			wings[1].rotation.z = -sin(day_time * 7.0) * 0.32
 
+
+func _population_report() -> String:
+	var working := 0
+	var resting := 0
+	var hungry := 0
+	var socializing := 0
+	var children := 0
+	var explorers := 0
+	var living := 0
+	for person in simulation.people:
+		if not bool(person.get("alive", true)):
+			continue
+		living += 1
+		var age := int(person.get("age", 18))
+		if age < 13:
+			children += 1
+		var goal := str(person.get("goal", "work"))
+		match goal:
+			"rest":
+				resting += 1
+			"find_food":
+				hungry += 1
+			"socialize":
+				socializing += 1
+			"explore":
+				explorers += 1
+			_:
+				working += 1
+	return "LIVING REALM | Residents %d | Children %d\nAI goals: Work %d • Rest %d • Find food %d • Social %d • Explore %d" % [living, children, working, resting, hungry, socializing, explorers]
 
 func _simulate_actor_combat(delta: float) -> void:
 	var raider := get_node_or_null("Raider") as Node3D
