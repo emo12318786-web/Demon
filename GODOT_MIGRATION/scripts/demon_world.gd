@@ -11,6 +11,12 @@ var units: Array[Node3D] = []
 const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
 var simulation = SIMULATION_SCRIPT.new()
 var hud_elapsed := 0.0
+var camera_pivot: Node3D
+var game_camera: Camera3D
+var drag_active := false
+var last_pointer := Vector2.ZERO
+var moved_pointer := false
+var ruler_target := Vector3.ZERO
 
 func _ready() -> void:
 	_build_environment()
@@ -195,16 +201,16 @@ func _build_ui() -> void:
 	column.add_child(info)
 
 func _setup_camera() -> void:
-	var pivot := Node3D.new()
-	pivot.name = "CameraPivot"
-	pivot.position = Vector3(0, 0, 0)
-	add_child(pivot)
-	var camera := Camera3D.new()
-	camera.position = Vector3(28, 25, 34)
-	pivot.add_child(camera)
+	camera_pivot = Node3D.new()
+	camera_pivot.name = "CameraPivot"
+	camera_pivot.position = Vector3.ZERO
+	add_child(camera_pivot)
+	game_camera = Camera3D.new()
+	game_camera.position = Vector3(28, 25, 34)
+	camera_pivot.add_child(game_camera)
 	# Node3D.look_at() requires the camera to be inside the scene tree.
-	camera.look_at(Vector3(0, 0, 0), Vector3.UP)
-	camera.current = true
+	game_camera.look_at(Vector3.ZERO, Vector3.UP)
+	game_camera.current = true
 
 func _process(delta: float) -> void:
 	day_time += delta
@@ -217,6 +223,8 @@ func _process(delta: float) -> void:
 			selected_text = "\\nSelected: %s | HP: 100 | Goal: %s" % [selected_unit.name, "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
 		status_label.text = simulation.summary() + selected_text
 	var dragon := get_node_or_null("Dragon")
+	if selected_unit and selected_unit.name == "PlayerRuler":
+		selected_unit.position = selected_unit.position.move_toward(ruler_target, delta * 6.0)
 	if dragon:
 		dragon.position.x = 6.0 + sin(day_time * 0.28) * 9.0
 		dragon.position.z = -2.0 + cos(day_time * 0.2) * 6.0
@@ -229,27 +237,71 @@ func _process(delta: float) -> void:
 			unit.position.z += cos(day_time * 0.28 + i) * delta * 0.25
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed:
-		_select_nearest_unit(event.position)
-	elif event is InputEventMouseButton and event.pressed:
-		_select_nearest_unit(event.position)
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			drag_active = true
+			last_pointer = event.position
+			moved_pointer = false
+		else:
+			drag_active = false
+			if not moved_pointer:
+				_handle_tap(event.position)
+	elif event is InputEventScreenDrag:
+		if drag_active:
+			_orbit_camera(event.position - last_pointer)
+			last_pointer = event.position
+			moved_pointer = true
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			drag_active = true
+			last_pointer = event.position
+			moved_pointer = false
+		else:
+			drag_active = false
+			if not moved_pointer:
+				_handle_tap(event.position)
+	elif event is InputEventMouseMotion and drag_active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_orbit_camera(event.position - last_pointer)
+		last_pointer = event.position
+		moved_pointer = true
 
-func _select_nearest_unit(screen_pos: Vector2) -> void:
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
+func _orbit_camera(delta: Vector2) -> void:
+	if camera_pivot == null or game_camera == null:
 		return
-	var origin := camera.project_ray_origin(screen_pos)
-	var direction := camera.project_ray_normal(screen_pos)
-	var nearest: Node3D
-	var best := INF
-	for unit in units:
-		var distance := origin.distance_to(unit.global_position)
-		var projected := camera.unproject_position(unit.global_position + Vector3.UP)
-		var screen_distance := projected.distance_to(screen_pos)
-		if screen_distance < 65.0 and distance < best:
-			best = distance
-			nearest = unit
+	camera_pivot.rotation.y -= delta.x * 0.006
+	var offset := game_camera.position
+	offset = offset.rotated(Vector3.UP, -delta.x * 0.006)
+	offset.y = clampf(offset.y - delta.y * 0.12, 12.0, 42.0)
+	game_camera.position = offset
+	game_camera.look_at(camera_pivot.global_position, Vector3.UP)
+
+func _handle_tap(screen_pos: Vector2) -> void:
+	var nearest := _find_nearest_unit(screen_pos)
 	if nearest:
 		selected_unit = nearest
 		if status_label:
-			status_label.text = "%s\\n%s" % [simulation.summary(), "Selected: %s | HP: 100 | State: %s" % [nearest.name, "idle"]]
+			status_label.text = simulation.summary() + "\nSelected: %s" % nearest.name
+		return
+	if game_camera:
+		var origin := game_camera.project_ray_origin(screen_pos)
+		var direction := game_camera.project_ray_normal(screen_pos)
+		if absf(direction.y) > 0.001:
+			var distance := -origin.y / direction.y
+			if distance > 0.0:
+				var point := origin + direction * distance
+				if absf(point.x) < WORLD_SIZE * 0.48 and absf(point.z) < WORLD_SIZE * 0.48:
+					ruler_target = Vector3(point.x, 0.0, point.z)
+
+func _find_nearest_unit(screen_pos: Vector2) -> Node3D:
+	if game_camera == null:
+		return null
+	var nearest: Node3D
+	var best := INF
+	for unit in units:
+		if not is_instance_valid(unit):
+			continue
+		var distance := game_camera.unproject_position(unit.global_position + Vector3.UP).distance_to(screen_pos)
+		if distance < 65.0 and distance < best:
+			best = distance
+			nearest = unit
+	return nearest
