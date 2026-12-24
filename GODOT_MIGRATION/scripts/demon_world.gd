@@ -297,7 +297,7 @@ func _process(delta: float) -> void:
 		hud_elapsed = 0.0
 		var selected_text := ""
 		if selected_unit:
-			selected_text = "\\nSelected: %s | HP: 100 | Goal: %s" % [selected_unit.name, "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
+			selected_text = "\nSelected: %s | HP: 100 | Goal: %s" % [selected_unit.name, "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
 		status_label.text = simulation.summary() + selected_text
 	var dragon := get_node_or_null("Dragon")
 	if selected_unit and selected_unit.name == "PlayerRuler":
@@ -347,7 +347,6 @@ func _orbit_camera(delta: Vector2) -> void:
 		return
 	camera_pivot.rotation.y -= delta.x * 0.006
 	var offset := game_camera.position
-	offset = offset.rotated(Vector3.UP, -delta.x * 0.006)
 	offset.y = clampf(offset.y - delta.y * 0.12, 12.0, 42.0)
 	game_camera.position = offset
 	game_camera.look_at(camera_pivot.global_position, Vector3.UP)
