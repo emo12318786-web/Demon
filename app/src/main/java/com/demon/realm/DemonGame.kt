@@ -272,7 +272,17 @@ class DemonGame : ApplicationAdapter() {
     val enemyAdaptation: Int get() = advancedSystems.enemyAdaptation
     private var weather = "آرام"
     private var policyFocus = 0
+    // Persistent simulation state for social unrest, rival diplomacy, migration and realm chronicle.
+    private var strikeCooldownDays = 0
+    private var rivalBorderPressure = 0
+    private var migrationCount = 0
+    private val realmChronicle = ArrayDeque<String>()
     private val castleParts = mutableListOf<ModelInstance>()
+
+    private fun recordRealmHistory(entry: String) {
+        realmChronicle.addLast("روز $day: $entry")
+        while (realmChronicle.size > 12) realmChronicle.removeFirst()
+    }
     private val villageWalls = mutableListOf<VillageWallSegment>()
     private var lastTick = 0f
     private var time = 0f
@@ -1685,6 +1695,55 @@ class DemonGame : ApplicationAdapter() {
                 if (scoutsNow >= 3 && day % 4 == 0) research = (research + 1).coerceAtMost(999)
             }
             if(day%7==0 && people3d.size>=25 && happiness>=55) heirReady=true
+
+            // Social unrest is a real production penalty and can end when living conditions recover.
+            if (strikeCooldownDays > 0) strikeCooldownDays--
+            val workersNow = people3d.count { it.kind == "worker" }
+            if (strikeCooldownDays == 0 && workersNow >= 6 && (food < 18 || water < 15 || happiness < 28)) {
+                strikeCooldownDays = 3
+                val lostWork = maxOf(1, workersNow / 8)
+                wood = (wood - lostWork).coerceAtLeast(0)
+                stone = (stone - lostWork / 2).coerceAtLeast(0)
+                happiness = (happiness - 2).coerceAtLeast(0)
+                status = "اعتصاب کارگران: کمبود غذا، آب یا رضایت، تولید را برای چند روز مختل کرد."
+                recordRealmHistory("اعتصاب کارگران به‌دلیل شرایط نامناسب زندگی")
+            } else if (strikeCooldownDays == 0 && happiness >= 65 && food >= 30 && water >= 25 && day % 6 == 0) {
+                wood = (wood + maxOf(1, workersNow / 6)).coerceAtMost(9999)
+                stone = (stone + maxOf(1, workersNow / 10)).coerceAtMost(9999)
+            }
+
+            // Neighboring realms change pressure based on military strength and diplomacy.
+            if (day % 5 == 0) {
+                rivalBorderPressure = (rivalBorderPressure + if (army < 10 || castleHp < 35) 2 else -1).coerceIn(0, 20)
+                if (rivalBorderPressure >= 8) {
+                    if (allies > 0 && gold >= 4) {
+                        gold = (gold - 4).coerceAtLeast(0)
+                        rivalBorderPressure = (rivalBorderPressure - 4).coerceAtLeast(0)
+                        status = "شورای دیپلماسی با پرداخت هزینه، تنش مرزی را کاهش داد."
+                        recordRealmHistory("توافق دیپلماتیک و کاهش تنش مرزی")
+                    } else {
+                        val damage = if (castleHp < 50) 3 else 1
+                        castleHp = (castleHp - damage).coerceAtLeast(0)
+                        happiness = (happiness - 1).coerceAtLeast(0)
+                        status = "تنش مرزی بالا رفت؛ همسایگان به مرزهای ضعیف فشار آوردند."
+                        recordRealmHistory("افزایش تنش مرزی با قلمروهای همسایه")
+                    }
+                }
+            }
+
+            // Refugees migrate into a prosperous realm; people consume resources and join the workforce.
+            if (day % 9 == 0 && people3d.size < 180 && food >= 35 && water >= 30 && happiness >= 45) {
+                val arrivals = if (allies > 2) 2 else 1
+                repeat(minOf(arrivals, 180 - people3d.size)) {
+                    addPerson("worker", Random.nextFloat() * 18f - 9f, Random.nextFloat() * 18f - 9f)
+                }
+                food = (food - arrivals * 3).coerceAtLeast(0)
+                water = (water - arrivals * 2).coerceAtLeast(0)
+                migrationCount += arrivals
+                status = "$arrivals پناهنده به قلمرو مهاجرت کردند و به نیروی کار پیوستند."
+                recordRealmHistory("مهاجرت $arrivals نفر به قلمرو؛ جمع مهاجران $migrationCount")
+            }
+
             // Autonomous policy director reacts to real shortages and threats each game week.
             if(day%7==0) {
                 policyFocus = when {
@@ -2476,6 +2535,10 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("forestHealth", advancedSystems.forestHealth)
             .putInteger("dragonTemperament", advancedSystems.dragonTemperament)
             .putInteger("enemyAdaptation", advancedSystems.enemyAdaptation)
+            .putInteger("strikeCooldownDays", strikeCooldownDays)
+            .putInteger("rivalBorderPressure", rivalBorderPressure)
+            .putInteger("migrationCount", migrationCount)
+            .putString("realmChronicle", realmChronicle.joinToString("\\n"))
             .putString("minedVoxelIds", minedVoxelIds.joinToString(","))
             .putString("placedVoxelBlocks", voxelBlocks.filter { it.placedByPlayer }
                 .joinToString(";") { "${it.kind}|${it.x}|${it.z}|${it.id}" })
@@ -2511,6 +2574,11 @@ class DemonGame : ApplicationAdapter() {
             p.getInteger("dragonTemperament", 64),
             p.getInteger("enemyAdaptation", 0)
         )
+        strikeCooldownDays = p.getInteger("strikeCooldownDays", 0).coerceIn(0, 3)
+        rivalBorderPressure = p.getInteger("rivalBorderPressure", 0).coerceIn(0, 20)
+        migrationCount = p.getInteger("migrationCount", 0).coerceAtLeast(0)
+        realmChronicle.clear()
+        p.getString("realmChronicle", "").split("\\n").filter { it.isNotBlank() }.takeLast(12).forEach { realmChronicle.addLast(it) }
         val count=p.getInteger("people",people3d.size).coerceIn(15,180)
         while(people3d.size>count) people3d.removeAt(people3d.lastIndex)
         while(people3d.size<count) addPerson("worker",Random.nextFloat()*10f-5f,Random.nextFloat()*10f-5f)
