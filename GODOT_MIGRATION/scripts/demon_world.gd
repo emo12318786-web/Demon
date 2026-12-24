@@ -202,6 +202,8 @@ func _build_ui() -> void:
 	_add_action_button(actions, "Research", _on_research)
 	_add_action_button(actions, "Farm", _on_build_farm)
 	_add_action_button(actions, "Dragon Nest", _on_build_nest)
+	_add_action_button(actions, "Mine", _on_build_mine)
+	_add_action_button(actions, "Barracks", _on_build_barracks)
 	var actions2 := HBoxContainer.new()
 	column.add_child(actions2)
 	_add_action_button(actions2, "Trade", _on_trade)
@@ -210,6 +212,8 @@ func _build_ui() -> void:
 	_add_action_button(actions2, "Load", _on_load)
 	_add_action_button(actions2, "Jobs", _on_cycle_job)
 	_add_action_button(actions2, "Diplomacy", _on_diplomacy)
+	_add_action_button(actions2, "Dragon Attack", _on_dragon_attack)
+	_add_action_button(actions2, "Conquer", _on_conquer)
 	var info := Label.new()
 	info.text = "Drag to orbit; tap ground to move ruler"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
@@ -260,6 +264,33 @@ func _on_diplomacy() -> void:
 	simulation.negotiate()
 	_log_to_hud("Diplomacy: " + simulation.diplomacy_summary())
 
+func _on_build_mine() -> void:
+	if simulation.build("mine"):
+		_box(self, "Mine_%d" % simulation.day, Vector3(-24, 0.8, -24), Vector3(5, 1.6, 4), _mat(Color(0.28, 0.28, 0.30)))
+		_log_to_hud("Mine built; miner jobs produce stone.")
+	else:
+		_log_to_hud("Need 12 wood and 8 stone.")
+
+func _on_build_barracks() -> void:
+	if simulation.build("barracks"):
+		_build_house(Vector3(-20, 0, 12), _mat(Color(0.32, 0.30, 0.28)), _mat(Color(0.20, 0.13, 0.12)), "Barracks_%d" % simulation.day)
+		_log_to_hud("Barracks built; a guard unit joined the roster.")
+	else:
+		_log_to_hud("Need 18 wood and 15 stone.")
+
+func _on_dragon_attack() -> void:
+	if not simulation.dragon_attack():
+		_log_to_hud("The dragon needs to be hungry enough to attack.")
+	else:
+		_log_to_hud("Dragon strike complete. " + simulation.summary())
+
+func _on_conquer() -> void:
+	for faction in simulation.faction_state.keys():
+		if simulation.conquer_faction(faction):
+			_log_to_hud("Conquest succeeded. " + simulation.summary())
+			return
+	_log_to_hud("Conquest unavailable: enemy army too strong or relations not low enough.")
+
 func _on_research() -> void:
 	if not simulation.research():
 		_log_to_hud("Research needs more gold and wood.")
@@ -287,7 +318,7 @@ func _on_attack() -> void:
 
 func _on_save() -> void:
 	var cfg := ConfigFile.new()
-	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "has_dragon_nest", "threat"]:
+	for key in ["day", "season", "hour", "food", "wood", "stone", "gold", "population", "morale", "tech_level", "dragon_count", "dragon_eggs", "has_dragon_nest", "threat", "territory_count", "dragon_hunger", "weather", "siege_damage"]:
 		cfg.set_value("world", key, simulation.get(key))
 	var err := cfg.save("user://demon_save.cfg")
 	_log_to_hud("Local save complete." if err == OK else "Save failed.")
