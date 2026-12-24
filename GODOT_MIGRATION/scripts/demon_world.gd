@@ -8,6 +8,7 @@ var day_time := 0.0
 var selected_unit: Node3D
 var status_label: Label
 var event_label: Label
+var faction_label: Label
 var units: Array[Node3D] = []
 const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
 var simulation = SIMULATION_SCRIPT.new()
@@ -233,6 +234,9 @@ func _build_ui() -> void:
 	event_label.text = "Realm events: awaiting reports"
 	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(event_label)
+	faction_label = Label.new()
+	faction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(faction_label)
 
 
 func _add_action_button(parent: HBoxContainer, text_value: String, callback: Callable) -> void:
@@ -392,6 +396,8 @@ func _process(delta: float) -> void:
 		status_label.text = simulation.summary() + selected_text
 		if event_label and not simulation.event_log.is_empty():
 			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
+		if faction_label:
+			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger]
 	var dragon := get_node_or_null("Dragon")
 	if selected_unit and selected_unit.name == "PlayerRuler":
 		selected_unit.position = selected_unit.position.move_toward(ruler_target, delta * 6.0)
