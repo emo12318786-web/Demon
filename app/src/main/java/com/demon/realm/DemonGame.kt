@@ -176,6 +176,7 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var armModel: Model
     private lateinit var shadowModel: Model
     private val scene = mutableListOf<ModelInstance>()
+    private val biomeModels = mutableListOf<Model>()
     // Era-specific meshes are replaced on each transition and rebuilt after loading a save.
     private val civilizationVisuals = mutableListOf<ModelInstance>()
     private val civilizationVisualModels = mutableListOf<Model>()
@@ -669,11 +670,73 @@ class DemonGame : ApplicationAdapter() {
         dragonLegBackLeft = ModelInstance(dragonLegModel)
         dragonLegBackRight = ModelInstance(dragonLegModel)
         repeat(15) { addPerson(if(it%3==0) "scout" else if(it%3==1) "guard" else "worker", Random.nextFloat()*12f-6f, Random.nextFloat()*12f-6f) }
+        createBiomeLandmarks(attr)
         createVoxelWorld()
         loadSave()
         // Recreate offspring recorded in the save after their shared meshes are initialized.
         repeat(Gdx.app.getPreferences("demon-save").getInteger("dragonlingCount", 0).coerceIn(0, 5)) {
             additionalDragonlings.add(createDragonling(18f + it * 1.4f, -24f - it * 1.1f))
+        }
+    }
+
+    private fun addBiomePart(model: Model, x: Float, y: Float, z: Float, sx: Float = 1f, sy: Float = 1f, sz: Float = 1f) {
+        biomeModels.add(model)
+        val instance = ModelInstance(model)
+        instance.transform.setToTranslation(x, y, z)
+        instance.transform.scale(sx, sy, sz)
+        scene.add(instance)
+    }
+
+    // Distinct, explorable landmarks make the distant regions readable and give resource blocks
+    // different distributions by biome. These are actual 3D objects, not event-log descriptions.
+    private fun createBiomeLandmarks(attr: Long) {
+        val darkStone = Material(ColorAttribute.createDiffuse(Color.valueOf("34313a")))
+        val ruinStone = Material(ColorAttribute.createDiffuse(Color.valueOf("77716a")))
+        val lava = Material(ColorAttribute.createDiffuse(Color.valueOf("ff512f")))
+        val leaf = Material(ColorAttribute.createDiffuse(Color.valueOf("285743")))
+        val trunk = Material(ColorAttribute.createDiffuse(Color.valueOf("4c3025")))
+
+        // Volcanic ridge with a visible lava vent and scattered basalt blocks.
+        addBiomePart(builder.createCone(15f, 17f, 15f, 8, darkStone, attr), 58f, 7.5f, -58f)
+        addBiomePart(box(4.5f, .8f, 4.5f, Color.valueOf("ff512f"), attr), 58f, 15.2f, -58f)
+        addBiomePart(box(1.4f, .5f, 1.4f, Color.valueOf("ffd05a"), attr), 56.8f, 15.8f, -58.3f)
+        addBiomePart(box(3f, 2f, 3f, Color.valueOf("3b3339"), attr), 48f, 1f, -54f)
+        addBiomePart(box(2.4f, 1.5f, 2.4f, Color.valueOf("3b3339"), attr), 67f, .75f, -63f)
+
+        // Abandoned ruin: broken columns and a fallen lintel.
+        addBiomePart(box(1.2f, 5.5f, 1.2f, Color.valueOf("77716a"), attr), -64f, 2.75f, -36f)
+        addBiomePart(box(1.2f, 3.2f, 1.2f, Color.valueOf("77716a"), attr), -56f, 1.6f, -36f)
+        addBiomePart(box(8.5f, .9f, 1.5f, Color.valueOf("77716a"), attr), -60f, 5.1f, -36f)
+        addBiomePart(box(3f, 1f, 2f, Color.valueOf("625c58"), attr), -67f, .5f, -31f)
+        addBiomePart(box(2.5f, .8f, 2.5f, Color.valueOf("625c58"), attr), -53f, .4f, -40f)
+
+        // Ancient world tree, built from stacked cubes so its silhouette matches the voxel style.
+        addBiomePart(box(4f, 14f, 4f, Color.valueOf("4c3025"), attr), 62f, 7f, 47f)
+        addBiomePart(box(12f, 8f, 12f, Color.valueOf("285743"), attr), 62f, 17f, 47f)
+        addBiomePart(box(8f, 6f, 8f, Color.valueOf("326b4b"), attr), 57f, 22f, 45f)
+        addBiomePart(box(8f, 6f, 8f, Color.valueOf("326b4b"), attr), 67f, 22f, 49f)
+        addBiomePart(box(.8f, .8f, .8f, Color.valueOf("e8bd54"), attr), 59f, 20f, 41f)
+        addBiomePart(box(.8f, .8f, .8f, Color.valueOf("e8bd54"), attr), 65f, 18f, 52f)
+
+        // Cave mouth: a dark opening framed by blocky rock pillars.
+        addBiomePart(box(8f, 7f, 1.2f, Color.valueOf("181820"), attr), -58f, 3.5f, 55f)
+        addBiomePart(box(2f, 7f, 2.2f, Color.valueOf("55545c"), attr), -63f, 3.5f, 55f)
+        addBiomePart(box(2f, 7f, 2.2f, Color.valueOf("55545c"), attr), -53f, 3.5f, 55f)
+        addBiomePart(box(12f, 1.8f, 2.5f, Color.valueOf("66616b"), attr), -58f, 7.5f, 55f)
+        addBiomePart(box(1f, 1f, 1f, Color.valueOf("55d9e8"), attr), -60f, 1.1f, 53.8f)
+        addBiomePart(box(1f, 1f, 1f, Color.valueOf("55d9e8"), attr), -56f, 1.1f, 53.8f)
+
+        // Floating island with a block-built underside, a small grove and a crystal landmark.
+        addBiomePart(box(13f, 2f, 12f, Color.valueOf("6c765a"), attr), 0f, 24f, -78f)
+        addBiomePart(box(10f, 2f, 9f, Color.valueOf("56525c"), attr), 0f, 21.8f, -78f)
+        addBiomePart(box(7f, 2f, 6f, Color.valueOf("45424d"), attr), 0f, 19.8f, -78f)
+        addBiomePart(box(1.2f, 4f, 1.2f, Color.valueOf("49352e"), attr), -3f, 27f, -79f)
+        addBiomePart(box(4f, 3f, 4f, Color.valueOf("35584a"), attr), -3f, 30f, -79f)
+        addBiomePart(box(1.2f, 1.2f, 1.2f, Color.valueOf("55d9e8"), attr), 3f, 26f, -76f)
+
+        // A stone crossing marks the route between the home region and distant biomes.
+        repeat(9) { i ->
+            addBiomePart(box(3.2f, .3f, 1.8f, Color.valueOf("8b8177"), attr), -12f + i * 3f, .18f, 36f)
         }
     }
 
@@ -692,13 +755,19 @@ class DemonGame : ApplicationAdapter() {
                 z = rng.nextInt(-86, 87).toFloat()
                 attempts++
             } while (attempts < 30 && kotlin.math.abs(x) < 23f && kotlin.math.abs(z) < 23f)
-            val kind = when (index % 12) {
-                0 -> "iron"
-                1 -> "gold"
-                2 -> "crystal"
-                in 3..6 -> "stone"
-                in 7..9 -> "wood"
-                else -> "dirt"
+            val kind = when {
+                z < -52f && x > 30f -> when (index % 3) { 0 -> "crystal"; 1 -> "gold"; else -> "stone" }
+                x < -45f && z < -15f -> if (index % 2 == 0) "crystal" else "iron"
+                z > 40f -> if (index % 3 == 0) "wood" else "dirt"
+                x > 40f -> if (index % 2 == 0) "iron" else "stone"
+                else -> when (index % 12) {
+                    0 -> "iron"
+                    1 -> "gold"
+                    2 -> "crystal"
+                    in 3..6 -> "stone"
+                    in 7..9 -> "wood"
+                    else -> "dirt"
+                }
             }
             val id = "natural-$index"
             if (id !in minedVoxelIds) addVoxelBlock(id, kind, x, z, false)
@@ -2432,6 +2501,7 @@ class DemonGame : ApplicationAdapter() {
         batch.dispose()
         listOf(groundModel,tileA,tileB,voxelWoodBlockModel,voxelDirtBlockModel,voxelCrystalBlockModel,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,workerMarkerModel,guardMarkerModel,scoutMarkerModel,rainDropModel,snowFlakeModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
         civilizationVisualModels.forEach { it.dispose() }
+        biomeModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
     }
 }
