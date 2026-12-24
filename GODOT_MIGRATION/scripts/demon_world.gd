@@ -200,12 +200,16 @@ func _build_ui() -> void:
 	_add_action_button(actions, "House", _on_build_house)
 	_add_action_button(actions, "Tower", _on_build_tower)
 	_add_action_button(actions, "Research", _on_research)
+	_add_action_button(actions, "Farm", _on_build_farm)
+	_add_action_button(actions, "Dragon Nest", _on_build_nest)
 	var actions2 := HBoxContainer.new()
 	column.add_child(actions2)
 	_add_action_button(actions2, "Trade", _on_trade)
 	_add_action_button(actions2, "Attack", _on_attack)
 	_add_action_button(actions2, "Save", _on_save)
 	_add_action_button(actions2, "Load", _on_load)
+	_add_action_button(actions2, "Jobs", _on_cycle_job)
+	_add_action_button(actions2, "Diplomacy", _on_diplomacy)
 	var info := Label.new()
 	info.text = "Drag to orbit; tap ground to move ruler"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
@@ -230,6 +234,31 @@ func _on_build_tower() -> void:
 		_box(self, "DefenseTower_%d" % simulation.day, Vector3(randf_range(-18, 18), 2.0, randf_range(7, 22)), Vector3(2.4, 4.0, 2.4), _mat(Color(0.25, 0.27, 0.28)))
 	else:
 		_log_to_hud("Need 12 wood and 12 stone.")
+
+
+func _on_build_farm() -> void:
+	if simulation.build("farm"):
+		_box(self, "Farm_%d" % simulation.day, Vector3(randf_range(-20, 20), 0.05, randf_range(12, 24)), Vector3(8, 0.1, 6), _mat(Color(0.31, 0.23, 0.12)))
+		_log_to_hud("Farm established; food production improves as farmers work.")
+	else:
+		_log_to_hud("Need 10 wood to build a farm.")
+
+func _on_build_nest() -> void:
+	if simulation.build("dragon_nest"):
+		var nest := _box(self, "DragonNest_%d" % simulation.day, Vector3(15, 0.35, -24), Vector3(4, 0.7, 4), _mat(Color(0.25, 0.16, 0.12)))
+		_box(nest, "NestRim", Vector3(0, 0.5, 0), Vector3(3.0, 0.25, 3.0), _mat(Color(0.39, 0.24, 0.14)))
+		simulation.has_dragon_nest = true
+		_log_to_hud("Dragon nest built.")
+	else:
+		_log_to_hud("Need 20 wood and 15 stone.")
+
+func _on_cycle_job() -> void:
+	simulation.cycle_job()
+	_log_to_hud("Work assignments rotated. " + simulation.summary())
+
+func _on_diplomacy() -> void:
+	simulation.negotiate()
+	_log_to_hud("Diplomacy: " + simulation.diplomacy_summary())
 
 func _on_research() -> void:
 	if not simulation.research():
