@@ -3,10 +3,11 @@ extends Node3D
 # First playable migration slice. This is intentionally isolated from the shipped LibGDX app.
 # World systems will be replaced/expanded incrementally after the Android export is verified.
 
-const WORLD_SIZE := 72.0
+const WORLD_SIZE := 180.0
 var day_time := 0.0
 var selected_unit: Node3D
 var status_label: Label
+var event_label: Label
 var units: Array[Node3D] = []
 const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
 var simulation = SIMULATION_SCRIPT.new()
@@ -111,9 +112,9 @@ func _build_house(pos: Vector3, wall_mat: Material, roof_mat: Material, label: S
 func _build_forest() -> void:
 	var trunk_mat := _mat(Color(0.24, 0.15, 0.09))
 	var leaf_mat := _mat(Color(0.12, 0.25, 0.15))
-	for i in range(30):
-		var x := -30.0 + float((i * 17) % 61)
-		var z := -30.0 + float((i * 23) % 61)
+	for i in range(100):
+		var x := -82.0 + float((i * 37) % 165)
+		var z := -82.0 + float((i * 53) % 165)
 		if absf(x) < 17.0 and z > -24.0 and z < 20.0:
 			continue
 		var tree := Node3D.new()
@@ -218,6 +219,10 @@ func _build_ui() -> void:
 	info.text = "Drag to orbit; tap ground to move ruler"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
 	column.add_child(info)
+	event_label = Label.new()
+	event_label.text = "Realm events: awaiting reports"
+	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(event_label)
 
 
 func _add_action_button(parent: HBoxContainer, text_value: String, callback: Callable) -> void:
@@ -359,6 +364,8 @@ func _process(delta: float) -> void:
 		if selected_unit:
 			selected_text = "\nSelected: %s | HP: 100 | Goal: %s" % [selected_unit.name, "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
 		status_label.text = simulation.summary() + selected_text
+		if event_label and not simulation.event_log.is_empty():
+			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
 	var dragon := get_node_or_null("Dragon")
 	if selected_unit and selected_unit.name == "PlayerRuler":
 		selected_unit.position = selected_unit.position.move_toward(ruler_target, delta * 6.0)
