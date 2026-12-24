@@ -9,11 +9,20 @@ permissions:
 jobs:
   build-unity-android:
     name: Build Unity Android prototype
-    if: ${{ secrets.UNITY_LICENSE != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Check Unity license secret
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "Missing repository Actions secret UNITY_LICENSE. Add a valid Unity license XML as this secret, then rerun this workflow."
+            exit 1
+          fi
 
       - name: Build Android APK with Unity
         uses: game-ci/unity-builder@v4
