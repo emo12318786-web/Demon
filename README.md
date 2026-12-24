@@ -1,20 +1,25 @@
-# DEMON — Android kingdom survival prototype
+# DEMON — Android kingdom survival game
 
-You are the Demon ruler. The whole realm fears your power. Build an empire, gather resources, expand territory, and conquer weaker rival outposts. Workers build and gather autonomously, guards patrol and defend, and scouts explore for supplies.
+Demon is an Android kingdom-survival project focused on autonomous villagers, guards, exploration, combat, and a roaming dragon.
 
-## Engine tracks
+## Engine status — important
 
-- **Current release baseline:** Kotlin + LibGDX on `main`. Keep this branch intact while the next engine is evaluated.
-- **Unity migration prototype:** see [`UNITY_MIGRATION/README.md`](UNITY_MIGRATION/README.md) on the `unity-migration-prototype` branch. This is a separate early prototype, not yet a tested replacement APK.
+- **Current installable release baseline:** Kotlin + LibGDX. The existing **Build Demon APK** workflow still builds this engine.
+- **Unity migration project:** [UNITY_MIGRATION/](UNITY_MIGRATION/README.md) is now included on `main`, with a Unity project manifest, prototype gameplay scripts, and a dedicated Unity Android build workflow.
+- **Unity APK status:** not yet confirmed built or tested. The Unity workflow requires a repository Actions secret named `UNITY_LICENSE`. Run **Build Demon Unity Prototype APK** from the Actions tab after configuring that secret. A successful run should publish the `Demon-Unity-Prototype-APK` artifact.
+- The Unity prototype uses package ID `com.demon.realm.unityprototype` so it can be tested side-by-side with the existing game. It is intentionally **not** signed or identified as an update to the current production app. Do not uninstall the current game or expect this prototype to update it.
 
-## Build the current LibGDX APK with GitHub Actions
+## Build the existing LibGDX APK
 
-1. Open the repository's Actions tab and allow workflows if GitHub asks.
-2. Open the **Build Demon APK** workflow and press **Run workflow**, or push a commit to `main`.
-3. When the run succeeds, open it and download the **Demon-debug-APK** artifact. Extract the downloaded ZIP; install `app-debug.apk` on Android.
+1. Open the repository's Actions tab.
+2. Run **Build Demon APK**.
+3. Download the `Demon-debug-APK` artifact from a successful run and extract `app-debug.apk`.
 
-## Notes
+## Build the Unity migration prototype
 
-- Current baseline has touch controls, autonomous worker/scout/guard behaviours, and local save.
-- The current baseline runs offline and saves progress locally.
-- The APK is not included in source; GitHub Actions builds it.
+1. Configure a valid Unity license in repository Actions secrets as `UNITY_LICENSE`.
+2. Open Actions and run **Build Demon Unity Prototype APK**.
+3. Confirm the run completes successfully, then download `Demon-Unity-Prototype-APK`.
+4. Install it as a separate prototype. It is not a replacement for the existing save/signature-compatible release.
+
+The Unity project must pass an actual Unity Editor import, Android build, and on-device test before it can be called the new game engine release. See [UNITY_MIGRATION/README.md](UNITY_MIGRATION/README.md) for scope and known gaps.
