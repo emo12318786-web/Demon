@@ -23,7 +23,17 @@ var state: Dictionary = {
 	"innovation": 0.0, "dragon_fitness": 50.0, "dragon_nesting_safety": 50.0,
 	"wildfire_pressure": 0.0, "river_floodplain": 60.0, "fishery_health": 50.0,
 	"livestock_health": 70.0, "road_wear": 0.0, "supply_chain": 50.0,
-	"realm_resilience": 50.0
+	"realm_resilience": 50.0,
+	"family_stability": 60.0, "birth_readiness": 0.0, "child_welfare": 60.0,
+	"food_spoilage": 0.0, "water_demand": 0.0, "water_reserve": 80.0,
+	"building_maintenance": 70.0, "construction_capacity": 1.0, "repair_backlog": 0.0,
+	"caravan_safety": 50.0, "caravan_profit": 0.0, "trade_disruption": 0.0,
+	"guard_coverage": 0.0, "army_readiness": 50.0, "weapon_effectiveness": 10.0,
+	"armor_effectiveness": 10.0, "siege_defense": 10.0, "enemy_intelligence": 0.0,
+	"dragon_breeding_readiness": 0.0, "egg_incubation": 0.0, "dragon_recovery": 50.0,
+	"citizen_trust": 60.0, "job_match": 50.0, "workplace_safety": 60.0,
+	"resource_waste": 0.0, "winter_risk": 0.0, "settlement_growth": 0.0,
+	"emergency_readiness": 20.0, "long_term_planning": 10.0
 }
 
 func tick(sim: Object) -> void:
@@ -183,6 +193,66 @@ func tick(sim: Object) -> void:
 		sim.set("unrest", minf(100.0, float(sim.get("unrest")) + 0.5))
 	if float(state.realm_resilience) > 80.0 and tick_count % 48 == 0:
 		sim.set("stability", minf(100.0, float(sim.get("stability")) + 0.2))
+
+
+	# 61–90: family life, water/food logistics, construction, trade and military readiness.
+	state.family_stability = clampf(45.0 + loyalty * 0.25 + happiness * 0.25 - unrest * 0.35 - float(state.housing_pressure) * 0.15, 0.0, 100.0)
+	state.birth_readiness = clampf((fertility if sim.get("fertility") != null else 50.0) * 0.45 + float(state.food_security) * 0.35 + float(state.family_stability) * 0.2 - float(state.disease_containment < 25.0) * 20.0, 0.0, 100.0)
+	state.child_welfare = clampf(float(state.food_security) * 0.4 + float(state.medical_capacity) * 0.25 + float(state.housing_pressure) * -0.25 + happiness * 0.1, 0.0, 100.0)
+	state.food_spoilage = clampf(100.0 - float(state.winter_stores) * 0.25 - float(sim.get("granary_level")) * 8.0 + (15.0 if season == 1 else 0.0), 0.0, 100.0)
+	state.water_demand = clampf(float(population) * 2.0 + float(farms) * 3.0 + float(livestock) * 0.8, 0.0, 100.0)
+	state.water_reserve = clampf(float(state.river) + float(sim.get("water")) * 0.35 - float(state.water_demand) * 0.2 - float(state.drought_pressure) * 0.25, 0.0, 100.0)
+	state.building_maintenance = clampf(65.0 + float(sim.get("wood")) * 0.15 + float(sim.get("stone")) * 0.2 - float(state.road_wear) * 0.2 - float(sim.get("siege_damage")) * 0.3, 0.0, 100.0)
+	state.construction_capacity = clampf(1.0 + float(sim.get("tech_level")) * 0.35 + float(state.labor_efficiency) / 40.0, 1.0, 12.0)
+	state.repair_backlog = clampf(float(sim.get("siege_damage")) * 0.5 + float(state.road_wear) * 0.3 + maxf(0.0, 50.0 - float(state.building_maintenance)) * 0.2, 0.0, 100.0)
+	state.caravan_safety = clampf(float(state.trade_reliability) * 0.5 + float(state.scout_coverage) * 0.25 + float(state.guard_coverage) * 0.25 - threat * 0.2, 0.0, 100.0)
+	state.caravan_profit = clampf(float(routes) * float(state.caravan_safety) * 0.025 + float(state.market_demand) * 0.03 - float(state.trade_disruption) * 0.2, 0.0, 100.0)
+	state.trade_disruption = clampf(threat * 0.25 + float(state.road_wear) * 0.35 + float(state.flood_pressure) * 0.3 - float(state.scout_coverage) * 0.2, 0.0, 100.0)
+	state.guard_coverage = clampf(float(patrol) * 0.45 + float(sim.get("military").size()) * 4.0 + float(sim.get("tower_count")) * 6.0, 0.0, 100.0)
+	state.army_readiness = clampf(float(sim.get("army_morale")) * 0.3 + float(state.army_supply) * 0.3 + float(sim.get("training")) * 0.2 + float(state.weapon_stock) * 0.1 + float(state.armor_stock) * 0.1, 0.0, 100.0)
+	state.weapon_effectiveness = clampf(float(sim.get("weapon_level")) * 8.0 + float(state.weapon_stock) * 0.25 + float(state.innovation) * 0.15, 0.0, 100.0)
+	state.armor_effectiveness = clampf(float(sim.get("armor_level")) * 8.0 + float(state.armor_stock) * 0.25 + float(state.craft_quality) * 0.15, 0.0, 100.0)
+	state.siege_defense = clampf(float(state.wall_integrity) * 0.45 + float(state.siege_readiness) * 0.2 + float(state.guard_coverage) * 0.25 + float(sim.get("trap_count")) * 2.0, 0.0, 100.0)
+	state.enemy_intelligence = clampf(threat * 0.25 + float(sim.get("enemy_adaptation")) * 0.3 + float(state.enemy_supply) * 0.2 - float(state.spy_cover) * 0.25, 0.0, 100.0)
+	state.dragon_breeding_readiness = clampf(float(sim.get("dragon_health")) * 0.3 + float(state.dragon_nesting_safety) * 0.35 + float(state.dragon_fitness) * 0.25 + float(dragon_bond) * 0.1, 0.0, 100.0)
+	state.egg_incubation = clampf(float(sim.get("dragon_eggs")) * 18.0 + float(state.dragon_nesting_safety) * 0.35 + float(state.dragon_fitness) * 0.2, 0.0, 100.0)
+	state.dragon_recovery = clampf(float(sim.get("dragon_health")) * 0.65 + (100.0 - dragon_hunger) * 0.35, 0.0, 100.0)
+	state.citizen_trust = clampf(float(state.public_order) * 0.3 + loyalty * 0.25 + reputation * 0.2 + float(state.public_services) * 0.25 - float(state.tax_burden) * 0.2, 0.0, 100.0)
+	state.job_match = clampf(50.0 + float(sim.get("tech_level")) * 3.0 + float(state.labor_efficiency) * 0.25 - float(state.worker_fatigue) * 0.2, 0.0, 100.0)
+	state.workplace_safety = clampf(65.0 + float(sim.get("law_level")) * 3.0 + float(state.public_services) * 0.15 - float(state.fire_risk) * 0.35 - float(state.enemy_intelligence) * 0.15, 0.0, 100.0)
+	state.resource_waste = clampf(float(state.food_spoilage) * 0.3 + float(state.road_wear) * 0.25 + float(state.trade_disruption) * 0.25 + float(state.worker_fatigue) * 0.2, 0.0, 100.0)
+	state.winter_risk = clampf((100.0 - float(state.winter_stores)) * 0.35 + (100.0 - float(state.water_reserve)) * 0.25 + float(state.disease_risk) * 0.2 + float(state.housing_pressure) * 0.2, 0.0, 100.0)
+	state.settlement_growth = clampf(float(state.birth_readiness) * 0.35 + float(state.migration_welcome) * 0.3 + float(state.child_welfare) * 0.2 + float(state.food_security) * 0.15 - float(state.housing_pressure) * 0.25, 0.0, 100.0)
+	state.emergency_readiness = clampf(float(state.fire_response) * 0.25 + float(state.medical_capacity) * 0.25 + float(state.siege_defense) * 0.25 + float(state.water_reserve) * 0.25, 0.0, 100.0)
+	state.long_term_planning = clampf(float(state.innovation) * 0.25 + float(state.research) * 0.15 + float(state.realm_resilience) * 0.3 + float(state.emergency_readiness) * 0.3, 0.0, 100.0)
+	if tick_count % 24 == 0:
+		if float(state.food_spoilage) > 65.0 and float(sim.get("food")) > 0.0:
+			sim.set("food", maxf(0.0, float(sim.get("food")) - minf(1.0, float(sim.get("food")) * 0.01)))
+		if float(state.water_reserve) < 20.0 and float(sim.get("water")) > 0.0:
+			sim.set("water", maxf(0.0, float(sim.get("water")) - 1.0))
+		if float(state.building_maintenance) < 30.0 and float(sim.get("wood")) >= 1.0 and float(sim.get("stone")) >= 1.0:
+			sim.set("wood", float(sim.get("wood")) - 1.0)
+			sim.set("stone", float(sim.get("stone")) - 1.0)
+			sim.set("siege_damage", maxf(0.0, float(sim.get("siege_damage")) - 0.5))
+			sim.call("_log", "Workers used stored materials to repair damaged defenses.")
+		if routes > 0 and float(state.caravan_safety) > 60.0:
+			sim.set("gold", float(sim.get("gold")) + float(routes) * 0.25)
+		elif routes > 0 and float(state.caravan_safety) < 20.0:
+			sim.set("gold", maxf(0.0, float(sim.get("gold")) - 0.5))
+			sim.call("_log", "A dangerous trade route lost goods to raiders.")
+	if tick_count % 48 == 0 and float(state.birth_readiness) > 78.0 and population < int(sim.get("housing_capacity")) and float(sim.get("food")) > float(population) * 4.0:
+		var family_ready := false
+		for resident in sim.get("people"):
+			if bool(resident.get("alive", true)) and int(resident.get("age", 18)) >= 18 and int(resident.get("age", 18)) <= 38:
+				family_ready = true
+				break
+		if family_ready:
+			if sim.has_method("_add_resident"):
+				sim.call("_add_resident", "Newborn", "farmer", 0, "curious")
+				sim.call("_log", "A new child was born into a stable, well-provisioned family.")
+	if tick_count % 24 == 0 and float(state.dragon_breeding_readiness) > 85.0 and int(sim.get("dragon_count")) > 0 and int(sim.get("dragon_eggs")) == 0 and bool(sim.get("has_dragon_nest")):
+		sim.set("dragon_eggs", 1)
+		sim.call("_log", "The dragon laid an egg in the protected nest.")
 
 func to_save_data() -> Dictionary:
 	return state.duplicate(true)
