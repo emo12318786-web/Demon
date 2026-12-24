@@ -23,7 +23,7 @@ var moved_pointer := false
 var first_person_view := false
 var camera_pitch := 0.0
 var realm_project_cursor := 0
-const REALM_PROJECTS := ["sanitation", "housing", "trade_route", "road", "fortification", "library", "hospital", "granary", "blacksmith", "market", "irrigation", "festival", "livestock", "law", "armor", "siege_engine", "treaty", "scouts", "trap", "artifact"]
+const REALM_PROJECTS := ["sanitation", "housing", "trade_route", "road", "fortification", "library", "hospital", "granary", "blacksmith", "market", "irrigation", "festival", "livestock", "fishing", "harbor", "law", "armor", "siege_engine", "treaty", "scouts", "spy_network", "trap", "dragon_training", "tax_relief", "raise_taxes", "artifact"]
 var ruler_target := Vector3.ZERO
 
 func _ready() -> void:
