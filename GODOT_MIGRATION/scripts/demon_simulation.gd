@@ -370,7 +370,7 @@ func has_variable_resource(resource: String) -> bool:
     return resource in ["food", "wood", "stone", "gold"]
 
 func summary() -> String:
-    return "Day %d | Pop %d | Food %.0f | Wood %.0f | Stone %.0f | Gold %.0f | %s | Dragons %d | Land %d | Weather %s" % [day, population, food, wood, stone, gold, era_name(), dragon_count, territory_count, weather]
+    return "Day %d | Pop %d | Food %.0f | Wood %.0f | Stone %.0f | Gold %.0f | %s | Dragons %d | Land %d | Farms %d | Mines %d | Weather %s" % [day, population, food, wood, stone, gold, era_name(), dragon_count, territory_count, farm_count, mine_count, weather]
 
 func _log(message: String) -> void:
     event_log.append("Day %d: %s" % [day, message])
@@ -407,8 +407,11 @@ func load_save_data(data: Dictionary) -> bool:
 		if data.has(key):
 			set(key, data[key])
 	for key in ["diplomacy", "faction_state", "military", "people"]:
-		if data.has(key) and data[key] is Dictionary or (data.has(key) and data[key] is Array):
-			set(key, data[key].duplicate(true))
+		if not data.has(key):
+			continue
+		var value = data[key]
+		if value is Dictionary or value is Array:
+			set(key, value.duplicate(true))
 	if data.has("event_log") and data["event_log"] is Array:
 		event_log.clear()
 		for entry in data["event_log"]:
