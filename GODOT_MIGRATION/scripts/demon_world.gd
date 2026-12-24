@@ -13,6 +13,7 @@ var units: Array[Node3D] = []
 const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
 var simulation = SIMULATION_SCRIPT.new()
 var hud_elapsed := 0.0
+var combat_elapsed := 0.0
 var camera_pivot: Node3D
 var game_camera: Camera3D
 var drag_active := false
@@ -137,9 +138,13 @@ func _build_units() -> void:
 		var unit := _make_unit("Villager_%d" % (i + 1), Color(0.72, 0.57, 0.34), Vector3(-7.0 + i * 3.5, 0, 2.0 + (i % 2) * 2.0))
 		units.append(unit)
 	var ruler := _make_unit("PlayerRuler", Color(0.18, 0.48, 0.88), Vector3(0, 0, 0))
+	ruler.set_meta("hp", 1000.0)
+	ruler.set_meta("max_hp", 1000.0)
 	units.append(ruler)
 	selected_unit = ruler
 	var raider := _make_unit("Raider", Color(0.68, 0.15, 0.12), Vector3(0, 0, 27))
+	raider.set_meta("hp", 100.0)
+	raider.set_meta("max_hp", 100.0)
 	units.append(raider)
 	var dragon := MeshInstance3D.new()
 	dragon.name = "Dragon"
@@ -329,11 +334,16 @@ func _on_attack() -> void:
 	if selected_unit.global_position.distance_to(raider.global_position) > 18.0:
 		_log_to_hud("Move closer to the raider.")
 		return
-	raider.queue_free()
-	units.erase(raider)
-	simulation.threat = maxf(0.0, simulation.threat - 20.0)
-	simulation.gold += 8.0
-	simulation._log("Ruler defeated a raider and recovered 8 gold.")
+	var damage := 100.0 * simulation.ruler_power_multiplier / 10.0
+	raider.set_meta("hp", maxf(0.0, float(raider.get_meta("hp", 100.0)) - damage))
+	if float(raider.get_meta("hp", 0.0)) <= 0.0:
+		raider.queue_free()
+		units.erase(raider)
+		simulation.threat = maxf(0.0, simulation.threat - 20.0)
+		simulation.gold += 8.0
+		simulation._log("Ruler defeated a raider and recovered 8 gold.")
+	else:
+		_log_to_hud("Ruler strike hit for %.0f damage." % damage)
 
 func _on_save() -> void:
 	var cfg := ConfigFile.new()
@@ -388,11 +398,15 @@ func _process(delta: float) -> void:
 	day_time += delta
 	simulation.tick(delta)
 	hud_elapsed += delta
+	combat_elapsed += delta
+	if combat_elapsed >= 1.0:
+		combat_elapsed = 0.0
+		_simulate_actor_combat(delta)
 	if status_label and hud_elapsed >= 1.0:
 		hud_elapsed = 0.0
 		var selected_text := ""
 		if selected_unit:
-			selected_text = "\nSelected: %s | HP: 100 | Goal: %s" % [selected_unit.name, "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
+			selected_text = "\nSelected: %s | HP: %.0f/%.0f | Goal: %s" % [selected_unit.name, float(selected_unit.get_meta("hp", 100.0)), float(selected_unit.get_meta("max_hp", 100.0)), "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
 		status_label.text = simulation.summary() + selected_text
 		if event_label and not simulation.event_log.is_empty():
 			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
@@ -425,6 +439,25 @@ func _process(delta: float) -> void:
 		if wings.size() == 2:
 			wings[0].rotation.z = sin(day_time * 7.0) * 0.32
 			wings[1].rotation.z = -sin(day_time * 7.0) * 0.32
+
+
+func _simulate_actor_combat(delta: float) -> void:
+	var raider := get_node_or_null("Raider") as Node3D
+	var ruler := get_node_or_null("PlayerRuler") as Node3D
+	if raider == null or ruler == null:
+		return
+	var distance := raider.global_position.distance_to(ruler.global_position)
+	if distance > 2.4:
+		var direction := ruler.global_position - raider.global_position
+		direction.y = 0.0
+		if direction.length_squared() > 0.01:
+			raider.position += direction.normalized() * delta * 1.2
+			raider.look_at(Vector3(ruler.global_position.x, raider.global_position.y, ruler.global_position.z), Vector3.UP)
+	else:
+		var next_hp := maxf(0.0, float(ruler.get_meta("hp", 1000.0)) - delta * 10.0)
+		ruler.set_meta("hp", next_hp)
+		if next_hp <= 0.0:
+			simulation._log("The ruler was defeated. Reload a save to continue.")
 
 func _job_target(job: String, index: int) -> Vector3:
 	var lane := float(index % 5) * 2.2
