@@ -29,6 +29,8 @@ private data class RealmResident(val homeX: Float, val homeZ: Float, var x: Floa
 private data class RealmTraveller(val realm: Int, var progress: Float, var direction: Float, val body: ModelInstance, val head: ModelInstance)
 private data class Cavalry3D(var x: Float, var z: Float, var cooldown: Float, val horse: ModelInstance, val neck: ModelInstance, val head: ModelInstance, val rider: ModelInstance, val riderHead: ModelInstance)
 private data class Dragonling3D(var x: Float, var z: Float, var attackCooldown: Float = 0f, val body: ModelInstance, val head: ModelInstance, val wingLeft: ModelInstance, val wingRight: ModelInstance, val tail: ModelInstance)
+private data class TreeSway3D(val instance: ModelInstance, val x: Float, val y: Float, val z: Float, val scaleX: Float, val scaleY: Float, val scaleZ: Float, val phase: Float)
+
 private data class VoxelBlock3D(
     val id: String,
     val kind: String,
@@ -94,6 +96,7 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var rainDropModel: Model
     private lateinit var snowFlakeModel: Model
     private val rainParticles = mutableListOf<ModelInstance>()
+    private val treeSwayInstances = mutableListOf<TreeSway3D>()
     private val snowParticles = mutableListOf<ModelInstance>()
     private lateinit var stonePaverModel: Model
     private lateinit var bushModel: Model
@@ -132,6 +135,7 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var treeModel: Model
     private lateinit var treeTrunkModel: Model
     private lateinit var treeCrownModel: Model
+    private lateinit var treeUpperCrownModel: Model
     private lateinit var windowGlowModel: Model
     private lateinit var bannerModel: Model
     private lateinit var roadModel: Model
@@ -517,11 +521,11 @@ class DemonGame : ApplicationAdapter() {
         blackMagicModel = sphere(2.2f,Color.valueOf("5a176f"),attr)
         magicInstance = ModelInstance(blackMagicModel)
         orbModel = sphere(.95f, Color.valueOf("ff3157"), attr)
-        // Layered conifer silhouettes read more like a medieval forest than round toy trees.
-        // Voxel silhouettes: square trunks and stacked cubic leaf masses.
-        treeModel = box(2.15f,3.3f,2.15f,Color.valueOf("263f38"),attr)
-        treeTrunkModel = box(.48f,1.7f,.48f,Color.valueOf("49352e"),attr)
-        treeCrownModel = box(1.65f,2.15f,1.65f,Color.valueOf("35584a"),attr)
+        // Cinematic low-poly conifers: tapered foliage layers and a rounded bark trunk.
+        treeModel = builder.createCone(2.35f,3.5f,2.35f,9,Material(ColorAttribute.createDiffuse(Color.valueOf("263f38"))),attr)
+        treeTrunkModel = cylinder(.62f,1.85f,.62f,Color.valueOf("49352e"),attr)
+        treeCrownModel = builder.createCone(1.9f,2.55f,1.9f,9,Material(ColorAttribute.createDiffuse(Color.valueOf("35584a"))),attr)
+        treeUpperCrownModel = builder.createCone(1.42f,2.0f,1.42f,9,Material(ColorAttribute.createDiffuse(Color.valueOf("42684e"))),attr)
         windowGlowModel = box(.28f,.72f,.12f,Color.valueOf("e34b48"),attr)
         bannerModel = box(.12f,1.35f,.48f,Color.valueOf("84283f"),attr)
         roadModel = box(4.8f,.16f,90f,Color.valueOf("9b896d"),attr)
@@ -544,9 +548,9 @@ class DemonGame : ApplicationAdapter() {
         riderHeadModel = box(.5f,.5f,.5f,Color.valueOf("d7b08a"),attr)
         // Elongated torso reads as a dragon silhouette instead of a round football-like orb.
         // Dragon silhouette: defined torso, raised neck, jaw, glowing eyes, four legs and tapered tail.
-        dragonBodyModel = box(1.7f,1.25f,2.1f,Color.valueOf("30202b"),attr)
+        dragonBodyModel = sphere(.86f,Color.valueOf("30202b"),attr)
         dragonWingModel = builder.createCone(3.8f,.12f,2.6f,3,Material(ColorAttribute.createDiffuse(Color.valueOf("67243b"))),attr)
-        dragonHeadModel = box(1.0f,.82f,1.05f,Color.valueOf("49202e"),attr)
+        dragonHeadModel = sphere(.5f,Color.valueOf("49202e"),attr)
         dragonSnoutModel = box(.58f,.34f,.92f,Color.valueOf("783044"),attr)
         dragonHornModel = builder.createCone(.22f,.72f,.22f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("c6b7a2"))),attr)
         dragonSpikeModel = builder.createCone(.24f,.58f,.24f,5,Material(ColorAttribute.createDiffuse(Color.valueOf("bd394b"))),attr)
@@ -588,9 +592,18 @@ class DemonGame : ApplicationAdapter() {
             val awayFromRiver = !(x < -7f && x > -13f && kotlin.math.abs(z)<17f)
             if (awayFromKeep && awayFromRiver) {
                 val h = .85f + Random.nextFloat()*.9f
-                scene.add(ModelInstance(treeTrunkModel).apply { transform.setToTranslation(x,.82f,z); transform.scale(1f,h,1f) })
+                scene.add(ModelInstance(treeTrunkModel).apply { transform.setToTranslation(x,.82f*h,z); transform.scale(1f,h,1f) })
                 scene.add(ModelInstance(treeModel).apply { transform.setToTranslation(x,1.75f*h,z); transform.scale(.85f,h,.85f) })
-                scene.add(ModelInstance(treeCrownModel).apply { transform.setToTranslation(x-.28f,1.18f*h,z+.08f); transform.scale(.88f,1.05f,.88f) })
+                val lowerCrown = ModelInstance(treeCrownModel).apply {
+                    transform.setToTranslation(x-.12f,1.32f*h,z+.08f)
+                    transform.scale(.88f,1.05f,.88f)
+                }
+                scene.add(lowerCrown)
+                val upperY = 2.45f*h
+                val upperScale = .78f + Random.nextFloat()*.16f
+                val upperCrown = ModelInstance(treeUpperCrownModel)
+                scene.add(upperCrown)
+                treeSwayInstances.add(TreeSway3D(upperCrown,x,upperY,z,upperScale,.82f,upperScale,Random.nextFloat()*MathUtils.PI2))
                 if (i%2==0) scene.add(ModelInstance(bushModel).apply {
                     transform.setToTranslation(x+Random.nextFloat()*1.8f-.9f,.38f,z+Random.nextFloat()*1.8f-.9f)
                     transform.scale(.55f+Random.nextFloat()*.4f,.55f,.55f+Random.nextFloat()*.4f)
@@ -2192,6 +2205,12 @@ class DemonGame : ApplicationAdapter() {
         camera.viewportWidth=Gdx.graphics.width.toFloat();camera.viewportHeight=Gdx.graphics.height.toFloat()
         updateCameraFromInput()
         updateWeatherParticles(dt)
+        // A restrained wind animation keeps the forest alive without moving trunks or increasing draw calls.
+        treeSwayInstances.forEach { tree ->
+            tree.instance.transform.setToTranslation(tree.x,tree.y,tree.z)
+            tree.instance.transform.rotate(Vector3.Z,MathUtils.sin(time*1.15f+tree.phase)*1.6f)
+            tree.instance.transform.scale(tree.scaleX,tree.scaleY,tree.scaleZ)
+        }
         batch.begin(camera)
         scene.forEach { batch.render(it,env) }
         enemies.forEach { e ->
@@ -2676,7 +2695,7 @@ class DemonGame : ApplicationAdapter() {
 
     override fun dispose() {
         batch.dispose()
-        listOf(groundModel,tileA,tileB,voxelWoodBlockModel,voxelDirtBlockModel,voxelCrystalBlockModel,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,workerMarkerModel,guardMarkerModel,scoutMarkerModel,rainDropModel,snowFlakeModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
+        listOf(groundModel,tileA,tileB,voxelWoodBlockModel,voxelDirtBlockModel,voxelCrystalBlockModel,wallModel,platformModel,throneBaseModel,towerModel,towerDarkModel,towerFloorModel,houseRoofModel,doorModel,houseWindowModel,timberBeamModel,windowFrameModel,roofRidgeModel,farmFurrowModel,cropSproutModel,grassTuftModel,guardHelmetModel,guardShieldModel,guardWeaponModel,leatherStrapModel,workerMarkerModel,guardMarkerModel,scoutMarkerModel,rainDropModel,snowFlakeModel,stonePaverModel,bushModel,roofModel,spikeModel,enemyModel,defenseTowerModel,towerBaseModel,towerDeckModel,crenelModel,campModel,houseModel,fountainModel,farmModel,workshopModel,kitchenModel,villageWallModel,archerPostModel,boltModel,blackMagicModel,orbModel,treeModel,treeTrunkModel,treeCrownModel,treeUpperCrownModel,windowGlowModel,bannerModel,roadModel,mineModel,oreModel,ironOreModel,stoneOreModel,goldOreModel,forgeModel,forgeRoofModel,anvilModel,chimneyModel,horseBodyModel,horseHeadModel,riderModel,riderHeadModel,dragonBodyModel,dragonWingModel,dragonHeadModel,dragonSnoutModel,dragonHornModel,dragonSpikeModel,dragonTailModel,dragonNeckModel,dragonLegModel,dragonEyeModel,dragonJawModel,workerBody,guardBody,scoutBody,skinModel,legModel,armModel,shadowModel).forEach { it.dispose() }
         civilizationVisualModels.forEach { it.dispose() }
         biomeModels.forEach { it.dispose() }
         groundTexture.dispose(); stoneTexture.dispose(); woodTexture.dispose()
