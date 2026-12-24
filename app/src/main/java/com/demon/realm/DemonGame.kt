@@ -68,6 +68,8 @@ class DemonGame : ApplicationAdapter() {
     private lateinit var camera: PerspectiveCamera
     private lateinit var batch: ModelBatch
     private lateinit var env: Environment
+    private lateinit var warmSunLight: DirectionalLight
+    private lateinit var coolFillLight: DirectionalLight
     private lateinit var builder: ModelBuilder
     private lateinit var groundModel: Model
     private lateinit var groundTexture: Texture
@@ -453,10 +455,10 @@ class DemonGame : ApplicationAdapter() {
         env = Environment()
         // Dark-fantasy lighting: cool moonlight with a restrained warm key light.
         env.set(ColorAttribute(ColorAttribute.AmbientLight, .46f, .48f, .45f, 1f))
-        val warmSun = DirectionalLight().set(Color(.98f, .91f, .78f, 1f), Vector3(-.6f, -1f, -.4f))
-        val coolFill = DirectionalLight().set(Color(.25f, .22f, .28f, 1f), Vector3(.8f, -.45f, .2f))
-        env.add(warmSun)
-        env.add(coolFill)
+        warmSunLight = DirectionalLight().set(Color(.98f, .91f, .78f, 1f), Vector3(-.6f, -1f, -.4f))
+        coolFillLight = DirectionalLight().set(Color(.25f, .22f, .28f, 1f), Vector3(.8f, -.45f, .2f))
+        env.add(warmSunLight)
+        env.add(coolFillLight)
         camera = PerspectiveCamera(55f, Gdx.graphics.width.toFloat(), Gdx.graphics.height.toFloat())
         camera.position.set(0f, 64f, 32f)
         camera.lookAt(0f, 0f, 0f)
@@ -1492,7 +1494,10 @@ class DemonGame : ApplicationAdapter() {
         val cycle = ((time % 180f) / 180f) * MathUtils.PI2
         visualDaylight = .28f + .52f * ((MathUtils.sin(cycle - MathUtils.PI/2f) + 1f) * .5f)
         val ambient = env.get(ColorAttribute.AmbientLight) as ColorAttribute
-        ambient.color.set(.34f + visualDaylight*.48f, .36f + visualDaylight*.46f, .42f + visualDaylight*.38f, 1f)
+        ambient.color.set(.20f + visualDaylight*.58f, .23f + visualDaylight*.52f, .31f + visualDaylight*.42f, 1f)
+        // Sunlight warms the scene by day; cool fill light becomes dominant at night.
+        warmSunLight.color.set(.28f + visualDaylight*.70f, .30f + visualDaylight*.62f, .38f + visualDaylight*.48f, 1f)
+        coolFillLight.color.set(.20f + (1f-visualDaylight)*.24f, .22f + (1f-visualDaylight)*.25f, .34f + (1f-visualDaylight)*.34f, 1f)
         eventTimer += dt
         autoSaveTimer += dt
         dynastyTimer += dt
