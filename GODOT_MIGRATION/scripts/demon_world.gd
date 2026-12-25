@@ -128,7 +128,9 @@ func _build_grand_castle(stone: Material, dark_stone: Material, roof: Material) 
 	const wall_h := 8.5
 	var gate_mat := _mat(Color(0.13, 0.085, 0.055))
 	_box(self, "GrandCastle_NorthCurtain", Vector3(cx, wall_h * 0.5, cz - half_d), Vector3(half_w * 2.0, wall_h, 2.4), stone)
-	# Split the southern curtain to leave a real entrance beneath the gatehouse.\n\t_box(self, "GrandCastle_SouthCurtain_Left", Vector3(cx - 18.5, wall_h * 0.5, cz + half_d), Vector3(21.0, wall_h, 2.4), stone)\n\t_box(self, "GrandCastle_SouthCurtain_Right", Vector3(cx + 18.5, wall_h * 0.5, cz + half_d), Vector3(21.0, wall_h, 2.4), stone)
+	# Split the southern curtain to leave a real entrance beneath the gatehouse.
+	_box(self, "GrandCastle_SouthCurtain_Left", Vector3(cx - 18.5, wall_h * 0.5, cz + half_d), Vector3(21.0, wall_h, 2.4), stone)
+	_box(self, "GrandCastle_SouthCurtain_Right", Vector3(cx + 18.5, wall_h * 0.5, cz + half_d), Vector3(21.0, wall_h, 2.4), stone)
 	_box(self, "GrandCastle_WestCurtain", Vector3(cx - half_w, wall_h * 0.5, cz), Vector3(2.4, wall_h, half_d * 2.0), stone)
 	_box(self, "GrandCastle_EastCurtain", Vector3(cx + half_w, wall_h * 0.5, cz), Vector3(2.4, wall_h, half_d * 2.0), stone)
 	# Tall corner towers are cylindrical and capped by steep conical roofs.
@@ -169,7 +171,8 @@ func _build_grand_castle(stone: Material, dark_stone: Material, roof: Material) 
 		_box(self, "WestMerlon_%02d" % i, Vector3(cx - half_w, wall_h + 0.65, z), Vector3(2.5, 1.3, 1.25), dark_stone)
 		_box(self, "EastMerlon_%02d" % i, Vector3(cx + half_w, wall_h + 0.65, z), Vector3(2.5, 1.3, 1.25), dark_stone)
 	# Gatehouse projects out from the southern wall; twin towers flank a tall portcullis.
-	_box(self, "GatehouseBase_Left", Vector3(-5.0, 3.6, cz + half_d + 1.5), Vector3(4.2, 7.2, 8.0), dark_stone)\n\t_box(self, "GatehouseBase_Right", Vector3(5.0, 3.6, cz + half_d + 1.5), Vector3(4.2, 7.2, 8.0), dark_stone)
+	_box(self, "GatehouseBase_Left", Vector3(-5.0, 3.6, cz + half_d + 1.5), Vector3(4.2, 7.2, 8.0), dark_stone)
+	_box(self, "GatehouseBase_Right", Vector3(5.0, 3.6, cz + half_d + 1.5), Vector3(4.2, 7.2, 8.0), dark_stone)
 	_box(self, "GatehouseArchDark", Vector3(0, 3.2, cz + half_d - 2.65), Vector3(5.8, 6.0, 0.28), gate_mat)
 	_box(self, "PortcullisBeam", Vector3(0, 6.0, cz + half_d - 2.3), Vector3(6.2, 0.45, 0.35), roof)
 	for bar in range(9):
