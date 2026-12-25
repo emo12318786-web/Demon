@@ -15,7 +15,11 @@ func _run_world_save_test() -> void:
 	assert(world.get_node_or_null("GrandCastle_EastCurtain") != null, "grand castle east wall must exist")
 	assert(world.get_node_or_null("GrandCastle_SouthCurtain_Left") != null, "grand castle south wall must flank the gate")
 	assert(world.get_node_or_null("GrandKeepUpperHall") != null, "multi-storey central keep must exist")
-	assert(world.get_node_or_null("GrandCornerTower_-29.0_-69.0") != null, "corner tower must be built at fortress scale")
+	var corner_towers := 0
+	for child in world.get_children():
+		if str(child.name).begins_with("GrandCornerTower_"):
+			corner_towers += 1
+	assert(corner_towers == 4, "grand fortress must have four tall corner towers")
 	var moving_npc: Node3D
 	for actor in world.units:
 		if str(actor.name).begins_with("Villager_"):
