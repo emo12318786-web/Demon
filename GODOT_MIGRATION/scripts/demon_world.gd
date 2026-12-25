@@ -490,7 +490,22 @@ func _on_toggle_view() -> void:
 		_log_to_hud("نمای سوم‌شخص قلمرو فعال شد.")
 
 func _next_build_position() -> Vector3:
-	var pos: Vector3 = build_positions[construction_index % build_positions.size()]
+	# Use authored sites first, then expand the settlement on a deterministic grid.
+	# This avoids sending the 17th+ building back on top of the first one.
+	var pos: Vector3
+	if construction_index < build_positions.size():
+		pos = build_positions[construction_index]
+	else:
+		var extra_index := construction_index - build_positions.size()
+		const EXPANSION_COLUMNS := 7
+		const CELL_SPACING := 19.0
+		var column := extra_index % EXPANSION_COLUMNS
+		var row := int(extra_index / EXPANSION_COLUMNS)
+		var direction := 1.0 if row % 2 == 0 else -1.0
+		var x := -57.0 + float(column) * CELL_SPACING
+		if direction < 0.0:
+			x = 57.0 - float(column) * CELL_SPACING
+		pos = Vector3(x, 0.0, 60.0 + float(row) * CELL_SPACING)
 	construction_index += 1
 	return pos
 
