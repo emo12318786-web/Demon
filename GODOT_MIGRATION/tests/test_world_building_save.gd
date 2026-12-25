@@ -31,7 +31,15 @@ func _run_world_save_test() -> void:
 			break
 	assert(wall_root != null, "wall construction must create a visible wall structure")
 	assert(wall_root.get_child_count() >= 40, "fortification must include four connected sides and crenellations")
-	print("PASS: world save/load restores player-built structures; wall construction creates a closed four-sided perimeter")
+	world._on_trade()
+	var caravan_found := false
+	for child in world.get_children():
+		if str(child.name).begins_with("TradeCaravan_"):
+			caravan_found = true
+			assert(child.has_meta("trade_destination"), "trade caravan must have a destination")
+			break
+	assert(caravan_found, "successful trade must spawn a visible traveling caravan")
+	print("PASS: save/load, closed four-sided fortification, and visible trade caravan")
 	world.queue_free()
 	await process_frame
 	quit(0)
