@@ -28,6 +28,8 @@ const REALM_PROJECTS := ["sanitation", "housing", "trade_route", "road", "fortif
 var ruler_target := Vector3.ZERO
 var sun_light: DirectionalLight3D
 var construction_index: int = 0
+var placed_buildings: Array[Dictionary] = []
+var restored_building_root: Node3D
 var build_positions: Array[Vector3] = [
 	Vector3(-36, 0, 10), Vector3(36, 0, 10), Vector3(-36, 0, 22), Vector3(36, 0, 22),
 	Vector3(-18, 0, 31), Vector3(18, 0, 31), Vector3(-28, 0, -34), Vector3(28, 0, -34),
@@ -492,11 +494,15 @@ func _next_build_position() -> Vector3:
 	construction_index += 1
 	return pos
 
+func _register_placed_building(kind: String, pos: Vector3) -> void:
+	placed_buildings.append({"kind": kind, "x": pos.x, "z": pos.z})
+
 func _build_civic_structure(kind: String, title_fa: String, cost_hint: String) -> void:
 	if not simulation.build(kind):
 		_log_to_hud("ساخت %s ممکن نیست؛ منابع لازم: %s" % [title_fa, cost_hint])
 		return
 	var pos := _next_build_position()
+	_register_placed_building(kind, pos)
 	var stone_mat := _mat(Color(0.35, 0.34, 0.31))
 	var timber_mat := _mat(Color(0.28, 0.16, 0.09))
 	var roof_mat := _mat(Color(0.23, 0.12, 0.11))
@@ -560,6 +566,7 @@ func _on_build_wall() -> void:
 func _on_build_house() -> void:
 	if simulation.build("house"):
 		var pos := _next_build_position()
+		_register_placed_building("house", pos)
 		var label := "خانه_%03d" % construction_index
 		_build_house(pos, _mat(Color(0.48, 0.34, 0.20)), _mat(Color(0.28, 0.13, 0.10)), label)
 		_box(self, label + "_Door", pos + Vector3(0, 0.78, -2.13), Vector3(0.72, 1.55, 0.12), _mat(Color(0.16, 0.095, 0.055)))
@@ -571,6 +578,7 @@ func _on_build_house() -> void:
 func _on_build_tower() -> void:
 	if simulation.build("tower"):
 		var pos := _next_build_position()
+		_register_placed_building("tower", pos)
 		_box(self, "DefenseTower_%03d" % construction_index, pos + Vector3(0, 2.0, 0), Vector3(3.2, 4.0, 3.2), _mat(Color(0.25, 0.27, 0.28)))
 		_box(self, "TowerCrown_%03d" % construction_index, pos + Vector3(0, 4.1, 0), Vector3(4.0, 0.35, 4.0), _mat(Color(0.43, 0.42, 0.38)))
 		simulation.fortification = minf(100.0, simulation.fortification + 8.0)
@@ -582,6 +590,7 @@ func _on_build_tower() -> void:
 func _on_build_farm() -> void:
 	if simulation.build("farm"):
 		var pos := _next_build_position()
+		_register_placed_building("farm", pos)
 		_box(self, "Farm_%03d" % construction_index, pos + Vector3(0, 0.05, 0), Vector3(10, 0.1, 8), _mat(Color(0.31, 0.23, 0.12)))
 		for row in range(5):
 			_box(self, "FarmRow_%03d_%d" % [construction_index, row], pos + Vector3(-3.8 + float(row) * 1.9, 0.16, 0), Vector3(0.22, 0.18, 6.4), _mat(Color(0.47, 0.49, 0.20)))
@@ -593,6 +602,7 @@ func _on_build_farm() -> void:
 func _on_build_nest() -> void:
 	if simulation.build("dragon_nest"):
 		var nest_pos := _next_build_position()
+		_register_placed_building("dragon_nest", nest_pos)
 		var nest := _box(self, "DragonNest_%03d" % construction_index, nest_pos + Vector3(0, 0.35, 0), Vector3(4, 0.7, 4), _mat(Color(0.25, 0.16, 0.12)))
 		_box(nest, "NestRim", Vector3(0, 0.5, 0), Vector3(3.0, 0.25, 3.0), _mat(Color(0.39, 0.24, 0.14)))
 		simulation.has_dragon_nest = true
@@ -611,6 +621,7 @@ func _on_diplomacy() -> void:
 func _on_build_mine() -> void:
 	if simulation.build("mine"):
 		var mine_pos := _next_build_position()
+		_register_placed_building("mine", mine_pos)
 		_box(self, "Mine_%03d" % construction_index, mine_pos + Vector3(0, 0.8, 0), Vector3(5, 1.6, 4), _mat(Color(0.28, 0.28, 0.30)))
 		_box(self, "MineEntrance_%03d" % construction_index, mine_pos + Vector3(0, 0.8, -2.05), Vector3(2.2, 1.3, 0.18), _mat(Color(0.10, 0.10, 0.11)))
 		_log_to_hud("معدن ساخته شد؛ معدن‌کاران سنگ تولید می‌کنند.")
@@ -620,6 +631,7 @@ func _on_build_mine() -> void:
 func _on_build_barracks() -> void:
 	if simulation.build("barracks"):
 		var barracks_pos := _next_build_position()
+		_register_placed_building("barracks", barracks_pos)
 		_build_house(barracks_pos, _mat(Color(0.32, 0.30, 0.28)), _mat(Color(0.20, 0.13, 0.12)), "Barracks_%03d" % construction_index)
 		_box(self, "BarracksBanner_%03d" % construction_index, barracks_pos + Vector3(0, 4.1, 0), Vector3(0.18, 1.4, 0.18), _mat(Color(0.55, 0.08, 0.06)))
 		_log_to_hud("پادگان ساخته شد؛ یک نگهبان به نیروها پیوست.")
@@ -672,9 +684,13 @@ func _on_attack() -> void:
 func _on_save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("save", "simulation", simulation.to_save_data())
-	cfg.set_value("save", "schema_version", 2)
+	cfg.set_value("save", "schema_version", 3)
+	cfg.set_value("world", "construction_index", construction_index)
+	cfg.set_value("world", "ruler_x", ruler_target.x)
+	cfg.set_value("world", "ruler_z", ruler_target.z)
+	cfg.set_value("world", "placed_buildings", placed_buildings.duplicate(true))
 	var err := cfg.save("user://demon_save.cfg")
-	_log_to_hud("ذخیرهٔ کامل شبیه‌سازی انجام شد." if err == OK else "ذخیره ناموفق بود.")
+	_log_to_hud("ذخیرهٔ شبیه‌سازی، موقعیت فرمانروا و فهرست ساختمان‌ها انجام شد." if err == OK else "ذخیره ناموفق بود.")
 
 func _on_load() -> void:
 	var cfg := ConfigFile.new()
@@ -685,8 +701,42 @@ func _on_load() -> void:
 	if not data is Dictionary or not simulation.load_save_data(data):
 		_log_to_hud("فایل ذخیره نامعتبر است یا نسخهٔ آن پشتیبانی نمی‌شود.")
 		return
+	construction_index = maxi(0, int(cfg.get_value("world", "construction_index", construction_index)))
+	ruler_target = Vector3(float(cfg.get_value("world", "ruler_x", ruler_target.x)), 0.0, float(cfg.get_value("world", "ruler_z", ruler_target.z)))
+	var saved_buildings = cfg.get_value("world", "placed_buildings", [])
+	placed_buildings.clear()
+	if saved_buildings is Array:
+		for entry in saved_buildings:
+			if entry is Dictionary and entry.has("kind") and entry.has("x") and entry.has("z"):
+				placed_buildings.append(entry.duplicate(true))
+		_rebuild_saved_building_markers()
 	_sync_villager_visuals()
-	_log_to_hud("بازی بارگذاری شد؛ وضعیت ساکنان، شغل‌ها، منابع، همسایه‌ها، ارتش و اژدها بازیابی شد.")
+	_log_to_hud("ذخیره بارگذاری شد؛ شبیه‌سازی، موقعیت فرمانروا و %d رکورد ساختمان بازیابی شد." % placed_buildings.size())
+
+func _rebuild_saved_building_markers() -> void:
+	if is_instance_valid(restored_building_root):
+		restored_building_root.queue_free()
+	restored_building_root = Node3D.new()
+	restored_building_root.name = "RestoredBuildingMarkers"
+	add_child(restored_building_root)
+	for i in range(placed_buildings.size()):
+		var entry: Dictionary = placed_buildings[i]
+		var kind := str(entry.get("kind", "house"))
+		var pos := Vector3(float(entry.get("x", 0.0)), 0.0, float(entry.get("z", 0.0)))
+		var tint := Color(0.43, 0.38, 0.29)
+		match kind:
+			"tower": tint = Color(0.28, 0.30, 0.32)
+			"farm": tint = Color(0.31, 0.23, 0.12)
+			"dragon_nest": tint = Color(0.25, 0.12, 0.10)
+			"mine": tint = Color(0.24, 0.25, 0.27)
+			"barracks": tint = Color(0.35, 0.25, 0.22)
+			"hospital": tint = Color(0.68, 0.58, 0.48)
+			"library": tint = Color(0.43, 0.32, 0.22)
+			"market": tint = Color(0.56, 0.38, 0.22)
+			"blacksmith": tint = Color(0.25, 0.24, 0.23)
+			"granary": tint = Color(0.56, 0.42, 0.25)
+			"wall": tint = Color(0.40, 0.40, 0.39)
+		_box(restored_building_root, "Saved_%s_%03d" % [kind, i], pos + Vector3(0, 0.65, 0), Vector3(4.5, 1.3, 4.0), _mat(tint))
 
 func _sync_villager_visuals() -> void:
 	var existing: Dictionary = {}
