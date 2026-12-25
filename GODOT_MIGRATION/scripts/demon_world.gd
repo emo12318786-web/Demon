@@ -242,6 +242,7 @@ func _build_ui() -> void:
 	_add_action_button(actions2, "فتح", _on_conquer)
 	_add_action_button(actions2, "نمای اول‌شخص", _on_toggle_view)
 	_add_action_button(actions2, "طرح قلمرو", _on_realm_project)
+	_add_action_button(actions2, "مأموریت", _on_quest)
 	var info := Label.new()
 	info.text = "چرخاندن دوربین: کشیدن انگشت | حرکت فرمانروا: لمس زمین"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
@@ -265,6 +266,15 @@ func _add_action_button(parent: HBoxContainer, text_value: String, callback: Cal
 	button.custom_minimum_size = Vector2(76, 32)
 	button.pressed.connect(callback)
 	parent.add_child(button)
+
+func _on_quest() -> void:
+    if simulation.quest_completed:
+        if simulation.claim_quest_reward():
+            _log_to_hud("پاداش دریافت شد. مأموریت بعدی: " + simulation.quest_title())
+        else:
+            _log_to_hud("پاداش این مأموریت قبلاً دریافت شده است.")
+    else:
+        _log_to_hud("مأموریت فعال: " + simulation.quest_title() + " | پیشرفت: " + simulation.quest_progress_text())
 
 func _on_realm_project() -> void:
 	var project_name: String = REALM_PROJECTS[realm_project_cursor]
