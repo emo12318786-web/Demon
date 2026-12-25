@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CREATIVE_IDEAS = preload("res://scripts/demon_100_creative_ideas.gd")
+
 func _initialize() -> void:
 	call_deferred("_run_world_save_test")
 
@@ -9,6 +11,9 @@ func _run_world_save_test() -> void:
 	var world = packed.instantiate()
 	root.add_child(world)
 	await process_frame
+	assert(CREATIVE_IDEAS.count_ideas(world) == 100, "all 100 creative landmarks must be instantiated in the live world")
+	assert(world.get_node_or_null("OneHundredCreativeLandmarks/CreativeDistrict_01_garden/MoonflowerGarden") != null, "creative garden landmark must be visible in scene tree")
+	assert(world.get_node_or_null("OneHundredCreativeLandmarks/CreativeDistrict_10_mystic/MoonGate") != null, "mystic district landmark must be visible in scene tree")
 	# The world must load a monumental four-sided fortress, not a house-sized keep.
 	assert(world.get_node_or_null("GrandCastle_NorthCurtain") != null, "grand castle north wall must exist")
 	assert(world.get_node_or_null("GrandCastle_WestCurtain") != null, "grand castle west wall must exist")
