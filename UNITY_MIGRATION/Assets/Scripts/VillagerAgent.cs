@@ -11,6 +11,9 @@ namespace Demon.UnityPrototype
         public float Hunger { get; private set; } = 15f;
         public float Rest { get; private set; } = 90f;
         public int WorkPoints { get; private set; }
+        public int SkillLevel { get; private set; } = 1;
+        public float SkillExperience { get; private set; }
+        public float Morale { get; private set; } = 70f;
         public string CurrentGoal { get; private set; } = "Choose goal";
 
         private Vector3 farm;
@@ -34,6 +37,7 @@ namespace Demon.UnityPrototype
             float dt = Time.deltaTime;
             Hunger = Mathf.Min(100f, Hunger + dt * 0.55f);
             Rest = Mathf.Max(0f, Rest - dt * 0.18f);
+            Morale = Mathf.Clamp(Morale + (Hunger < 35f && Rest > 45f ? dt * 0.12f : -dt * (Hunger > 75f || Rest < 15f ? 0.45f : 0.08f)), 0f, 100f);
             thinkTimer -= dt;
             workTimer += dt;
 
@@ -47,15 +51,26 @@ namespace Demon.UnityPrototype
             Vector3 delta = flatGoal - transform.position;
             if (delta.sqrMagnitude > 0.18f)
             {
-                transform.position += delta.normalized * (Role == VillagerRole.Guard ? 1.8f : 1.25f) * dt;
+                float moraleFactor = Mathf.Lerp(0.65f, 1.15f, Morale / 100f);
+                transform.position += delta.normalized * (Role == VillagerRole.Guard ? 1.8f : 1.25f) * moraleFactor * dt;
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(delta), dt * 5f);
             }
             else if (workTimer >= 4f)
             {
-                WorkPoints++;
-                workTimer = 0f;
                 if (CurrentGoal == "Eat") Hunger = Mathf.Max(0f, Hunger - 35f);
-                if (CurrentGoal == "Rest") Rest = Mathf.Min(100f, Rest + 35f);
+                else if (CurrentGoal == "Rest") Rest = Mathf.Min(100f, Rest + 35f);
+                else
+                {
+                    WorkPoints += SkillLevel >= 5 ? 2 : 1;
+                    SkillExperience += 12f + Morale * 0.04f;
+                    if (SkillExperience >= 100f && SkillLevel < 10)
+                    {
+                        SkillExperience -= 100f;
+                        SkillLevel++;
+                        Morale = Mathf.Min(100f, Morale + 8f);
+                    }
+                }
+                workTimer = 0f;
             }
         }
 
