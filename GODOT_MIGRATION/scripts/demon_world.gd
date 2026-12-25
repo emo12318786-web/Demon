@@ -707,8 +707,10 @@ func _spawn_trade_caravan() -> void:
 		wheel.position = Vector3(0, 0.36, side * 0.76)
 		wheel.rotation_degrees.x = 90.0
 		caravan.add_child(wheel)
-	var horse := _make_unit("CaravanHorse", Color(0.35, 0.22, 0.13), Vector3(-1.5, 0.0, 0.0))
+	var horse := _make_unit("CaravanHorse", Color(0.35, 0.22, 0.13), Vector3.ZERO)
+	remove_child(horse)
 	caravan.add_child(horse)
+	horse.position = Vector3(-1.5, 0.0, 0.0)
 	caravan.set_meta("trade_progress", 0.0)
 	caravan.set_meta("trade_returning", false)
 	caravan.set_meta("trade_origin", Vector3(-12.0, 0.0, 0.0))
