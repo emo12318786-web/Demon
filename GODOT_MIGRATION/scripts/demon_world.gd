@@ -711,6 +711,10 @@ func _on_save() -> void:
 	cfg.set_value("world", "construction_index", construction_index)
 	cfg.set_value("world", "ruler_x", ruler_target.x)
 	cfg.set_value("world", "ruler_z", ruler_target.z)
+	var ruler_to_save := get_node_or_null("PlayerRuler") as Node3D
+	var ruler_position := ruler_to_save.position if ruler_to_save != null else ruler_target
+	cfg.set_value("world", "ruler_position_x", ruler_position.x)
+	cfg.set_value("world", "ruler_position_z", ruler_position.z)
 	cfg.set_value("world", "placed_buildings", placed_buildings.duplicate(true))
 	var err := cfg.save("user://demon_save.cfg")
 	_log_to_hud("ذخیرهٔ شبیه‌سازی، موقعیت فرمانروا و فهرست ساختمان‌ها انجام شد." if err == OK else "ذخیره ناموفق بود.")
@@ -726,10 +730,16 @@ func _on_load() -> void:
 		return
 	construction_index = maxi(0, int(cfg.get_value("world", "construction_index", construction_index)))
 	ruler_target = Vector3(float(cfg.get_value("world", "ruler_x", ruler_target.x)), 0.0, float(cfg.get_value("world", "ruler_z", ruler_target.z)))
-	# Apply the restored destination immediately, not only to the next movement tick.
+	var restored_ruler_position := Vector3(
+		float(cfg.get_value("world", "ruler_position_x", ruler_target.x)),
+		0.0,
+		float(cfg.get_value("world", "ruler_position_z", ruler_target.z))
+	)
+	# Restore the actual position as well as the movement destination. Older saves
+	# without ruler_position_x/z safely fall back to the stored target.
 	var saved_ruler := get_node_or_null("PlayerRuler") as Node3D
 	if saved_ruler != null:
-		saved_ruler.position = ruler_target
+		saved_ruler.position = restored_ruler_position
 	if first_person_view and camera_pivot and saved_ruler:
 		camera_pivot.global_position = saved_ruler.global_position + Vector3(0, 1.35, 0)
 	var saved_buildings = cfg.get_value("world", "placed_buildings", [])
