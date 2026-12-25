@@ -720,6 +720,7 @@ func _on_load() -> void:
 	_log_to_hud("ذخیره بارگذاری شد؛ شبیه‌سازی، موقعیت فرمانروا و %d رکورد ساختمان بازیابی شد." % placed_buildings.size())
 
 func _rebuild_saved_building_markers() -> void:
+	_clear_player_building_visuals()
 	if is_instance_valid(restored_building_root):
 		restored_building_root.queue_free()
 	restored_building_root = Node3D.new()
@@ -732,6 +733,25 @@ func _rebuild_saved_building_markers() -> void:
 		var kind := str(entry.get("kind", "house"))
 		var pos := Vector3(float(entry.get("x", 0.0)), 0.0, float(entry.get("z", 0.0)))
 		_spawn_restored_building(kind, pos, i)
+
+func _clear_player_building_visuals() -> void:
+	# Remove the previous player-placed geometry before rebuilding from the save.
+	# Keep the original settlement, trees, roads, actors and neighboring towns intact.
+	var generated_prefixes := [
+		"well_", "hospital_", "library_", "market_", "blacksmith_", "granary_", "wall_",
+		"خانه_", "DefenseTower_", "TowerCrown_", "Farm_", "FarmRow_",
+		"DragonNest_", "Mine_", "MineEntrance_", "Barracks_", "BarracksBanner_"
+	]
+	for child in get_children():
+		var child_name := str(child.name)
+		var is_generated := false
+		for prefix in generated_prefixes:
+			if child_name.begins_with(prefix):
+				is_generated = true
+				break
+		if is_generated:
+			remove_child(child)
+			child.queue_free()
 
 func _spawn_restored_building(kind: String, pos: Vector3, index: int) -> void:
 	var root := Node3D.new()
