@@ -9,6 +9,20 @@ func _run_world_save_test() -> void:
 	var world = packed.instantiate()
 	root.add_child(world)
 	await process_frame
+	# The world must load a monumental four-sided fortress, not a house-sized keep.
+	assert(world.get_node_or_null("GrandCastle_NorthCurtain") != null, "grand castle north wall must exist")
+	assert(world.get_node_or_null("GrandCastle_WestCurtain") != null, "grand castle west wall must exist")
+	assert(world.get_node_or_null("GrandCastle_EastCurtain") != null, "grand castle east wall must exist")
+	assert(world.get_node_or_null("GrandCastle_SouthCurtain_Left") != null, "grand castle south wall must flank the gate")
+	assert(world.get_node_or_null("GrandKeepUpperHall") != null, "multi-storey central keep must exist")
+	assert(world.get_node_or_null("GrandCornerTower_-29.0_-69.0") != null, "corner tower must be built at fortress scale")
+	var moving_npc: Node3D
+	for actor in world.units:
+		if str(actor.name).begins_with("Villager_"):
+			moving_npc = actor
+			break
+	assert(moving_npc != null, "world must spawn AI villagers")
+	assert(moving_npc.has_meta("arm_nodes") and moving_npc.has_meta("leg_nodes"), "villagers must have articulated limbs for walk animation")
 	var before: int = world.placed_buildings.size()
 	world._on_build_house()
 	assert(world.placed_buildings.size() == before + 1, "building action must register a saved structure")
