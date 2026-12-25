@@ -414,6 +414,21 @@ func _build_ui() -> void:
 	_add_action_button(actions2, "نمای اول‌شخص", _on_toggle_view)
 	_add_action_button(actions2, "طرح قلمرو", _on_realm_project)
 	_add_action_button(actions2, "مأموریت", _on_quest)
+
+	var civic_scroll := ScrollContainer.new()
+	civic_scroll.custom_minimum_size = Vector2(360, 42)
+	civic_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	civic_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(civic_scroll)
+	var civic_actions := HBoxContainer.new()
+	civic_scroll.add_child(civic_actions)
+	_add_action_button(civic_actions, "چاه آب", _on_build_well)
+	_add_action_button(civic_actions, "بیمارستان", _on_build_hospital)
+	_add_action_button(civic_actions, "کتابخانه", _on_build_library)
+	_add_action_button(civic_actions, "بازار", _on_build_market)
+	_add_action_button(civic_actions, "آهنگری", _on_build_blacksmith)
+	_add_action_button(civic_actions, "انبار غله", _on_build_granary)
+	_add_action_button(civic_actions, "دیوار", _on_build_wall)
 	var info := Label.new()
 	info.text = "چرخاندن دوربین: کشیدن انگشت | حرکت فرمانروا: لمس زمین"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
@@ -476,6 +491,71 @@ func _next_build_position() -> Vector3:
 	var pos: Vector3 = build_positions[construction_index % build_positions.size()]
 	construction_index += 1
 	return pos
+
+func _build_civic_structure(kind: String, title_fa: String, cost_hint: String) -> void:
+	if not simulation.build(kind):
+		_log_to_hud("ساخت %s ممکن نیست؛ منابع لازم: %s" % [title_fa, cost_hint])
+		return
+	var pos := _next_build_position()
+	var stone_mat := _mat(Color(0.35, 0.34, 0.31))
+	var timber_mat := _mat(Color(0.28, 0.16, 0.09))
+	var roof_mat := _mat(Color(0.23, 0.12, 0.11))
+	var base := _box(self, "%s_%03d" % [kind, construction_index], pos + Vector3(0, 0.3, 0), Vector3(5.2, 0.6, 4.8), stone_mat)
+	match kind:
+		"well":
+			_box(base, "WellOpening", Vector3(0, 0.42, 0), Vector3(2.0, 0.16, 2.0), _mat(Color(0.08, 0.18, 0.23)))
+			_box(base, "WellPostL", Vector3(-1.35, 1.0, 0), Vector3(0.16, 1.2, 0.16), timber_mat)
+			_box(base, "WellPostR", Vector3(1.35, 1.0, 0), Vector3(0.16, 1.2, 0.16), timber_mat)
+			_box(base, "WellBeam", Vector3(0, 1.6, 0), Vector3(2.9, 0.16, 0.16), timber_mat)
+		"hospital":
+			_box(base, "HospitalWing", Vector3(0, 1.15, 0), Vector3(4.5, 1.7, 3.8), _mat(Color(0.69, 0.61, 0.49)))
+			_box(base, "HospitalRoof", Vector3(0, 2.15, 0), Vector3(5.1, 0.3, 4.4), roof_mat)
+			_box(base, "MedicalMark", Vector3(0, 1.4, -1.98), Vector3(0.75, 0.75, 0.12), _mat(Color(0.65, 0.08, 0.08)))
+		"library":
+			_box(base, "LibraryHall", Vector3(0, 1.2, 0), Vector3(4.3, 1.8, 3.8), _mat(Color(0.52, 0.41, 0.29)))
+			_box(base, "LibraryRoof", Vector3(0, 2.25, 0), Vector3(4.9, 0.3, 4.4), roof_mat)
+			for shelf in range(3):
+				_box(base, "BookShelf%d" % shelf, Vector3(-1.3 + shelf * 1.3, 1.0, -1.95), Vector3(0.8, 1.2, 0.15), _mat(Color(0.18, 0.27 + shelf * 0.08, 0.22)))
+		"market":
+			_box(base, "MarketStall", Vector3(0, 1.0, 0), Vector3(4.4, 1.2, 3.5), _mat(Color(0.51, 0.39, 0.26)))
+			_box(base, "MarketCanopy", Vector3(0, 1.9, 0), Vector3(5.0, 0.25, 4.2), _mat(Color(0.52, 0.13, 0.1)))
+			for stall in range(3):
+				_box(base, "MarketGoods%d" % stall, Vector3(-1.3 + stall * 1.3, 1.75, -0.5), Vector3(0.55, 0.28, 0.55), _mat(Color(0.7, 0.55, 0.25)))
+		"blacksmith":
+			_box(base, "Forge", Vector3(0, 0.85, 0), Vector3(3.8, 1.1, 3.4), _mat(Color(0.26, 0.25, 0.24)))
+			_box(base, "ForgeFire", Vector3(0, 1.05, -1.75), Vector3(0.8, 0.5, 0.15), _mat(Color(0.95, 0.25, 0.04)))
+			_box(base, "Anvil", Vector3(1.0, 0.75, 0.5), Vector3(0.8, 0.45, 0.65), _mat(Color(0.22, 0.24, 0.27)))
+		"granary":
+			_box(base, "GranaryStore", Vector3(0, 1.3, 0), Vector3(4.0, 2.0, 3.6), _mat(Color(0.55, 0.42, 0.27)))
+			_box(base, "GranaryRoof", Vector3(0, 2.5, 0), Vector3(4.8, 0.3, 4.2), roof_mat)
+			for sack in range(3):
+				_box(base, "GrainSack%d" % sack, Vector3(-1.0 + sack * 1.0, 0.8, -1.95), Vector3(0.55, 0.7, 0.35), _mat(Color(0.66, 0.55, 0.3)))
+		"wall":
+			_box(base, "WallSegment", Vector3(0, 1.3, 0), Vector3(6.0, 2.6, 1.0), stone_mat)
+			for merlon in range(5):
+				_box(base, "WallMerlon%d" % merlon, Vector3(-2.4 + merlon * 1.2, 2.8, 0), Vector3(0.65, 0.45, 1.1), stone_mat)
+	_log_to_hud("%s ساخته شد و اثر آن در شبیه‌سازی فعال است." % title_fa)
+
+func _on_build_well() -> void:
+	_build_civic_structure("well", "چاه آب", "۸ چوب و ۱۲ سنگ")
+
+func _on_build_hospital() -> void:
+	_build_civic_structure("hospital", "بیمارستان", "۲۰ چوب، ۲۵ سنگ و ۸ طلا")
+
+func _on_build_library() -> void:
+	_build_civic_structure("library", "کتابخانه", "۱۸ چوب، ۱۲ سنگ و ۵ طلا")
+
+func _on_build_market() -> void:
+	_build_civic_structure("market", "بازار", "۱۶ چوب و ۸ سنگ")
+
+func _on_build_blacksmith() -> void:
+	_build_civic_structure("blacksmith", "آهنگری", "۱۲ چوب، ۲۰ سنگ و ۶ طلا")
+
+func _on_build_granary() -> void:
+	_build_civic_structure("granary", "انبار غله", "۱۴ چوب و ۸ سنگ")
+
+func _on_build_wall() -> void:
+	_build_civic_structure("wall", "دیوار دفاعی", "۴ چوب و ۱۰ سنگ")
 
 func _on_build_house() -> void:
 	if simulation.build("house"):
