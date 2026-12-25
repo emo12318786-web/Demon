@@ -333,90 +333,89 @@ func _build_lived_in_district() -> void:
 
 
 func _build_water_features() -> void:
-	# A cliff-side waterfall feeds a reflective pool and a spring beside the forest.
+	# Place both water landmarks beside the visible village, not at the far edge of the map.
 	var rock := _mat(Color(0.25, 0.28, 0.27))
 	var rock_light := _mat(Color(0.38, 0.39, 0.35))
-	var water := _mat(Color(0.08, 0.42, 0.57), 0.22)
+	var water := _mat(Color(0.02, 0.58, 0.82), 0.18)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.albedo_color.a = 0.78
-	water.metallic = 0.12
-	var foam := _mat(Color(0.72, 0.84, 0.82), 0.32)
-	# Rocky ledge and stepped cascade on the north-east edge of the playable valley.
-	_box(self, "WaterfallCliff_Back", Vector3(61, 5.2, -48), Vector3(22, 10.4, 8), rock)
-	_box(self, "WaterfallCliff_Left", Vector3(50, 3.2, -42), Vector3(5, 6.4, 13), rock_light)
-	_box(self, "WaterfallCliff_Right", Vector3(72, 3.8, -43), Vector3(5, 7.6, 12), rock)
-	_box(self, "WaterfallUpperLip", Vector3(61, 9.0, -42.5), Vector3(13, 1.0, 3.0), rock_light)
-	var cascade := _box(self, "WaterfallFlow", Vector3(61, 4.7, -39.9), Vector3(7.0, 8.0, 0.42), water)
+	water.albedo_color.a = 0.92
+	water.emission_enabled = true
+	water.emission = Color(0.02, 0.24, 0.36)
+	var foam := _mat(Color(0.82, 0.94, 0.96), 0.25)
+	# Waterfall to the east of the farm district: tall cliff, bright water sheet, pool and rocks.
+	_box(self, "WaterfallCliff_Back", Vector3(49, 4.8, 2), Vector3(18, 9.6, 6), rock)
+	_box(self, "WaterfallCliff_Left", Vector3(40, 3.0, 6), Vector3(4, 6.0, 10), rock_light)
+	_box(self, "WaterfallCliff_Right", Vector3(58, 3.5, 5), Vector3(4, 7.0, 10), rock)
+	_box(self, "WaterfallUpperLip", Vector3(49, 8.7, 6), Vector3(12, 0.9, 3), rock_light)
+	var cascade := _box(self, "WaterfallFlow", Vector3(49, 4.4, 9.15), Vector3(7.5, 7.6, 0.55), water)
 	cascade.set_meta("waterfall_flow", true)
 	var pool := MeshInstance3D.new()
 	pool.name = "WaterfallPool"
 	var pool_mesh := CylinderMesh.new()
-	pool_mesh.top_radius = 8.0
-	pool_mesh.bottom_radius = 8.0
-	pool_mesh.height = 0.28
+	pool_mesh.top_radius = 7.2
+	pool_mesh.bottom_radius = 7.2
+	pool_mesh.height = 0.32
 	pool.mesh = pool_mesh
-	pool.position = Vector3(61, 0.18, -31.5)
+	pool.position = Vector3(49, 0.20, 13.2)
 	pool.material_override = water
 	add_child(pool)
-	_box(self, "WaterfallFoam", Vector3(61, 0.36, -34.8), Vector3(8.5, 0.08, 1.5), foam)
+	_box(self, "WaterfallFoam", Vector3(49, 0.39, 9.5), Vector3(8.5, 0.10, 1.5), foam)
 	for i in range(7):
 		var boulder := MeshInstance3D.new()
 		boulder.name = "WaterfallBoulder_%d" % i
 		var mesh := SphereMesh.new()
-		mesh.radius = 1.0 + float(i % 3) * 0.45
-		mesh.height = 1.4 + float(i % 2) * 0.6
+		mesh.radius = 0.9 + float(i % 3) * 0.4
+		mesh.height = 1.3 + float(i % 2) * 0.5
 		boulder.mesh = mesh
-		boulder.position = Vector3(49.0 + float(i) * 4.0, 0.6 + float(i % 2) * 0.25, -28.0 - float(i % 3) * 2.0)
+		boulder.position = Vector3(37.0 + float(i) * 4.0, 0.55 + float(i % 2) * 0.2, 15.0 + float(i % 3) * 1.7)
 		boulder.material_override = rock if i % 2 == 0 else rock_light
 		add_child(boulder)
-	# A small spring with a stone rim, clear water, and a visible source stone.
+	# Bright spring west of the settlement, with a clear basin and source rock.
 	var spring := MeshInstance3D.new()
 	spring.name = "ForestSpringBasin"
 	var spring_mesh := CylinderMesh.new()
-	spring_mesh.top_radius = 4.2
-	spring_mesh.bottom_radius = 4.0
-	spring_mesh.height = 0.65
+	spring_mesh.top_radius = 4.4
+	spring_mesh.bottom_radius = 4.2
+	spring_mesh.height = 0.75
 	spring.mesh = spring_mesh
-	spring.position = Vector3(-62, 0.35, -35)
+	spring.position = Vector3(-46, 0.38, 18)
 	spring.material_override = rock_light
 	add_child(spring)
 	var spring_water := MeshInstance3D.new()
 	spring_water.name = "ForestSpringWater"
 	var spring_water_mesh := CylinderMesh.new()
-	spring_water_mesh.top_radius = 3.55
-	spring_water_mesh.bottom_radius = 3.55
-	spring_water_mesh.height = 0.12
+	spring_water_mesh.top_radius = 3.7
+	spring_water_mesh.bottom_radius = 3.7
+	spring_water_mesh.height = 0.16
 	spring_water.mesh = spring_water_mesh
-	spring_water.position = Vector3(-62, 0.72, -35)
+	spring_water.position = Vector3(-46, 0.80, 18)
 	spring_water.material_override = water
 	spring_water.set_meta("spring_water", true)
 	add_child(spring_water)
 	var source_stone := MeshInstance3D.new()
 	source_stone.name = "SpringSourceStone"
 	var source_mesh := SphereMesh.new()
-	source_mesh.radius = 1.1
-	source_mesh.height = 1.4
+	source_mesh.radius = 1.0
+	source_mesh.height = 1.35
 	source_stone.mesh = source_mesh
-	source_stone.position = Vector3(-62, 1.0, -36.8)
+	source_stone.position = Vector3(-46, 1.0, 15.8)
 	source_stone.material_override = rock
 	add_child(source_stone)
-	# Natural path, stepping stones, reeds and a little footbridge make the water sites reachable.
 	var path := _mat(Color(0.42, 0.36, 0.27))
-	_box(self, "SpringTrail", Vector3(-43, 0.02, -19), Vector3(2.4, 0.05, 34), path)
-	_box(self, "WaterfallTrail", Vector3(47, 0.025, -8), Vector3(2.6, 0.05, 43), path)
-	for i in range(9):
-		_box(self, "SpringSteppingStone_%d" % i, Vector3(-62 + sin(float(i) * 0.7) * 3.0, 0.12, -24.0 - float(i) * 2.1), Vector3(1.3, 0.22, 1.0), rock_light)
+	_box(self, "SpringTrail", Vector3(-37, 0.025, 15), Vector3(2.2, 0.05, 24), path)
+	_box(self, "WaterfallTrail", Vector3(39, 0.025, 8), Vector3(2.4, 0.05, 25), path)
+	for i in range(7):
+		_box(self, "SpringSteppingStone_%d" % i, Vector3(-46 + sin(float(i) * 0.7) * 3.0, 0.14, 15.0 + float(i) * 1.0), Vector3(1.3, 0.24, 1.0), rock_light)
 	for i in range(5):
-		_box(self, "SpringReed_%d" % i, Vector3(-67.0 + float(i) * 2.2, 0.8, -29.0 + float(i % 2) * 1.4), Vector3(0.12, 1.5, 0.12), _mat(Color(0.26, 0.35, 0.16)))
-	_box(self, "WaterfallFootbridgeDeck", Vector3(48, 0.65, -31.0), Vector3(7.0, 0.28, 2.2), _mat(Color(0.31, 0.20, 0.12)))
+		_box(self, "SpringReed_%d" % i, Vector3(-51.0 + float(i) * 2.2, 0.8, 22.0 + float(i % 2) * 1.4), Vector3(0.12, 1.5, 0.12), _mat(Color(0.26, 0.35, 0.16)))
+	_box(self, "WaterfallFootbridgeDeck", Vector3(41, 0.65, 15.0), Vector3(7.0, 0.28, 2.2), _mat(Color(0.31, 0.20, 0.12)))
 	for side in [-1.0, 1.0]:
 		for i in range(4):
-			_box(self, "BridgeRailPost_%s_%d" % [str(side), i], Vector3(45.2 + float(i) * 1.85, 1.15, -31.0 + side * 0.9), Vector3(0.16, 1.0, 0.16), _mat(Color(0.23, 0.15, 0.09)))
-	# Warm wayfinding braziers along the path and a quiet rest area.
+			_box(self, "BridgeRailPost_%s_%d" % [str(side), i], Vector3(38.2 + float(i) * 1.85, 1.15, 15.0 + side * 0.9), Vector3(0.16, 1.0, 0.16), _mat(Color(0.23, 0.15, 0.09)))
 	for i in range(3):
-		var brazier := _box(self, "TrailBrazier_%d" % i, Vector3(45.0, 0.8, -3.0 - float(i) * 12.0), Vector3(0.7, 1.6, 0.7), rock)
+		var brazier := _box(self, "TrailBrazier_%d" % i, Vector3(36.0, 0.8, 4.0 + float(i) * 7.0), Vector3(0.7, 1.6, 0.7), rock)
 		_box(brazier, "Ember", Vector3(0, 0.95, 0), Vector3(0.45, 0.3, 0.45), _mat(Color(1.0, 0.28, 0.035), 0.25))
-	_box(self, "SpringRestBench", Vector3(-54, 0.55, -29), Vector3(3.2, 0.25, 0.65), _mat(Color(0.28, 0.18, 0.11)))
+	_box(self, "SpringRestBench", Vector3(-39, 0.55, 24), Vector3(3.2, 0.25, 0.65), _mat(Color(0.28, 0.18, 0.11)))
 
 func _build_house(pos: Vector3, wall_mat: Material, roof_mat: Material, label: String) -> void:
 	_box(self, label + "Body", pos + Vector3(0, 1.1, 0), Vector3(5.0, 2.2, 4.2), wall_mat)
@@ -1256,11 +1255,11 @@ func _process(delta: float) -> void:
 func _animate_water_features() -> void:
 	var flow := get_node_or_null("WaterfallFlow") as Node3D
 	if flow:
-		flow.position.x = 61.0 + sin(day_time * 2.4) * 0.16
+		flow.position.x = 49.0 + sin(day_time * 2.4) * 0.16
 		flow.scale.x = 1.0 + sin(day_time * 3.1) * 0.045
 	var spring_water := get_node_or_null("ForestSpringWater") as Node3D
 	if spring_water:
-		spring_water.position.y = 0.72 + sin(day_time * 2.0) * 0.035
+		spring_water.position.y = 0.80 + sin(day_time * 2.0) * 0.035
 		spring_water.scale = Vector3.ONE * (1.0 + sin(day_time * 1.6) * 0.012)
 
 func _update_trade_caravans(delta: float) -> void:
