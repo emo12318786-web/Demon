@@ -35,7 +35,9 @@ var state: Dictionary = {
 	"dragon_breeding_readiness": 0.0, "egg_incubation": 0.0, "dragon_recovery": 50.0,
 	"citizen_trust": 60.0, "job_match": 50.0, "workplace_safety": 60.0,
 	"resource_waste": 0.0, "winter_risk": 0.0, "settlement_growth": 0.0,
-	"emergency_readiness": 20.0, "long_term_planning": 10.0
+	"emergency_readiness": 20.0, "long_term_planning": 10.0,
+	"guild_knowledge": 0.0, "council_influence": 0.0, "rumor_pressure": 0.0,
+	"community_projects": 0.0, "resident_skill_average": 0.0
 }
 
 func tick(sim: Object) -> void:
@@ -285,6 +287,61 @@ func tick(sim: Object) -> void:
 	if tick_count % 24 == 0 and float(state.dragon_breeding_readiness) > 85.0 and int(sim.get("dragon_count")) > 0 and int(sim.get("dragon_eggs")) == 0 and bool(sim.get("has_dragon_nest")):
 		sim.set("dragon_eggs", 1)
 		sim.call("_log", "The dragon laid an egg in the protected nest.")
+
+
+	# Fresh Godot mechanics: resident mastery, village council and rumor networks.
+	# These rules change simulation outcomes rather than merely adding idea labels.
+	if tick_count % 24 == 0:
+		var skilled_workers := 0
+		var total_skill := 0.0
+		var living_residents := 0
+		for resident in sim.get("people"):
+			if not bool(resident.get("alive", true)):
+				continue
+			living_residents += 1
+			var skill_level := int(resident.get("skill_level", 0))
+			var skill_xp := float(resident.get("skill_xp", 0.0))
+			if str(resident.get("goal", "work")) == "work":
+				skill_xp += 8.0 + float(sim.get("education")) * 0.04
+				if skill_xp >= 100.0:
+					skill_xp -= 100.0
+					skill_level = mini(10, skill_level + 1)
+					sim.call("_log", "%s mastered another level of %s work." % [str(resident.get("name", "A resident")), str(resident.get("job", "general"))])
+				resident["skill_xp"] = skill_xp
+				resident["skill_level"] = skill_level
+			total_skill += float(skill_level)
+			if skill_level >= 3 and str(resident.get("goal", "work")) == "work":
+				skilled_workers += 1
+				match str(resident.get("job", "")):
+					"farmer":
+						sim.set("food", float(sim.get("food")) + 0.35)
+					"woodcutter":
+						sim.set("wood", float(sim.get("wood")) + 0.25)
+					"miner":
+						sim.set("stone", float(sim.get("stone")) + 0.2)
+					"scout":
+						sim.set("scout_intel", minf(100.0, float(sim.get("scout_intel")) + 0.15))
+		state.resident_skill_average = total_skill / maxf(1.0, float(living_residents))
+		state.guild_knowledge = clampf(float(state.guild_knowledge) + float(skilled_workers) * 0.2 + float(sim.get("library_level")) * 0.15, 0.0, 100.0)
+
+		# A trusted council settles disputes; crime and unrest instead spread rumors.
+		state.council_influence = clampf(float(sim.get("happiness")) * 0.35 + float(sim.get("loyalty")) * 0.35 + float(sim.get("library_level")) * 4.0 - float(sim.get("crime")) * 0.3, 0.0, 100.0)
+		if float(state.council_influence) > 65.0 and float(sim.get("unrest")) > 0.0:
+			sim.set("unrest", maxf(0.0, float(sim.get("unrest")) - 0.6))
+			sim.set("loyalty", minf(100.0, float(sim.get("loyalty")) + 0.25))
+			state.community_projects = clampf(float(state.community_projects) + 1.0, 0.0, 100.0)
+			if int(state.community_projects) % 5 == 0 and float(sim.get("wood")) >= 2.0 and float(sim.get("food")) >= 2.0:
+				sim.set("wood", float(sim.get("wood")) - 2.0)
+				sim.set("food", float(sim.get("food")) - 2.0)
+				sim.set("sanitation", minf(100.0, float(sim.get("sanitation")) + 2.0))
+				sim.set("happiness", minf(100.0, float(sim.get("happiness")) + 1.0))
+				sim.call("_log", "The village council completed a community project: public sanitation improved.")
+		state.rumor_pressure = clampf(float(state.rumor_pressure) + (0.8 if float(sim.get("crime")) > 35.0 or float(sim.get("unrest")) > 50.0 else -0.5), 0.0, 100.0)
+		if float(state.rumor_pressure) > 60.0:
+			sim.set("stability", maxf(0.0, float(sim.get("stability")) - 0.4))
+			sim.set("loyalty", maxf(0.0, float(sim.get("loyalty")) - 0.2))
+			if tick_count % 120 == 0:
+				sim.call("_log", "Rumors are spreading through the settlement; reduce crime and unrest to restore trust.")
 
 func to_save_data() -> Dictionary:
 	return state.duplicate(true)
