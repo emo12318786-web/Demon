@@ -586,12 +586,13 @@ func _process(delta: float) -> void:
 			var person_index := int(unit.name.trim_prefix("Villager_")) - 1
 			if person_index >= 0 and person_index < simulation.people.size():
 				var person: Dictionary = simulation.people[person_index]
+				_update_villager_brain(unit, person, person_index, delta)
 				if not bool(person.get("alive", true)):
 					unit.visible = false
 					continue
 				unit.visible = true
 				var goal := str(person.get("goal", "work"))
-				var target := _job_target(str(person.get("job", "farmer")), person_index)
+				var target: Vector3 = unit.get_meta("personal_work_target", _job_target(str(person.get("job", "farmer")), person_index))
 				match goal:
 					"rest":
 						target = Vector3(-12.0 + float(person_index % 4) * 7.0, 0, 7.0)
@@ -602,7 +603,9 @@ func _process(delta: float) -> void:
 					"explore":
 						target = Vector3(sin(day_time * 0.1 + float(person_index)) * 55.0, 0, cos(day_time * 0.13 + float(person_index)) * 55.0)
 					"seek_healer":
-						target = Vector3(0.0, 0, 0.0)
+						target = Vector3(28.0, 0, -12.0)
+					"play":
+						target = Vector3(-8.0 + float(person_index % 5) * 3.0, 0, 10.0 + float(person_index % 3) * 2.0)
 				unit.position = unit.position.move_toward(target, delta * (1.3 if goal == "work" else 0.8))
 				if unit.position.distance_to(target) > 0.2:
 					unit.look_at(Vector3(target.x, unit.position.y, target.z), Vector3.UP)
@@ -693,6 +696,57 @@ func _simulate_actor_combat(delta: float) -> void:
 		ruler.set_meta("hp", next_hp)
 		if next_hp <= 0.0:
 			simulation._log("The ruler was defeated. Reload a save to continue.")
+
+
+# Living NPC loop: needs, daily routine, social behaviour and changing destinations.
+# Every villager gets an independent decision timer so crowds do not move in lockstep.
+func _update_villager_brain(unit: Node3D, person: Dictionary, person_index: int, delta: float) -> void:
+	var decision_timer := float(unit.get_meta("decision_timer", randf_range(1.0, 4.0)))
+	decision_timer -= delta
+	if decision_timer > 0.0:
+		unit.set_meta("decision_timer", decision_timer)
+		return
+	unit.set_meta("decision_timer", randf_range(3.0, 8.0))
+	var hunger := float(person.get("hunger", 0.0))
+	var fatigue := float(person.get("fatigue", 0.0))
+	var health := float(person.get("health", 100.0))
+	var social := float(person.get("social", 60.0))
+	var age := int(person.get("age", 18))
+	var current_goal := str(person.get("goal", "work"))
+	# Needs rise and fall over time; villagers stop working to satisfy urgent needs.
+	hunger = clampf(hunger + randf_range(0.2, 1.1), 0.0, 100.0)
+	fatigue = clampf(fatigue + randf_range(0.15, 0.8), 0.0, 100.0)
+	social = clampf(social - randf_range(0.1, 0.6), 0.0, 100.0)
+	if current_goal == "find_food":
+		hunger = maxf(0.0, hunger - randf_range(8.0, 18.0))
+		person["inventory"]["food"] = minf(3.0, float(person.get("inventory", {}).get("food", 0.0)) + 0.25)
+	elif current_goal == "rest":
+		fatigue = maxf(0.0, fatigue - randf_range(8.0, 16.0))
+	elif current_goal == "socialize":
+		social = minf(100.0, social + randf_range(7.0, 14.0))
+	person["hunger"] = hunger
+	person["fatigue"] = fatigue
+	person["social"] = social
+	if health < 45.0:
+		person["goal"] = "seek_healer"
+	elif hunger > 68.0:
+		person["goal"] = "find_food"
+	elif fatigue > 78.0:
+		person["goal"] = "rest"
+	elif social < 24.0 and age >= 13:
+		person["goal"] = "socialize"
+	elif age < 13:
+		person["goal"] = "play"
+	elif randf() < 0.18:
+		person["goal"] = "explore"
+	else:
+		person["goal"] = "work"
+	# Avoid everyone marching to one exact point: each person has a unique work spot.
+	var job_target := _job_target(str(person.get("job", "farmer")), person_index)
+	var offset := Vector3(randf_range(-2.2, 2.2), 0.0, randf_range(-2.2, 2.2))
+	unit.set_meta("personal_work_target", job_target + offset)
+	person["memory"] = "هدف: " + str(person.get("goal", "work"))
+
 
 func _job_target(job: String, index: int) -> Vector3:
 	var lane := float(index % 5) * 2.2
