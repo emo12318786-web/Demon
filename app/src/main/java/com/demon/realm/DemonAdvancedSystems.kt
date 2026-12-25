@@ -12,6 +12,7 @@ internal data class AdvancedRealmPulse(
     val happiness: Int = 0,
     val castleDamage: Int = 0,
     val enemyDamage: Int = 0,
+    val food: Int = 0,
     val water: Int = 0,
     val message: String
 )
@@ -127,7 +128,16 @@ internal class DemonAdvancedSystems {
             else -> .1
         }
         val woodYield = if (workers >= 4) max(1, (workers / 10.0 * forestFactor).toInt()) else 0
-        val shortage = food < max(8, population / 2) || water < max(8, population / 2)
+
+        // Soil moisture now affects the food economy too, rather than only a status message.
+        val foodDelta = when {
+            workers < 4 -> 0
+            soilMoisture < 15 -> -2
+            soilMoisture >= 55 && (season == "بهار" || season == "تابستان") -> 2
+            soilMoisture >= 30 -> 1
+            else -> 0
+        }
+        val shortage = food + foodDelta < max(8, population / 2) || water + waterDelta < max(8, population / 2)
         val comfort = food > population && water > population
         val welfareDelta = when {
             shortage -> -3
@@ -164,6 +174,7 @@ internal class DemonAdvancedSystems {
         }
         return AdvancedRealmPulse(
             wood = woodYield,
+            food = foodDelta,
             happiness = welfareDelta,
             castleDamage = castleDamage,
             enemyDamage = enemyDamage,
