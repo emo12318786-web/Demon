@@ -112,14 +112,14 @@ func _init() -> void:
     for i in range(population):
         people.append({
             "id": i + 1,
-            "name": "Settler %d" % (i + 1),
+            "name": "ساکن %d" % (i + 1),
             "job": JOBS[i % JOBS.size()],
             "hunger": 0.0,
             "fatigue": 0.0,
             "health": 100.0,
             "mood": 70.0,
             "age": 18 + (i % 35),
-            "personality": ["brave", "curious", "kind", "ambitious", "patient"][i % 5],
+            "personality": ["شجاع", "کنجکاو", "مهربان", "جاه‌طلب", "صبور"][i % 5],
             "social": 60.0 + float(i % 30),
             "family_id": int(i / 2),
             "memory": "settlement founded",
@@ -240,15 +240,15 @@ func _simulate_realm_systems() -> void:
         if randf() < fire_risk / 1000.0:
             wood = maxf(0.0, wood - 2.0)
             morale = maxf(0.0, morale - 1.0)
-            _log("A small settlement fire damaged stored timber.")
+            _log("آتش‌سوزی کوچکی به چوب‌های انبار آسیب زد.")
         if randf() < bandit_risk / 1200.0:
             var stolen: float = minf(3.0, gold)
             gold -= stolen
-            _log("Bandits stole %.0f gold from the market." % stolen)
+            _log("راهزنان %.0f طلا از بازار دزدیدند." % stolen)
         if disease_risk > 60.0 and randf() < disease_risk / 500.0:
             plague_days = maxi(plague_days, 3)
             morale = maxf(0.0, morale - 2.0)
-            _log("Illness spread through crowded homes; sanitation and hospital care matter.")
+            _log("بیماری در خانه‌های شلوغ گسترش یافت؛ بهداشت و درمان را تقویت کنید.")
         if plague_days > 0:
             for person in people:
                 if bool(person.get("alive", true)):
@@ -256,7 +256,7 @@ func _simulate_realm_systems() -> void:
         if quest_progress < day and randf() < 0.12:
             quest_progress = day
             achievement_points += 1
-            _log("Realm quest updated: strengthen the settlement and protect its people.")
+            _log("مأموریت قلمرو به‌روزرسانی شد: آبادی را تقویت و از مردم محافظت کنید.")
         if wonder_progress >= 100.0 and artifacts < 5:
             artifacts += 1
             wonder_progress = 0.0
@@ -326,7 +326,7 @@ func _simulate_original_demon_systems(delta: float) -> void:
     if soil_moisture < 15.0:
         forest_health = maxf(8.0, forest_health - 2.0)
         food = maxf(0.0, food - 1.0)
-        _log("Drought: dry soil is reducing forest health and harvest.")
+        _log("خشکسالی: خشکی خاک سلامت جنگل و برداشت محصول را کاهش می‌دهد.")
     elif soil_moisture >= 60.0 and season_name in ["Spring", "Summer"]:
         food += 1.0
 
@@ -336,14 +336,14 @@ func _simulate_original_demon_systems(delta: float) -> void:
             water = maxf(0.0, water - 8.0)
             forest_health = maxf(8.0, forest_health - 3.0)
             wildfire_risk = 18.0
-            _log("Forest fire contained by workers; 8 water used.")
+            _log("کارگران آتش جنگل را مهار کردند؛ ۸ واحد آب مصرف شد.")
         else:
             forest_health = maxf(8.0, forest_health - 16.0)
             wildfire_risk = 25.0
             morale = maxf(0.0, morale - 3.0)
-            _log("Wildfire spread through the dry forest and damaged woodland.")
+            _log("آتش در جنگل خشک گسترش یافت و به درختان آسیب زد.")
     elif wildfire_risk >= 45.0:
-        _log("Wildfire warning: dry conditions are raising forest-fire risk.")
+        _log("هشدار آتش‌سوزی: خشکی هوا خطر آتش‌گرفتن جنگل را بالا برده است.")
 
     var forest_factor: float = 1.0
     if forest_health < 30.0:
@@ -415,11 +415,11 @@ func _new_day() -> void:
         for person in people:
             if person.alive:
                 person.hunger = minf(100.0, person.hunger + 18.0)
-        _log("Food shortage! Villagers are hungry.")
+        _log("کمبود غذا! ساکنان گرسنه‌اند.")
     if day % 12 == 0 and population < 40 and food > population * 5.0 and morale > 55.0:
         _add_resident("New settler", "farmer", 18, "patient")
         food -= 5.0
-        _log("A new resident joined the settlement.")
+        _log("ساکن تازه‌ای به آبادی پیوست.")
 
 
 func _add_resident(resident_name: String, resident_job: String, resident_age: int, resident_personality: String) -> void:
@@ -448,7 +448,7 @@ func _simulate_births_and_aging() -> void:
     if population < 60 and food > population * 4.0 and morale >= 60.0:
         _add_resident("Young settler", "unassigned", 0, "curious")
         population += 1
-        _log("A child was born into the settlement.")
+        _log("کودکی در آبادی به دنیا آمد.")
     for person in people:
         if person.alive:
             person["age"] = int(person.get("age", 18)) + 1
@@ -461,13 +461,13 @@ func _simulate_weather() -> void:
         weather = ["Clear", "Rain", "Wind", "Fog", "Storm"][randi_range(0, 4)]
         if weather == "Storm":
             morale = maxf(0.0, morale - 1.0)
-            _log("Storm weather slows the settlement.")
+            _log("هوای طوفانی سرعت کار آبادی را کاهش می‌دهد.")
         elif weather == "Rain":
             food += 2.0
-            _log("Rain improved the harvest.")
+            _log("باران برداشت محصول را افزایش داد.")
         elif weather == "Fog":
             threat = minf(100.0, threat + 2.0)
-            _log("Fog reduces visibility near the borders.")
+            _log("مه دید مرزها را کاهش داده است.")
 
 func _simulate_factions_daily() -> void:
     for faction in faction_state.keys():
@@ -497,12 +497,12 @@ func _simulate_siege() -> void:
     if at_war and randf() < 0.12:
         siege_damage = minf(100.0, siege_damage + randf_range(2.0, 7.0))
         threat = minf(100.0, threat + 5.0)
-        _log("Enemy siege damaged the outer walls.")
+        _log("محاصرهٔ دشمن به دیوارهای بیرونی آسیب زد.")
     elif siege_damage > 0.0 and wood >= 2.0 and stone >= 1.0 and randf() < 0.2:
         wood -= 2.0
         stone -= 1.0
         siege_damage = maxf(0.0, siege_damage - 3.0)
-        _log("Workers repaired damaged walls.")
+        _log("کارگران دیوارهای آسیب‌دیده را تعمیر کردند.")
 
 func _simulate_people() -> void:
     for person in people:
@@ -564,7 +564,7 @@ func _simulate_economy() -> void:
             "scout":
                 if randf() < 0.08:
                     gold += 1.0
-                    _log("Scout returned with a small trade find.")
+                    _log("دیدبان با خبر یک فرصت تجاری برگشت.")
             "miner":
                 if mine_count > 0:
                     stone += 0.8 * float(mine_count)
@@ -590,24 +590,24 @@ func _simulate_diplomacy() -> void:
 func _simulate_dragons() -> void:
     if has_dragon_nest and dragon_count < 4 and dragon_eggs == 0 and day % 20 == 0 and food > 20.0:
         dragon_eggs = 1
-        _log("A dragon laid an egg in its nest.")
+        _log("اژدها در آشیانه تخم گذاشت.")
     if dragon_eggs > 0 and day % 28 == 0:
         dragon_eggs -= 1
         dragon_count += 1
-        _log("A dragon hatchling emerged.")
+        _log("بچه‌اژدها از تخم بیرون آمد.")
 
 func _simulate_threat() -> void:
     if randf() < 0.015:
         threat = minf(100.0, threat + randf_range(3.0, 10.0))
-        _log("Scouts reported movement near the border.")
+        _log("دیدبان‌ها حرکت نیروها نزدیک مرز را گزارش کردند.")
     if threat > 65.0 and randf() < 0.08:
         if wood >= 5.0:
             wood -= 5.0
             threat = maxf(0.0, threat - 12.0)
-            _log("The guards reinforced the outer defenses.")
+            _log("نگهبانان دفاع بیرونی را تقویت کردند.")
         else:
             morale = maxf(0.0, morale - 5.0)
-            _log("Raiders threatened the settlement; defenses are short on wood.")
+            _log("مهاجمان آبادی را تهدید کردند؛ چوب دفاعی کافی نیست.")
 
 func build(building: String) -> bool:
     match building:
@@ -749,7 +749,7 @@ func trade(give: String, amount: float, receive: String) -> bool:
         return false
     set(give, float(get(give)) - amount)
     set(receive, float(get(receive)) + amount * 0.5)
-    _log("Trade completed: %s for %s." % [give, receive])
+    _log("تجارت انجام شد: %s در برابر %s." % [_resource_fa(give), _resource_fa(receive)])
     return true
 
 func cycle_job() -> void:
@@ -759,7 +759,7 @@ func cycle_job() -> void:
     for i in range(people.size()):
         if people[i].alive:
             people[i].job = JOBS[(i + job_cursor) % JOBS.size()]
-    _log("Work roles reassigned.")
+    _log("وظایف کاری ساکنان دوباره تقسیم شد.")
 
 func conquer_faction(faction: String) -> bool:
     if not faction_state.has(faction):
@@ -785,14 +785,14 @@ func dragon_attack() -> bool:
         var state: Dictionary = faction_state[faction]
         state["army"] = maxi(0, int(state["army"]) - 2)
         faction_state[faction] = state
-    _log("The dragon attacked hostile forces across the border.")
+    _log("اژدها به نیروهای دشمن در آن سوی مرز حمله کرد.")
     return true
 
 func negotiate() -> void:
     for faction in diplomacy.keys():
         diplomacy[faction] = clampf(float(diplomacy[faction]) + randf_range(3.0, 8.0), 0.0, 100.0)
     gold = maxf(0.0, gold - 2.0)
-    _log("Envoys negotiated with neighboring factions.")
+    _log("فرستادگان با قلمروهای همسایه مذاکره کردند.")
 
 func diplomacy_summary() -> String:
     var parts: Array[String] = []
@@ -936,6 +936,26 @@ func load_save_data(data: Dictionary) -> bool:
         if bool(person.get("alive", true)):
             population += 1
     return true
+
+func _resource_fa(resource: String) -> String:
+    return {"food":"غذا","wood":"چوب","stone":"سنگ","gold":"طلا","water":"آب"}.get(resource, resource)
+
+func _faction_fa(faction: String) -> String:
+    return {"Northhold":"دژ شمالی","Ashvale":"درهٔ خاکستر"}.get(faction, faction)
+
+func _building_fa(building: String) -> String:
+    return {"house":"خانه","farm":"مزرعه","tower":"برج نگهبانی","mine":"معدن","barracks":"پادگان","dragon_nest":"آشیانهٔ اژدها"}.get(building, building)
+
+func _project_fa(project: String) -> String:
+    var names := {
+        "sanitation":"بهداشت عمومی","housing":"گسترش خانه‌ها","trade_route":"مسیر تجاری","road":"جاده‌سازی",
+        "fortification":"استحکامات","library":"کتابخانه","hospital":"بیمارستان","granary":"انبار غله",
+        "blacksmith":"آهنگری","market":"بازار","irrigation":"آبیاری","festival":"جشنواره","livestock":"دامداری",
+        "fishing":"ماهیگیری","harbor":"بندر","law":"قانون‌گذاری","armor":"زره‌سازی","siege_engine":"ماشین محاصره",
+        "treaty":"پیمان","scouts":"دیدبان‌ها","spy_network":"شبکهٔ جاسوسی","trap":"تله‌های دفاعی",
+        "dragon_training":"آموزش اژدها","tax_relief":"کاهش مالیات","raise_taxes":"افزایش مالیات","artifact":"پژوهش آثار باستانی"
+    }
+    return str(names.get(project, project.replace("_", " ")))
 
 func _translate_event(message: String) -> String:
     var replacements := {
