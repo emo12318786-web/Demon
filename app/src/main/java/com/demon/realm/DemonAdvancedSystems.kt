@@ -12,6 +12,8 @@ internal data class AdvancedRealmPulse(
     val happiness: Int = 0,
     val castleDamage: Int = 0,
     val enemyDamage: Int = 0,
+    val food: Int = 0,
+    val water: Int = 0,
     val message: String
 )
 
@@ -24,11 +26,27 @@ internal class DemonAdvancedSystems {
         private set
     var enemyAdaptation: Int = 0
         private set
+    var soilMoisture: Int = 62
+        private set
+    var wildfireRisk: Int = 8
+        private set
+    var wildfireEvents: Int = 0
+        private set
 
-    fun restore(forest: Int, temperament: Int, adaptation: Int) {
+    fun restore(
+        forest: Int,
+        temperament: Int,
+        adaptation: Int,
+        moisture: Int = 62,
+        fireRisk: Int = 8,
+        fireEvents: Int = 0
+    ) {
         forestHealth = forest.coerceIn(0, 100)
         dragonTemperament = temperament.coerceIn(0, 100)
         enemyAdaptation = adaptation.coerceIn(0, 100)
+        soilMoisture = moisture.coerceIn(0, 100)
+        wildfireRisk = fireRisk.coerceIn(0, 100)
+        wildfireEvents = fireEvents.coerceAtLeast(0)
     }
 
     fun advance(
@@ -58,7 +76,18 @@ internal class DemonAdvancedSystems {
         if (timer < 24f) return null
         timer = 0f
 
+        // Forest ecology starts with a real water balance and wildfire feedback loop.
+        val moistureDelta = when {
+            weather == "بارانی" -> 14
+            weather == "طوفانی" -> if (season == "تابستان") 3 else 7
+            season == "تابستان" -> -9
+            season == "زمستان" -> 2
+            else -> -2
+        }
+        soilMoisture = (soilMoisture + moistureDelta).coerceIn(0, 100)
+
         val forestDelta = when {
+            soilMoisture < 20 -> -4
             season == "بهار" && (weather == "بارانی" || weather == "آرام") -> 4
             season == "تابستان" && weather == "بارانی" -> 3
             season == "زمستان" -> -2
@@ -66,6 +95,32 @@ internal class DemonAdvancedSystems {
             else -> 1
         }
         forestHealth = (forestHealth + forestDelta).coerceIn(8, 100)
+
+        val dryHotWeather = season == "تابستان" && soilMoisture < 45 &&
+            weather != "بارانی" && weather != "طوفانی"
+        wildfireRisk = when {
+            weather == "بارانی" -> (wildfireRisk - 18).coerceAtLeast(0)
+            dryHotWeather -> (wildfireRisk + if (soilMoisture < 25) 14 else 8).coerceAtMost(100)
+            workers >= 6 && water >= max(8, population / 2) -> (wildfireRisk - 5).coerceAtLeast(0)
+            else -> (wildfireRisk - 1).coerceAtLeast(0)
+        }
+
+        var waterDelta = 0
+        var wildfireMessage = ""
+        if (wildfireRisk >= 70 && forestHealth > 8) {
+            val canSuppress = workers >= 6 && water >= max(8, population / 2)
+            wildfireEvents++
+            if (canSuppress) {
+                waterDelta = -5
+                forestHealth = (forestHealth - 3).coerceAtLeast(8)
+                wildfireRisk = 18
+                wildfireMessage = "آتش‌بانان جنگل: کارگران با مصرف ۵ واحد آب آتش را مهار کردند؛ پوشش جنگل تا حد زیادی حفظ شد."
+            } else {
+                forestHealth = (forestHealth - 16).coerceAtLeast(8)
+                wildfireRisk = 28
+                wildfireMessage = "آتش‌سوزی جنگل: خشکی و کمبود نیروی مهار باعث نابودی بخشی از جنگل شد؛ کارگران و ذخیرهٔ آب را تقویت کن."
+            }
+        }
         val forestFactor = when {
             forestHealth >= 75 -> 1.0
             forestHealth >= 50 -> .65
@@ -73,7 +128,16 @@ internal class DemonAdvancedSystems {
             else -> .1
         }
         val woodYield = if (workers >= 4) max(1, (workers / 10.0 * forestFactor).toInt()) else 0
-        val shortage = food < max(8, population / 2) || water < max(8, population / 2)
+
+        // Soil moisture now affects the food economy too, rather than only a status message.
+        val foodDelta = when {
+            workers < 4 -> 0
+            soilMoisture < 15 -> -2
+            soilMoisture >= 55 && (season == "بهار" || season == "تابستان") -> 2
+            soilMoisture >= 30 -> 1
+            else -> 0
+        }
+        val shortage = food + foodDelta < max(8, population / 2) || water + waterDelta < max(8, population / 2)
         val comfort = food > population && water > population
         val welfareDelta = when {
             shortage -> -3
@@ -98,18 +162,23 @@ internal class DemonAdvancedSystems {
         val castleDamage = if (enemyCount > 0 && enemyAdaptation >= 35 && towerCount >= 3) 1 else 0
 
         val message = when {
+            wildfireMessage.isNotEmpty() -> wildfireMessage
             shortage -> "سامانهٔ رفاه: کمبود غذا یا آب رضایت مردم را پایین آورد؛ انبارها را تقویت کن."
+            soilMoisture < 20 -> "خشکسالی: رطوبت خاک به $soilMoisture% رسیده و باززایی جنگل کند شده است."
+            wildfireRisk >= 55 -> "هشدار محیط‌زیست: خطر آتش‌سوزی جنگل $wildfireRisk% است؛ در تابستان کارگر و آب کافی نگه دار."
             forestHealth < 30 -> "بوم‌شناسی جنگل: منابع چوب رو به پایان است؛ تولید کاهش یافته و جنگل به زمان باززایی نیاز دارد."
             forestHealth >= 85 && woodYield > 0 -> "جنگل زنده: باززایی طبیعی خوب است؛ کارگران $woodYield چوب پایدار جمع‌آوری کردند."
             enemyAdaptation >= 35 && castleDamage > 0 -> "هوش دشمن: مهاجمان دفاع برج‌محور را یاد گرفته‌اند و به سازه‌ها فشار می‌آورند."
             dragonNearEnemy && dragonTemperament >= 45 && enemyDamage > 0 -> "خلق‌وخوی اژدها: اژدهای جسور به نبرد پیوست و به مهاجمان آسیب زد."
-            else -> "جهان زنده: سلامت جنگل $forestHealth%، خلق‌وخوی اژدها $dragonTemperament%، سازگاری دشمن $enemyAdaptation%."
+            else -> "جهان زنده: جنگل $forestHealth%، رطوبت خاک $soilMoisture%، خطر آتش $wildfireRisk%، اژدها $dragonTemperament%، سازگاری دشمن $enemyAdaptation%."
         }
         return AdvancedRealmPulse(
             wood = woodYield,
+            food = foodDelta,
             happiness = welfareDelta,
             castleDamage = castleDamage,
             enemyDamage = enemyDamage,
+            water = waterDelta,
             message = message
         )
     }

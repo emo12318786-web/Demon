@@ -1563,6 +1563,8 @@ class DemonGame : ApplicationAdapter() {
             food, water, enemies.size, defenseTowers.size, dragonNearEnemy
         )?.let { pulse ->
             wood = (wood + pulse.wood).coerceIn(0, 9999)
+            food = (food + pulse.food).coerceIn(0, 9999)
+            water = (water + pulse.water).coerceIn(0, 9999)
             happiness = (happiness + pulse.happiness).coerceIn(0, 100)
             castleHp = (castleHp - pulse.castleDamage).coerceAtLeast(0)
             if (pulse.enemyDamage > 0) {
@@ -2590,6 +2592,9 @@ class DemonGame : ApplicationAdapter() {
             .putInteger("forestHealth", advancedSystems.forestHealth)
             .putInteger("dragonTemperament", advancedSystems.dragonTemperament)
             .putInteger("enemyAdaptation", advancedSystems.enemyAdaptation)
+            .putInteger("forestSoilMoisture", advancedSystems.soilMoisture)
+            .putInteger("wildfireRisk", advancedSystems.wildfireRisk)
+            .putInteger("wildfireEvents", advancedSystems.wildfireEvents)
             .putInteger("strikeCooldownDays", strikeCooldownDays)
             .putInteger("rivalBorderPressure", rivalBorderPressure)
             .putInteger("migrationCount", migrationCount)
@@ -2630,7 +2635,10 @@ class DemonGame : ApplicationAdapter() {
         advancedSystems.restore(
             p.getInteger("forestHealth", 82),
             p.getInteger("dragonTemperament", 64),
-            p.getInteger("enemyAdaptation", 0)
+            p.getInteger("enemyAdaptation", 0),
+            p.getInteger("forestSoilMoisture", 62),
+            p.getInteger("wildfireRisk", 8),
+            p.getInteger("wildfireEvents", 0)
         )
         strikeCooldownDays = p.getInteger("strikeCooldownDays", 0).coerceIn(0, 3)
         rivalBorderPressure = p.getInteger("rivalBorderPressure", 0).coerceIn(0, 20)

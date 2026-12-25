@@ -58,3 +58,32 @@ The current repository does **not** contain a numbered catalogue of 300 ideas. T
 ## Rule for future work
 
 For every idea, record: unique ID, player-visible result, simulation state, update logic, save/load behavior (where applicable), evidence in source, build result, and manual device test. Keep **Missing / Partial / Implemented / Build-tested / Device-tested** as separate statuses. Never promote an idea to “implemented” based only on a class name or event message.
+
+
+## New forest/ecology implementation batch — source committed, build pending
+
+The following mechanics were added to the **Android Kotlin game loop** (not only to the idea list):
+
+- **Seasonal soil moisture:** persistent soil-moisture state responds to rain, storms, summer heat, and winter.
+- **Drought stress:** very low soil moisture reduces forest health regeneration and produces a warning in the live game status.
+- **Climate-linked food economy:** enough workers with healthy soil moisture increase stored food slightly; severe dryness causes a real food loss, which can then affect welfare.
+- **Wildfire risk:** hot, dry summer conditions increase a persistent risk value; rain reduces it.
+- **Fire prevention by workers:** a workforce of at least six with sufficient water lowers wildfire risk each simulation pulse.
+- **Wildfire event and consequences:** at high risk, the game either consumes five water to suppress the fire with a small forest loss, or applies a larger forest-health loss when response capacity is insufficient.
+- **Save/load:** soil moisture, wildfire risk, and wildfire event count are saved and restored; water spent on suppression is deducted from the actual water resource.
+
+**Status:** source changes committed on `godot-migration`; Android build and device behaviour are not yet verified. These mechanics do not yet create burnt-tree visuals or a player-issued replanting action, so those parts remain incomplete.
+
+
+## Godot engine ecology port — source committed, build pending
+
+The ecology batch has now also been implemented in `GODOT_MIGRATION/scripts/demon_simulation.gd`, rather than only in the legacy Kotlin/LibGDX game:
+
+- Soil moisture persists in the simulation and changes with season and weather.
+- Drought lowers forest health and stored food.
+- Summer heat and wind raise wildfire risk; rain/storms lower it.
+- Workers plus water can suppress a wildfire, consuming water; otherwise the fire causes larger forest-health and morale losses.
+- Soil moisture, wildfire risk, and wildfire count are included in the simulation save data and restored through the existing generic realm-state loader.
+- The Godot HUD now displays soil moisture, wildfire risk, and the number of wildfire events.
+
+**Verification status:** code committed; Godot Android export and runtime behavior are not yet confirmed. Burnt-tree meshes/visual flames and a player-initiated replanting command are still not included in this batch.

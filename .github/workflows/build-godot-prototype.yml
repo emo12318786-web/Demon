@@ -1,0 +1,49 @@
+name: Build Demon Godot Android Prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - godot-migration
+    paths:
+      - 'GODOT_MIGRATION/**'
+      - '.github/workflows/build-godot-prototype.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate simulation and idea-system persistence
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/project" -w /project/GODOT_MIGRATION barichello/godot-ci:4.4.1 godot --headless --path . --script res://tests/test_idea_systems.gd
+
+      - name: Validate world building save and restore
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/project" -w /project/GODOT_MIGRATION barichello/godot-ci:4.4.1 godot --headless --path . --script res://tests/test_world_building_save.gd
+
+      - name: Build Android APK with Godot CI image
+        run: |
+          mkdir -p artifacts
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/project" \
+            -w /project/GODOT_MIGRATION \
+            barichello/godot-ci:4.4.1 \
+            godot --headless --path . --editor --quit
+
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/project" \
+            -w /project/GODOT_MIGRATION \
+            barichello/godot-ci:4.4.1 \
+            godot --headless --path . --export-debug "Android" /project/artifacts/Demon-Godot-Prototype.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Demon-Godot-Prototype-APK
+          path: artifacts/Demon-Godot-Prototype.apk
+          if-no-files-found: error
+          retention-days: 14
