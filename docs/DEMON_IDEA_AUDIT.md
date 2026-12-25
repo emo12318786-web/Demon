@@ -66,6 +66,7 @@ The following mechanics were added to the **Android Kotlin game loop** (not only
 
 - **Seasonal soil moisture:** persistent soil-moisture state responds to rain, storms, summer heat, and winter.
 - **Drought stress:** very low soil moisture reduces forest health regeneration and produces a warning in the live game status.
+- **Climate-linked food economy:** enough workers with healthy soil moisture increase stored food slightly; severe dryness causes a real food loss, which can then affect welfare.
 - **Wildfire risk:** hot, dry summer conditions increase a persistent risk value; rain reduces it.
 - **Fire prevention by workers:** a workforce of at least six with sufficient water lowers wildfire risk each simulation pulse.
 - **Wildfire event and consequences:** at high risk, the game either consumes five water to suppress the fire with a small forest loss, or applies a larger forest-health loss when response capacity is insufficient.
