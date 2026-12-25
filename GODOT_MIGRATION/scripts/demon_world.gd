@@ -717,26 +717,88 @@ func _rebuild_saved_building_markers() -> void:
 	if is_instance_valid(restored_building_root):
 		restored_building_root.queue_free()
 	restored_building_root = Node3D.new()
-	restored_building_root.name = "RestoredBuildingMarkers"
+	restored_building_root.name = "RestoredPlayerBuildings"
 	add_child(restored_building_root)
+	# Recreate recognizable geometry per building type; never replace the saved town
+	# with identical generic cubes.
 	for i in range(placed_buildings.size()):
 		var entry: Dictionary = placed_buildings[i]
 		var kind := str(entry.get("kind", "house"))
 		var pos := Vector3(float(entry.get("x", 0.0)), 0.0, float(entry.get("z", 0.0)))
-		var tint := Color(0.43, 0.38, 0.29)
-		match kind:
-			"tower": tint = Color(0.28, 0.30, 0.32)
-			"farm": tint = Color(0.31, 0.23, 0.12)
-			"dragon_nest": tint = Color(0.25, 0.12, 0.10)
-			"mine": tint = Color(0.24, 0.25, 0.27)
-			"barracks": tint = Color(0.35, 0.25, 0.22)
-			"hospital": tint = Color(0.68, 0.58, 0.48)
-			"library": tint = Color(0.43, 0.32, 0.22)
-			"market": tint = Color(0.56, 0.38, 0.22)
-			"blacksmith": tint = Color(0.25, 0.24, 0.23)
-			"granary": tint = Color(0.56, 0.42, 0.25)
-			"wall": tint = Color(0.40, 0.40, 0.39)
-		_box(restored_building_root, "Saved_%s_%03d" % [kind, i], pos + Vector3(0, 0.65, 0), Vector3(4.5, 1.3, 4.0), _mat(tint))
+		_spawn_restored_building(kind, pos, i)
+
+func _spawn_restored_building(kind: String, pos: Vector3, index: int) -> void:
+	var root := Node3D.new()
+	root.name = "Saved_%s_%03d" % [kind, index]
+	root.position = pos
+	restored_building_root.add_child(root)
+	var stone := _mat(Color(0.38, 0.37, 0.34))
+	var wood := _mat(Color(0.34, 0.22, 0.13))
+	var roof := _mat(Color(0.25, 0.12, 0.10))
+	var dark := _mat(Color(0.17, 0.18, 0.19))
+	match kind:
+		"house":
+			var body := _box(root, "HouseBody", Vector3(0, 1.1, 0), Vector3(5.0, 2.2, 4.2), _mat(Color(0.48, 0.34, 0.20)))
+			_box(root, "HouseRoof", Vector3(0, 2.55, 0), Vector3(5.8, 0.65, 5.0), roof)
+			_box(root, "HouseFoundation", Vector3(0, 0.12, 0), Vector3(5.25, 0.24, 4.45), stone)
+			_box(root, "HouseChimney", Vector3(1.65, 3.0, -0.75), Vector3(0.65, 1.0, 0.7), dark)
+		"tower":
+			_box(root, "TowerBody", Vector3(0, 2.0, 0), Vector3(3.2, 4.0, 3.2), dark)
+			_box(root, "TowerCrown", Vector3(0, 4.1, 0), Vector3(4.0, 0.35, 4.0), stone)
+			for slit in range(3):
+				_box(root, "ArrowSlit_%d" % slit, Vector3(-0.8 + slit * 0.8, 2.8, -1.62), Vector3(0.18, 0.65, 0.08), _mat(Color(0.08, 0.08, 0.08)))
+		"farm":
+			_box(root, "FarmSoil", Vector3(0, 0.05, 0), Vector3(10, 0.1, 8), _mat(Color(0.31, 0.23, 0.12)))
+			for row in range(5):
+				_box(root, "CropRow_%d" % row, Vector3(-3.8 + float(row) * 1.9, 0.16, 0), Vector3(0.22, 0.18, 6.4), _mat(Color(0.47, 0.49, 0.20)))
+		"dragon_nest":
+			_box(root, "NestBowl", Vector3(0, 0.35, 0), Vector3(4, 0.7, 4), wood)
+			_box(root, "NestRim", Vector3(0, 0.75, 0), Vector3(3.0, 0.25, 3.0), _mat(Color(0.39, 0.24, 0.14)))
+			_box(root, "DragonEgg", Vector3(0, 1.05, 0), Vector3(0.8, 1.0, 0.7), _mat(Color(0.42, 0.30, 0.24)))
+		"mine":
+			_box(root, "MineRock", Vector3(0, 0.8, 0), Vector3(5, 1.6, 4), stone)
+			_box(root, "MineEntrance", Vector3(0, 0.8, -2.05), Vector3(2.2, 1.3, 0.18), dark)
+		"barracks":
+			_box(root, "BarracksBody", Vector3(0, 1.1, 0), Vector3(5.0, 2.2, 4.2), stone)
+			_box(root, "BarracksRoof", Vector3(0, 2.55, 0), Vector3(5.8, 0.65, 5.0), roof)
+			_box(root, "BarracksBannerPole", Vector3(0, 4.0, 0), Vector3(0.18, 1.4, 0.18), wood)
+			_box(root, "BarracksBanner", Vector3(0.42, 4.25, 0), Vector3(0.8, 0.65, 0.08), _mat(Color(0.55, 0.08, 0.06)))
+		"well":
+			_box(root, "WellBase", Vector3(0, 0.3, 0), Vector3(3.2, 0.6, 3.2), stone)
+			_box(root, "Water", Vector3(0, 0.65, 0), Vector3(1.8, 0.08, 1.8), _mat(Color(0.08, 0.22, 0.30)))
+			_box(root, "WellPostL", Vector3(-1.35, 1.0, 0), Vector3(0.16, 1.2, 0.16), wood)
+			_box(root, "WellPostR", Vector3(1.35, 1.0, 0), Vector3(0.16, 1.2, 0.16), wood)
+			_box(root, "WellBeam", Vector3(0, 1.6, 0), Vector3(2.9, 0.16, 0.16), wood)
+		"hospital":
+			_box(root, "HospitalBody", Vector3(0, 1.1, 0), Vector3(5.0, 2.2, 4.2), _mat(Color(0.69, 0.61, 0.49)))
+			_box(root, "HospitalRoof", Vector3(0, 2.4, 0), Vector3(5.5, 0.35, 4.7), roof)
+			_box(root, "MedicalCrossV", Vector3(0, 1.45, -2.18), Vector3(0.25, 0.9, 0.12), _mat(Color(0.75, 0.06, 0.06)))
+			_box(root, "MedicalCrossH", Vector3(0, 1.45, -2.18), Vector3(0.75, 0.25, 0.12), _mat(Color(0.75, 0.06, 0.06)))
+		"library":
+			_box(root, "LibraryBody", Vector3(0, 1.1, 0), Vector3(5.0, 2.2, 4.2), wood)
+			_box(root, "LibraryRoof", Vector3(0, 2.4, 0), Vector3(5.5, 0.35, 4.7), roof)
+			for shelf in range(3):
+				_box(root, "BookShelf_%d" % shelf, Vector3(-1.3 + shelf * 1.3, 1.0, -2.12), Vector3(0.8, 1.2, 0.12), _mat(Color(0.18, 0.27 + shelf * 0.08, 0.22)))
+		"market":
+			_box(root, "MarketStall", Vector3(0, 1.0, 0), Vector3(4.4, 1.2, 3.5), wood)
+			_box(root, "MarketCanopy", Vector3(0, 1.9, 0), Vector3(5.0, 0.25, 4.2), _mat(Color(0.52, 0.13, 0.1)))
+			for goods in range(3):
+				_box(root, "Goods_%d" % goods, Vector3(-1.3 + goods * 1.3, 1.75, -0.5), Vector3(0.55, 0.28, 0.55), _mat(Color(0.7, 0.55, 0.25)))
+		"blacksmith":
+			_box(root, "Forge", Vector3(0, 0.85, 0), Vector3(3.8, 1.1, 3.4), dark)
+			_box(root, "ForgeFire", Vector3(0, 1.05, -1.75), Vector3(0.8, 0.5, 0.15), _mat(Color(0.95, 0.25, 0.04)))
+			_box(root, "Anvil", Vector3(1.0, 0.75, 0.5), Vector3(0.8, 0.45, 0.65), stone)
+		"granary":
+			_box(root, "GranaryStore", Vector3(0, 1.3, 0), Vector3(4.0, 2.0, 3.6), _mat(Color(0.55, 0.42, 0.27)))
+			_box(root, "GranaryRoof", Vector3(0, 2.5, 0), Vector3(4.8, 0.3, 4.2), roof)
+			for sack in range(3):
+				_box(root, "GrainSack_%d" % sack, Vector3(-1.0 + sack * 1.0, 0.8, -1.95), Vector3(0.55, 0.7, 0.35), _mat(Color(0.66, 0.55, 0.3)))
+		"wall":
+			_box(root, "WallSegment", Vector3(0, 1.3, 0), Vector3(6.0, 2.6, 1.0), stone)
+			for merlon in range(5):
+				_box(root, "WallMerlon_%d" % merlon, Vector3(-2.4 + merlon * 1.2, 2.8, 0), Vector3(0.65, 0.45, 1.1), stone)
+		_:
+			_box(root, "StructureBase", Vector3(0, 0.5, 0), Vector3(4.0, 1.0, 4.0), stone)
 
 func _sync_villager_visuals() -> void:
 	var existing: Dictionary = {}
