@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; Demon Godot migration prototype - separate from the existing LibGDX app.
+; Godot-only prototype. Android export is handled by the Godot output workflow.
 config_version=5
 
 [application]
