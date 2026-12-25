@@ -95,6 +95,10 @@ var realm_tick_count: int = 0
 # Ported from the original LibGDX DemonAdvancedSystems.kt
 var water: float = 80.0
 var forest_health: float = 82.0
+# Persistent ecology state for the Godot engine (saved with the realm).
+var soil_moisture: float = 62.0
+var wildfire_risk: float = 0.0
+var wildfire_events: int = 0
 var dragon_temperament: float = 64.0
 var enemy_adaptation: float = 0.0
 var advanced_system_timer: float = 0.0
@@ -235,6 +239,58 @@ func _simulate_original_demon_systems(delta: float) -> void:
     elif weather == "Storm":
         forest_delta = -3.0
     forest_health = clampf(forest_health + forest_delta, 8.0, 100.0)
+
+    # Climate-driven soil moisture: rainfall replenishes the ground; summer heat dries it.
+    if weather == "Rain":
+        soil_moisture += 9.0
+    elif weather == "Storm":
+        soil_moisture += 5.0
+    elif season_name == "Summer":
+        soil_moisture -= 6.0
+    elif season_name == "Winter":
+        soil_moisture += 1.5
+    else:
+        soil_moisture -= 1.0
+    soil_moisture = clampf(soil_moisture, 0.0, 100.0)
+
+    # Workers and water actively reduce wildfire risk in the settlement's forest.
+    var ecology_workers := 0
+    for worker in people:
+        if bool(worker.get("alive", true)) and str(worker.get("job", "")) in ["woodcutter", "builder", "guard"]:
+            ecology_workers += 1
+    if season_name == "Summer" and soil_moisture < 30.0:
+        wildfire_risk += 8.0
+    elif season_name == "Summer" and soil_moisture < 50.0:
+        wildfire_risk += 3.0
+    if weather == "Wind":
+        wildfire_risk += 3.0
+    elif weather == "Rain" or weather == "Storm":
+        wildfire_risk -= 12.0
+    if ecology_workers >= 3 and water >= 5.0:
+        wildfire_risk -= 4.0
+    wildfire_risk = clampf(wildfire_risk, 0.0, 100.0)
+
+    if soil_moisture < 15.0:
+        forest_health = maxf(8.0, forest_health - 2.0)
+        food = maxf(0.0, food - 1.0)
+        _log("Drought: dry soil is reducing forest health and harvest.")
+    elif soil_moisture >= 60.0 and season_name in ["Spring", "Summer"]:
+        food += 1.0
+
+    if wildfire_risk >= 70.0 and forest_health > 8.0:
+        wildfire_events += 1
+        if ecology_workers >= 3 and water >= 8.0:
+            water = maxf(0.0, water - 8.0)
+            forest_health = maxf(8.0, forest_health - 3.0)
+            wildfire_risk = 18.0
+            _log("Forest fire contained by workers; 8 water used.")
+        else:
+            forest_health = maxf(8.0, forest_health - 16.0)
+            wildfire_risk = 25.0
+            morale = maxf(0.0, morale - 3.0)
+            _log("Wildfire spread through the dry forest and damaged woodland.")
+    elif wildfire_risk >= 45.0:
+        _log("Wildfire warning: dry conditions are raising forest-fire risk.")
 
     var forest_factor: float = 1.0
     if forest_health < 30.0:
@@ -776,6 +832,9 @@ func to_save_data() -> Dictionary:
             "realm_tick_count": realm_tick_count,
             "water": water,
             "forest_health": forest_health,
+            "soil_moisture": soil_moisture,
+            "wildfire_risk": wildfire_risk,
+            "wildfire_events": wildfire_events,
             "dragon_temperament": dragon_temperament,
             "enemy_adaptation": enemy_adaptation,
             "advanced_system_timer": advanced_system_timer,
@@ -813,7 +872,7 @@ func load_save_data(data: Dictionary) -> bool:
     var realm_state = data.get("realm_state", {})
     if realm_state is Dictionary:
         for key in realm_state.keys():
-            if ["water", "forest_health", "dragon_temperament", "enemy_adaptation", "advanced_system_timer", "welfare_timer", "last_offline_unix", "reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
+            if ["water", "forest_health", "soil_moisture", "wildfire_risk", "wildfire_events", "dragon_temperament", "enemy_adaptation", "advanced_system_timer", "welfare_timer", "last_offline_unix", "reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
                 set(str(key), realm_state[key])
     if realm_state is Dictionary and realm_state.get("idea_systems", {}) is Dictionary:
         idea_systems.load_save_data(realm_state["idea_systems"])
