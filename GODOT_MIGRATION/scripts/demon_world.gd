@@ -271,7 +271,7 @@ func _build_lived_in_district() -> void:
 	_build_house(Vector3(29, 0, -2), _mat(Color(0.33, 0.30, 0.27)), red_roof, "Blacksmith")
 	_build_house(Vector3(-28, 0, -12), _mat(Color(0.49, 0.39, 0.27)), pale_roof, "Granary")
 	_build_house(Vector3(28, 0, -12), _mat(Color(0.50, 0.45, 0.36)), timber, "HealerHut")
-	_build_house(Vector3(-20, 0, -29), _mat(Color(0.40, 0.28, 0.20)), red_roof, "Tavern")
+	_build_house(Vector3(-42, 0, -29), _mat(Color(0.40, 0.28, 0.20)), red_roof, "Tavern")
 	_box(self, "MarketCounter", Vector3(-29, 0.8, 1.0), Vector3(5.2, 0.22, 1.0), timber)
 	_box(self, "MarketAwning", Vector3(-29, 2.5, 1.0), Vector3(5.8, 0.18, 2.4), red_roof)
 	_box(self, "ForgeBase", Vector3(29, 0.45, 1.4), Vector3(2.4, 0.9, 2.0), dark)
