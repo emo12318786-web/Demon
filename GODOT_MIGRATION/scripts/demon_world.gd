@@ -573,6 +573,13 @@ func _process(delta: float) -> void:
 		dragon.rotation.z = sin(day_time * 0.7) * 0.08
 	for i in range(units.size()):
 		var unit := units[i]
+		if unit.has_meta("district_wanderer"):
+			var wanderer_index := int(str(unit.name).get_slice("_", 2))
+			var wander_target := Vector3(-12.0 + sin(day_time * 0.18 + wanderer_index) * 13.0, 0.0, 8.0 + cos(day_time * 0.16 + wanderer_index * 1.7) * 11.0)
+			unit.position = unit.position.move_toward(wander_target, delta * 0.65)
+			if unit.position.distance_to(wander_target) > 0.2:
+				unit.look_at(Vector3(wander_target.x, unit.position.y, wander_target.z), Vector3.UP)
+			continue
 		if unit.name.begins_with("Villager"):
 			var person_index := int(unit.name.trim_prefix("Villager_")) - 1
 			if person_index >= 0 and person_index < simulation.people.size():
