@@ -38,7 +38,57 @@ var state: Dictionary = {
 	"emergency_readiness": 20.0, "long_term_planning": 10.0,
 	"guild_knowledge": 0.0, "council_influence": 0.0, "rumor_pressure": 0.0,
 	"community_projects": 0.0, "resident_skill_average": 0.0,
-	"community_bonds": 50.0, "family_conflict": 0.0, "social_events": 0.0
+	"community_bonds": 50.0, "family_conflict": 0.0, "social_events": 0.0,
+	"housing_quality": 0.0,
+	"food_distribution": 0.0,
+	"water_access": 0.0,
+	"medical_triage": 0.0,
+	"school_access": 0.0,
+	"apprenticeship": 0.0,
+	"craft_specialization": 0.0,
+	"market_prices": 0.0,
+	"merchant_competition": 0.0,
+	"caravan_protection": 0.0,
+	"road_patrols": 0.0,
+	"bridge_condition": 0.0,
+	"granary_rotation": 0.0,
+	"seed_reserves": 0.0,
+	"animal_breeding": 0.0,
+	"pasture_quality": 0.0,
+	"fishing_pressure": 0.0,
+	"hunting_pressure": 0.0,
+	"forest_patrols": 0.0,
+	"fire_watch": 0.0,
+	"well_reliability": 0.0,
+	"waste_management": 0.0,
+	"plague_alertness": 0.0,
+	"healer_training": 0.0,
+	"child_safety": 0.0,
+	"elder_support": 0.0,
+	"citizen_volunteers": 0.0,
+	"disaster_drills": 0.0,
+	"evacuation_readiness": 0.0,
+	"watchtower_network": 0.0,
+	"archer_training": 0.0,
+	"shield_wall_discipline": 0.0,
+	"siege_engineering": 0.0,
+	"scout_routes": 0.0,
+	"spy_detection": 0.0,
+	"border_forts": 0.0,
+	"prison_reform": 0.0,
+	"justice_fairness": 0.0,
+	"tax_compliance": 0.0,
+	"guild_competition": 0.0,
+	"craft_exports": 0.0,
+	"festival_economy": 0.0,
+	"cultural_identity": 0.0,
+	"research_exchange": 0.0,
+	"mapmaking": 0.0,
+	"dragon_training_quality": 0.0,
+	"dragon_feed_reserve": 0.0,
+	"dragon_patrol_coverage": 0.0,
+	"dragon_nest_protection": 0.0,
+	"realm_cohesion": 0.0
 }
 
 func tick(sim: Object) -> void:
@@ -388,6 +438,84 @@ func tick(sim: Object) -> void:
 			if tick_count % 120 == 0:
 				state.social_events = float(state.social_events) + 1.0
 				sim.call("_log", "Family tensions are rising. Improve food security and public order to calm the settlement.")
+
+
+	# 50 additional Godot simulation ideas. Each indicator is tied to live world variables,
+	# and selected systems feed back into resources, security, welfare and progression.
+	state.housing_quality = clampf(35.0 + float(sim.get("housing_capacity")) * 1.8 - float(state.housing_pressure) * 0.35, 0.0, 100.0)
+	state.food_distribution = clampf(float(state.food_security) * 0.65 + float(state.public_services) * 0.2 + float(state.winter_stores) * 0.15, 0.0, 100.0)
+	state.water_access = clampf(float(state.water_reserve) * 0.65 + float(state.water_quality) * 0.35, 0.0, 100.0)
+	state.medical_triage = clampf(float(state.medical_capacity) * 0.6 + float(state.disease_containment) * 0.4, 0.0, 100.0)
+	state.school_access = clampf(float(sim.get("education")) * 0.6 + float(sim.get("library_level")) * 8.0, 0.0, 100.0)
+	state.apprenticeship = clampf(float(state.guild_knowledge) * 0.55 + float(state.craft_quality) * 0.45, 0.0, 100.0)
+	state.craft_specialization = clampf(float(state.innovation) * 0.55 + float(state.craft_quality) * 0.45, 0.0, 100.0)
+	state.market_prices = clampf(50.0 + float(state.market_demand) * 0.4 - float(state.supply_chain) * 0.25, 0.0, 100.0)
+	state.merchant_competition = clampf(float(sim.get("market_level")) * 12.0 + float(routes) * 5.0, 0.0, 100.0)
+	state.caravan_protection = clampf(float(state.caravan_safety) * 0.7 + float(state.guard_coverage) * 0.3, 0.0, 100.0)
+	state.road_patrols = clampf(patrol * 0.6 + float(state.scout_coverage) * 0.4, 0.0, 100.0)
+	state.bridge_condition = clampf(float(state.building_maintenance) * 0.7 + roads * 0.3 - float(state.flood_pressure) * 0.2, 0.0, 100.0)
+	state.granary_rotation = clampf(float(sim.get("granary_level")) * 14.0 + float(state.winter_stores) * 0.45 - float(state.food_spoilage) * 0.25, 0.0, 100.0)
+	state.seed_reserves = clampf(float(state.winter_stores) * 0.5 + float(state.food_security) * 0.25 + float(state.harvest_stability) * 0.25, 0.0, 100.0)
+	state.animal_breeding = clampf(float(state.livestock_health) * 0.7 + float(state.food_security) * 0.3 - float(state.drought_pressure) * 0.2, 0.0, 100.0)
+	state.pasture_quality = clampf(float(state.soil) * 0.45 + float(state.water_reserve) * 0.35 + float(state.livestock_health) * 0.2, 0.0, 100.0)
+	state.fishing_pressure = clampf(float(population) * 0.45 - float(state.fishery_health) * 0.35 + float(sim.get("harbor_level")) * 4.0, 0.0, 100.0)
+	state.hunting_pressure = clampf(float(population) * 0.35 + float(sim.get("livestock")) * 1.5 - float(state.wildlife) * 0.3, 0.0, 100.0)
+	state.forest_patrols = clampf(float(state.firebreak_effectiveness) * 0.55 + patrol * 0.25 + float(state.forest_recovery) * 0.2, 0.0, 100.0)
+	state.fire_watch = clampf(float(state.fire_response) * 0.55 + float(state.forest_patrols) * 0.45, 0.0, 100.0)
+	state.well_reliability = clampf(float(state.water_quality) * 0.5 + float(state.water_reserve) * 0.5 - float(state.drought_pressure) * 0.2, 0.0, 100.0)
+	state.waste_management = clampf(sanitation * 0.65 + float(state.public_services) * 0.35, 0.0, 100.0)
+	state.plague_alertness = clampf(float(state.medical_capacity) * 0.35 + sanitation * 0.35 + float(state.disease_containment) * 0.3, 0.0, 100.0)
+	state.healer_training = clampf(float(state.medical_capacity) * 0.5 + float(sim.get("hospital_level")) * 10.0 + float(sim.get("education")) * 0.1, 0.0, 100.0)
+	state.child_safety = clampf(float(state.child_welfare) * 0.6 + float(state.public_order) * 0.25 + float(state.housing_quality) * 0.15, 0.0, 100.0)
+	state.elder_support = clampf(float(state.public_services) * 0.4 + happiness * 0.25 + float(state.community_bonds) * 0.35, 0.0, 100.0)
+	state.citizen_volunteers = clampf(float(state.community_bonds) * 0.55 + float(state.public_order) * 0.25 + morale * 0.2, 0.0, 100.0)
+	state.disaster_drills = clampf(float(state.emergency_readiness) * 0.6 + float(state.fire_response) * 0.4, 0.0, 100.0)
+	state.evacuation_readiness = clampf(float(state.disaster_drills) * 0.55 + float(state.road_capacity) * 3.0 + float(state.public_order) * 0.2, 0.0, 100.0)
+	state.watchtower_network = clampf(float(sim.get("tower_count")) * 12.0 + float(state.scout_coverage) * 0.45, 0.0, 100.0)
+	state.archer_training = clampf(float(sim.get("training")) * 0.6 + float(state.weapon_effectiveness) * 0.4, 0.0, 100.0)
+	state.shield_wall_discipline = clampf(float(state.army_readiness) * 0.6 + float(state.armor_effectiveness) * 0.4, 0.0, 100.0)
+	state.siege_engineering = clampf(float(sim.get("siege_engines")) * 12.0 + float(state.guild_knowledge) * 0.35, 0.0, 100.0)
+	state.scout_routes = clampf(float(state.map_reveal) * 0.55 + float(state.scout_coverage) * 0.45, 0.0, 100.0)
+	state.spy_detection = clampf(float(sim.get("law_level")) * 10.0 + float(state.enemy_intelligence) * 0.25 + float(state.scout_coverage) * 0.35, 0.0, 100.0)
+	state.border_forts = clampf(float(sim.get("fortification")) * 0.6 + float(state.guard_coverage) * 0.4, 0.0, 100.0)
+	state.prison_reform = clampf(float(sim.get("law_level")) * 12.0 + float(state.public_services) * 0.25 - float(state.family_conflict) * 0.15, 0.0, 100.0)
+	state.justice_fairness = clampf(float(sim.get("law_level")) * 10.0 + float(state.citizen_trust) * 0.4 - float(state.tax_burden) * 0.2, 0.0, 100.0)
+	state.tax_compliance = clampf(float(state.justice_fairness) * 0.55 + loyalty * 0.3 - float(state.tax_burden) * 0.2, 0.0, 100.0)
+	state.guild_competition = clampf(float(state.guild_knowledge) * 0.45 + float(state.craft_demand) * 0.35 + float(state.innovation) * 0.2, 0.0, 100.0)
+	state.craft_exports = clampf(float(state.craft_specialization) * 0.4 + float(state.trade_reliability) * 0.4 + float(state.merchant_competition) * 0.2, 0.0, 100.0)
+	state.festival_economy = clampf(float(state.festival_support) * 0.45 + float(state.market_demand) * 0.3 + float(state.heritage) * 0.25, 0.0, 100.0)
+	state.cultural_identity = clampf(float(state.heritage) * 0.6 + float(state.community_bonds) * 0.4, 0.0, 100.0)
+	state.research_exchange = clampf(float(state.research) * 0.45 + float(state.diplomatic_trust) * 0.25 + float(state.guild_knowledge) * 0.3, 0.0, 100.0)
+	state.mapmaking = clampf(float(state.map_reveal) * 0.6 + float(state.research) * 0.2 + float(state.scout_coverage) * 0.2, 0.0, 100.0)
+	state.dragon_training_quality = clampf(dragon_bond * 0.45 + float(state.dragon_fitness) * 0.35 + float(sim.get("training")) * 0.2, 0.0, 100.0)
+	state.dragon_feed_reserve = clampf(food * 0.8 - float(dragon_count) * dragon_hunger * 0.2, 0.0, 100.0)
+	state.dragon_patrol_coverage = clampf(float(state.dragon_range) * 0.55 + dragon_bond * 0.25 + float(state.dragon_fitness) * 0.2, 0.0, 100.0)
+	state.dragon_nest_protection = clampf(float(state.dragon_nesting_safety) * 0.6 + float(state.border_forts) * 0.2 + float(state.dragon_training_quality) * 0.2, 0.0, 100.0)
+	state.realm_cohesion = clampf(float(state.community_bonds) * 0.35 + float(state.public_order) * 0.25 + loyalty * 0.2 + float(state.cultural_identity) * 0.2, 0.0, 100.0)
+
+	# Consequences: these systems feed back into gameplay.
+	if tick_count % 24 == 0:
+		if float(state.food_distribution) > 75.0 and food > float(population) * 2.0:
+			sim.set("morale", minf(100.0, morale + 0.25))
+		if float(state.water_access) < 25.0 and population > 0:
+			sim.set("disease_risk", minf(100.0, float(sim.get("disease_risk")) + 0.3))
+		if float(state.medical_triage) > 70.0:
+			sim.set("disease_risk", maxf(0.0, float(sim.get("disease_risk")) - 0.15))
+		if float(state.food_spoilage) > 65.0 and food > 0.0:
+			sim.set("food", maxf(0.0, food - float(state.food_spoilage) * 0.01))
+		if float(state.bridge_condition) < 25.0 and routes > 0:
+			sim.set("trade_routes", maxi(0, routes - 1))
+			sim.call("_log", "A damaged bridge disrupted one trade route.")
+		if float(state.tax_compliance) < 25.0 and gold > 0.0:
+			sim.set("gold", maxf(0.0, gold - 0.5))
+		if float(state.realm_cohesion) > 80.0:
+			sim.set("stability", minf(100.0, float(sim.get("stability")) + 0.25))
+		if float(state.border_forts) > 70.0 and threat > 45.0:
+			sim.set("threat", maxf(0.0, threat - 0.3))
+		if float(state.dragon_patrol_coverage) > 75.0 and dragon_count > 0 and dragon_hunger < 50.0:
+			sim.set("threat", maxf(0.0, float(sim.get("threat")) - 0.25))
+		if float(state.citizen_volunteers) > 75.0 and float(state.fire_risk) > 35.0:
+			sim.set("fire_risk", maxf(0.0, float(sim.get("fire_risk")) - 0.5))
 
 func to_save_data() -> Dictionary:
 	return state.duplicate(true)
