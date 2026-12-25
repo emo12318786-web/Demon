@@ -113,10 +113,106 @@ func _build_settlement() -> void:
 	_box(self, "FarmField", Vector3(17, 0.04, 16), Vector3(12, 0.08, 9), _mat(Color(0.28, 0.22, 0.12)))
 	for i in range(7):
 		_box(self, "CropRow", Vector3(12.5 + float(i) * 1.45, 0.14, 16), Vector3(0.25, 0.16, 7.5), _mat(Color(0.47, 0.49, 0.20)))
+	_build_lived_in_district()
+
+func _build_lived_in_district() -> void:
+	# A populated settlement: distinct homes, workplaces, public buildings and visible props.
+	var plaster := _mat(Color(0.58, 0.48, 0.34))
+	var timber := _mat(Color(0.29, 0.18, 0.11))
+	var pale_roof := _mat(Color(0.35, 0.20, 0.13))
+	var red_roof := _mat(Color(0.42, 0.16, 0.10))
+	var stone := _mat(Color(0.40, 0.39, 0.34))
+	var dark := _mat(Color(0.18, 0.19, 0.18))
+	var door_mat := _mat(Color(0.16, 0.095, 0.055))
+	var window_mat := _mat(Color(0.10, 0.18, 0.21), 0.35)
+	# Residential lanes around the main road, with several visually different house types.
+	var homes := [
+		[Vector3(-19, 0, 7), plaster, pale_roof, "Cottage_01"],
+		[Vector3(-26, 0, 13), timber, red_roof, "Cottage_02"],
+		[Vector3(-19, 0, 20), _mat(Color(0.48, 0.42, 0.31)), timber, "Cottage_03"],
+		[Vector3(24, 0, 7), plaster, red_roof, "Cottage_04"],
+		[Vector3(28, 0, 15), _mat(Color(0.45, 0.34, 0.24)), pale_roof, "Cottage_05"],
+		[Vector3(21, 0, 23), timber, red_roof, "Cottage_06"],
+		[Vector3(-8, 0, 25), _mat(Color(0.55, 0.45, 0.32)), pale_roof, "Cottage_07"],
+		[Vector3(8, 0, 25), plaster, timber, "Cottage_08"]
+	]
+	for home in homes:
+		_build_house(home[0], home[1], home[2], home[3])
+		var p: Vector3 = home[0]
+		_box(self, home[3] + "_Door", p + Vector3(0, 0.78, -2.13), Vector3(0.72, 1.55, 0.12), door_mat)
+		_box(self, home[3] + "_WindowL", p + Vector3(-1.45, 1.35, -2.16), Vector3(0.72, 0.62, 0.10), window_mat)
+		_box(self, home[3] + "_WindowR", p + Vector3(1.45, 1.35, -2.16), Vector3(0.72, 0.62, 0.10), window_mat)
+	# Market hall, blacksmith, granary, healer hut, tavern and a central well.
+	_build_house(Vector3(-29, 0, -2), stone, dark, "MarketHall")
+	_build_house(Vector3(29, 0, -2), _mat(Color(0.33, 0.30, 0.27)), red_roof, "Blacksmith")
+	_build_house(Vector3(-28, 0, -12), _mat(Color(0.49, 0.39, 0.27)), pale_roof, "Granary")
+	_build_house(Vector3(28, 0, -12), _mat(Color(0.50, 0.45, 0.36)), timber, "HealerHut")
+	_build_house(Vector3(-20, 0, -29), _mat(Color(0.40, 0.28, 0.20)), red_roof, "Tavern")
+	_box(self, "MarketCounter", Vector3(-29, 0.8, 1.0), Vector3(5.2, 0.22, 1.0), timber)
+	_box(self, "MarketAwning", Vector3(-29, 2.5, 1.0), Vector3(5.8, 0.18, 2.4), red_roof)
+	_box(self, "ForgeBase", Vector3(29, 0.45, 1.4), Vector3(2.4, 0.9, 2.0), dark)
+	_box(self, "ForgeGlow", Vector3(29, 1.05, 0.25), Vector3(0.7, 0.55, 0.12), _mat(Color(1.0, 0.30, 0.04), 0.3))
+	_box(self, "GranaryDoor", Vector3(-28, 0.8, -14.15), Vector3(1.1, 1.6, 0.12), door_mat)
+	# Stone well and troughs make the central square read as a lived-in village.
+	var well := _box(self, "VillageWell", Vector3(0, 0.42, 9), Vector3(2.2, 0.84, 2.2), stone)
+	_box(well, "WellOpening", Vector3(0, 0.48, 0), Vector3(1.15, 0.08, 1.15), dark)
+	_box(self, "WaterTrough", Vector3(5.5, 0.3, 10), Vector3(2.8, 0.6, 1.0), _mat(Color(0.24, 0.29, 0.29)))
+	# Stacked logs and carts around the work yards.
+	for i in range(5):
+		_box(self, "LogPile_%d" % i, Vector3(-14.0 + i * 0.65, 0.35, 14.5), Vector3(1.4, 0.35, 0.42), timber)
+	_box(self, "CartBed", Vector3(7, 0.55, 6), Vector3(2.0, 0.25, 1.2), timber)
+	for x in [-7.8, -6.2, 6.2, 7.8]:
+		var wheel := MeshInstance3D.new()
+		wheel.name = "CartWheel_%s" % str(x)
+		var wheel_mesh := CylinderMesh.new()
+		wheel_mesh.top_radius = 0.38
+		wheel_mesh.bottom_radius = 0.38
+		wheel_mesh.height = 0.16
+		wheel.mesh = wheel_mesh
+		wheel.rotation_degrees.z = 90
+		wheel.position = Vector3(x, 0.4, 6)
+		wheel.material_override = timber
+		add_child(wheel)
+	# Fences divide gardens and livestock pens rather than leaving one empty plane.
+	var fence_mat := _mat(Color(0.30, 0.20, 0.12))
+	for i in range(7):
+		_box(self, "GardenFenceN_%d" % i, Vector3(21.0 + i * 1.1, 0.55, 4.0), Vector3(0.12, 1.1, 0.12), fence_mat)
+		_box(self, "GardenFenceS_%d" % i, Vector3(21.0 + i * 1.1, 0.55, 11.0), Vector3(0.12, 1.1, 0.12), fence_mat)
+	for i in range(5):
+		_box(self, "GardenFenceW_%d" % i, Vector3(20.5, 0.55, 4.0 + i * 1.4), Vector3(0.12, 1.1, 0.12), fence_mat)
+		_box(self, "GardenFenceE_%d" % i, Vector3(29.0, 0.55, 4.0 + i * 1.4), Vector3(0.12, 1.1, 0.12), fence_mat)
+	# A small livestock pen with visible animals.
+	_box(self, "LivestockPenFloor", Vector3(34, 0.06, 23), Vector3(9, 0.12, 7), _mat(Color(0.31, 0.27, 0.18)))
+	for i in range(4):
+		_box(self, "PenRail_%d" % i, Vector3(30.0 + i * 2.6, 0.5, 19.5), Vector3(0.12, 1.0, 0.12), fence_mat)
+		_box(self, "PenRailBack_%d" % i, Vector3(30.0 + i * 2.6, 0.5, 26.5), Vector3(0.12, 1.0, 0.12), fence_mat)
+	for i in range(3):
+		var animal := MeshInstance3D.new()
+		animal.name = "Sheep_%d" % i
+		var animal_mesh := SphereMesh.new()
+		animal_mesh.radius = 0.55
+		animal_mesh.height = 0.9
+		animal.mesh = animal_mesh
+		animal.position = Vector3(32.0 + i * 2.0, 0.52, 21.0 + (i % 2) * 2.0)
+		animal.material_override = _mat(Color(0.72, 0.68, 0.57))
+		add_child(animal)
+	# Small stone paths connect the homes, square and workplaces.
+	var path_mat := _mat(Color(0.39, 0.34, 0.27))
+	_box(self, "VillageLaneWest", Vector3(-22, 0.015, 7), Vector3(2.2, 0.04, 28), path_mat)
+	_box(self, "VillageLaneEast", Vector3(23, 0.018, 7), Vector3(2.2, 0.04, 28), path_mat)
+	_box(self, "MarketPath", Vector3(-14, 0.02, -2), Vector3(30, 0.04, 1.8), path_mat)
+	# Several visible villagers and workers are seeded even if the simulation starts small.
+	for i in range(6):
+		var extra := _make_unit("Villager_District_%d" % i, Color(0.68, 0.50 + 0.035 * i, 0.30), Vector3(-9.0 + i * 3.5, 0, 8.0 + float(i % 2) * 2.0))
+		extra.set_meta("district_wanderer", true)
+		units.append(extra)
 
 func _build_house(pos: Vector3, wall_mat: Material, roof_mat: Material, label: String) -> void:
 	_box(self, label + "Body", pos + Vector3(0, 1.1, 0), Vector3(5.0, 2.2, 4.2), wall_mat)
 	_box(self, label + "Roof", pos + Vector3(0, 2.55, 0), Vector3(5.8, 0.65, 5.0), roof_mat)
+	# Chimney and foundation silhouette differentiate houses from plain blocks.
+	_box(self, label + "Foundation", pos + Vector3(0, 0.12, 0), Vector3(5.25, 0.24, 4.45), _mat(Color(0.29, 0.28, 0.25)))
+	_box(self, label + "Chimney", pos + Vector3(1.65, 3.0, -0.75), Vector3(0.65, 1.0, 0.7), _mat(Color(0.25, 0.23, 0.21)))
 
 func _build_forest() -> void:
 	var trunk_mat := _mat(Color(0.24, 0.15, 0.09))
