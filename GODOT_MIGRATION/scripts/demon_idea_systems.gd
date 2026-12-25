@@ -24,6 +24,8 @@ var state: Dictionary = {
 	"wildfire_pressure": 0.0, "river_floodplain": 60.0, "fishery_health": 50.0,
 	"livestock_health": 70.0, "road_wear": 0.0, "supply_chain": 50.0,
 	"realm_resilience": 50.0,
+	"replanting_progress": 0.0, "forest_recovery": 50.0, "erosion": 10.0,
+	"wildlife_recovery": 50.0, "firebreak_effectiveness": 0.0, "harvest_stability": 50.0,
 	"family_stability": 60.0, "birth_readiness": 0.0, "child_welfare": 60.0,
 	"food_spoilage": 0.0, "water_demand": 0.0, "water_reserve": 80.0,
 	"building_maintenance": 70.0, "construction_capacity": 1.0, "repair_backlog": 0.0,
@@ -152,6 +154,36 @@ func tick(sim: Object) -> void:
 		sim.set("fish_stock", minf(100.0, fish + (0.2 if weather == "Rain" else 0.08)))
 	if float(state.wildlife) < 15.0 and int(sim.get("realm_tick_count")) % 24 == 0:
 		sim.call("_log", "Wildlife is depleted; reduce hunting and allow the ecosystem to recover.")
+
+	# New Godot-only mechanics: forest recovery, erosion and resilient harvests.
+	# These systems use the Godot simulation state and are saved with the idea-system dictionary.
+	var moisture: float = float(sim.get("soil_moisture"))
+	var wildfire: float = float(sim.get("wildfire_risk"))
+	var living_woodcutters: int = 0
+	for resident in sim.get("people"):
+		if bool(resident.get("alive", true)) and str(resident.get("job", "")) == "woodcutter":
+			living_woodcutters += 1
+	state.erosion = clampf(float(state.erosion) + (0.25 if farms > 2 and irrigation == 0 else -0.15 if irrigation > 0 or season == 0 else 0.02), 0.0, 100.0)
+	state.firebreak_effectiveness = clampf(float(state.firebreaks) * 0.45 + float(state.fire_response) * 0.35 + patrol * 0.2, 0.0, 100.0)
+	state.forest_recovery = clampf(45.0 + moisture * 0.35 + float(state.wildlife) * 0.2 - float(state.erosion) * 0.25 - float(state.wildfire_pressure) * 0.2, 0.0, 100.0)
+	state.wildlife_recovery = clampf(float(state.wildlife) + (0.35 if forest > 55.0 and living_woodcutters < 4 else -0.25 if living_woodcutters >= 4 or forest < 25.0 else 0.05), 0.0, 100.0)
+	state.harvest_stability = clampf(55.0 + moisture * 0.25 + float(state.soil) * 0.2 + float(irrigation) * 3.0 - float(state.erosion) * 0.3 - float(state.drought_pressure) * 0.2, 0.0, 100.0)
+	if tick_count % 24 == 0:
+		# Replanting is an automatic worker task when forest health falls; no UI flag alone.
+		if forest < 65.0 and living_woodcutters >= 1 and wood >= 2.0 and moisture >= 20.0:
+			state.replanting_progress = clampf(float(state.replanting_progress) + float(living_woodcutters) * 1.5 + float(state.forest_recovery) * 0.025, 0.0, 100.0)
+		if float(state.replanting_progress) >= 20.0:
+			sim.set("wood", maxf(0.0, float(sim.get("wood")) - 2.0))
+			sim.set("forest_health", minf(100.0, float(sim.get("forest_health")) + 2.0))
+			state.replanting_progress = 0.0
+			sim.call("_log", "Forest stewards replanted trees; forest health recovered by 2.")
+		if float(state.erosion) > 65.0:
+			sim.set("food", maxf(0.0, float(sim.get("food")) - float(farms) * 0.15))
+			sim.call("_log", "Soil erosion reduced harvest; irrigation and seasonal recovery can help.")
+		if wildfire > 40.0 and float(state.firebreak_effectiveness) > 65.0:
+			sim.set("wildfire_risk", maxf(0.0, wildfire - 2.0))
+		if float(state.wildlife_recovery) > 0.0:
+			state.wildlife = clampf(float(state.wildlife) + (0.15 if forest > 60.0 else -0.1), 0.0, 100.0)
 
 	# 31–60: additional coupled systems with persistent, consequential state.
 	# These values are updated every simulation tick and are included in saves.
