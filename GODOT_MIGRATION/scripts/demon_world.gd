@@ -537,9 +537,17 @@ func _build_civic_structure(kind: String, title_fa: String, cost_hint: String) -
 			for sack in range(3):
 				_box(base, "GrainSack%d" % sack, Vector3(-1.0 + sack * 1.0, 0.8, -1.95), Vector3(0.55, 0.7, 0.35), _mat(Color(0.66, 0.55, 0.3)))
 		"wall":
-			_box(base, "WallSegment", Vector3(0, 1.3, 0), Vector3(6.0, 2.6, 1.0), stone_mat)
-			for merlon in range(5):
-				_box(base, "WallMerlon%d" % merlon, Vector3(-2.4 + merlon * 1.2, 2.8, 0), Vector3(0.65, 0.45, 1.1), stone_mat)
+			# One wall order constructs a complete, closed square perimeter with overlapping corners.
+			_box(base, "WallNorth", Vector3(0, 1.0, -8.0), Vector3(17.2, 2.6, 1.2), stone_mat)
+			_box(base, "WallSouth", Vector3(0, 1.0, 8.0), Vector3(17.2, 2.6, 1.2), stone_mat)
+			_box(base, "WallWest", Vector3(-8.0, 1.0, 0), Vector3(1.2, 2.6, 17.2), stone_mat)
+			_box(base, "WallEast", Vector3(8.0, 1.0, 0), Vector3(1.2, 2.6, 17.2), stone_mat)
+			for side in range(4):
+				for merlon in range(9):
+					var offset := -7.2 + float(merlon) * 1.8
+					var merlon_pos := Vector3(offset, 2.55, -8.0) if side == 0 else Vector3(offset, 2.55, 8.0) if side == 1 else Vector3(-8.0, 2.55, offset) if side == 2 else Vector3(8.0, 2.55, offset)
+					var merlon_size := Vector3(0.75, 0.45, 1.3) if side < 2 else Vector3(1.3, 0.45, 0.75)
+					_box(base, "WallMerlon_%d_%d" % [side, merlon], merlon_pos, merlon_size, stone_mat)
 	_log_to_hud("%s ساخته شد و اثر آن در شبیه‌سازی فعال است." % title_fa)
 
 func _on_build_well() -> void:
@@ -820,9 +828,16 @@ func _spawn_restored_building(kind: String, pos: Vector3, index: int) -> void:
 			for sack in range(3):
 				_box(root, "GrainSack_%d" % sack, Vector3(-1.0 + sack * 1.0, 0.8, -1.95), Vector3(0.55, 0.7, 0.35), _mat(Color(0.66, 0.55, 0.3)))
 		"wall":
-			_box(root, "WallSegment", Vector3(0, 1.3, 0), Vector3(6.0, 2.6, 1.0), stone)
-			for merlon in range(5):
-				_box(root, "WallMerlon_%d" % merlon, Vector3(-2.4 + merlon * 1.2, 2.8, 0), Vector3(0.65, 0.45, 1.1), stone)
+			_box(root, "WallNorth", Vector3(0, 1.3, -8.0), Vector3(17.2, 2.6, 1.2), stone)
+			_box(root, "WallSouth", Vector3(0, 1.3, 8.0), Vector3(17.2, 2.6, 1.2), stone)
+			_box(root, "WallWest", Vector3(-8.0, 1.3, 0), Vector3(1.2, 2.6, 17.2), stone)
+			_box(root, "WallEast", Vector3(8.0, 1.3, 0), Vector3(1.2, 2.6, 17.2), stone)
+			for side in range(4):
+				for merlon in range(9):
+					var offset := -7.2 + float(merlon) * 1.8
+					var merlon_pos := Vector3(offset, 2.8, -8.0) if side == 0 else Vector3(offset, 2.8, 8.0) if side == 1 else Vector3(-8.0, 2.8, offset) if side == 2 else Vector3(8.0, 2.8, offset)
+					var merlon_size := Vector3(0.75, 0.45, 1.3) if side < 2 else Vector3(1.3, 0.45, 0.75)
+					_box(root, "WallMerlon_%d_%d" % [side, merlon], merlon_pos, merlon_size, stone)
 		_:
 			_box(root, "StructureBase", Vector3(0, 0.5, 0), Vector3(4.0, 1.0, 4.0), stone)
 
