@@ -12,6 +12,7 @@ var faction_label: Label
 var population_label: Label
 var units: Array[Node3D] = []
 const SIMULATION_SCRIPT = preload("res://scripts/demon_simulation.gd")
+const VILLAGE_EXPANSION = preload("res://scripts/demon_village_expansion.gd")
 var simulation = SIMULATION_SCRIPT.new()
 var hud_elapsed := 0.0
 var combat_elapsed := 0.0
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_build_ui()
 	_build_ground()
 	_build_settlement()
+	VILLAGE_EXPANSION.apply(self)
 	_build_forest()
 	_build_units()
 
