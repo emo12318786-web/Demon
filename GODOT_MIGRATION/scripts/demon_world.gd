@@ -707,10 +707,44 @@ func _spawn_trade_caravan() -> void:
 		wheel.position = Vector3(0, 0.36, side * 0.76)
 		wheel.rotation_degrees.x = 90.0
 		caravan.add_child(wheel)
-	var horse := _make_unit("CaravanHorse", Color(0.35, 0.22, 0.13), Vector3.ZERO)
-	remove_child(horse)
+	var horse := Node3D.new()
+	horse.name = "CaravanHorse"
+	horse.position = Vector3(-1.65, 0.0, 0.0)
 	caravan.add_child(horse)
-	horse.position = Vector3(-1.5, 0.0, 0.0)
+	var horse_mat := _mat(Color(0.32, 0.19, 0.11))
+	var horse_body := MeshInstance3D.new()
+	var horse_body_mesh := CapsuleMesh.new()
+	horse_body_mesh.radius = 0.34
+	horse_body_mesh.height = 1.25
+	horse_body.mesh = horse_body_mesh
+	horse_body.scale = Vector3(1.0, 0.8, 1.25)
+	horse_body.position = Vector3(0, 0.9, 0)
+	horse_body.rotation_degrees.z = 90.0
+	horse_body.material_override = horse_mat
+	horse.add_child(horse_body)
+	var horse_neck := _box(horse, "HorseNeck", Vector3(0.38, 1.22, 0), Vector3(0.34, 0.78, 0.38), horse_mat)
+	horse_neck.rotation.z = -0.28
+	var horse_head := MeshInstance3D.new()
+	var horse_head_mesh := SphereMesh.new()
+	horse_head_mesh.radius = 0.25
+	horse_head_mesh.height = 0.42
+	horse_head.mesh = horse_head_mesh
+	horse_head.position = Vector3(0.57, 1.58, 0)
+	horse_head.scale = Vector3(1.0, 0.8, 1.25)
+	horse_head.material_override = horse_mat
+	horse.add_child(horse_head)
+	for leg_x in [-0.38, 0.38]:
+		for leg_z in [-0.22, 0.22]:
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CylinderMesh.new()
+			leg_mesh.top_radius = 0.07
+			leg_mesh.bottom_radius = 0.10
+			leg_mesh.height = 0.72
+			leg.mesh = leg_mesh
+			leg.position = Vector3(leg_x, 0.38, leg_z)
+			leg.material_override = horse_mat
+			horse.add_child(leg)
+	_box(horse, "HorseTail", Vector3(-0.65, 1.05, 0), Vector3(0.52, 0.12, 0.12), horse_mat)
 	caravan.set_meta("trade_progress", 0.0)
 	caravan.set_meta("trade_returning", false)
 	caravan.set_meta("trade_origin", Vector3(-12.0, 0.0, 0.0))
