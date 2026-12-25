@@ -200,14 +200,14 @@ func _build_ui() -> void:
 	var column := VBoxContainer.new()
 	panel.add_child(column)
 	var title := Label.new()
-	title.text = "DEMON  |  GODOT MIGRATION"
+	title.text = "دِمون | نسخهٔ گودوت"
 	title.add_theme_font_size_override("font_size", 20)
 	column.add_child(title)
 	status_label = Label.new()
 	status_label.text = simulation.summary()
 	column.add_child(status_label)
 	var hint := Label.new()
-	hint.text = "Tap a unit to select it. Drag to orbit camera."
+	hint.text = "برای انتخاب، روی نیرو بزنید؛ برای چرخاندن دوربین، بکشید."
 	column.add_child(hint)
 	var action_scroll := ScrollContainer.new()
 	action_scroll.custom_minimum_size = Vector2(360, 42)
@@ -216,13 +216,13 @@ func _build_ui() -> void:
 	column.add_child(action_scroll)
 	var actions := HBoxContainer.new()
 	action_scroll.add_child(actions)
-	_add_action_button(actions, "House", _on_build_house)
-	_add_action_button(actions, "Tower", _on_build_tower)
-	_add_action_button(actions, "Research", _on_research)
-	_add_action_button(actions, "Farm", _on_build_farm)
-	_add_action_button(actions, "Dragon Nest", _on_build_nest)
-	_add_action_button(actions, "Mine", _on_build_mine)
-	_add_action_button(actions, "Barracks", _on_build_barracks)
+	_add_action_button(actions, "خانه", _on_build_house)
+	_add_action_button(actions, "برج", _on_build_tower)
+	_add_action_button(actions, "پژوهش", _on_research)
+	_add_action_button(actions, "مزرعه", _on_build_farm)
+	_add_action_button(actions, "آشیانهٔ اژدها", _on_build_nest)
+	_add_action_button(actions, "معدن", _on_build_mine)
+	_add_action_button(actions, "پادگان", _on_build_barracks)
 	var action_scroll2 := ScrollContainer.new()
 	action_scroll2.custom_minimum_size = Vector2(360, 42)
 	action_scroll2.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -230,22 +230,22 @@ func _build_ui() -> void:
 	column.add_child(action_scroll2)
 	var actions2 := HBoxContainer.new()
 	action_scroll2.add_child(actions2)
-	_add_action_button(actions2, "Trade", _on_trade)
-	_add_action_button(actions2, "Attack", _on_attack)
-	_add_action_button(actions2, "Save", _on_save)
-	_add_action_button(actions2, "Load", _on_load)
-	_add_action_button(actions2, "Jobs", _on_cycle_job)
-	_add_action_button(actions2, "Diplomacy", _on_diplomacy)
-	_add_action_button(actions2, "Dragon Attack", _on_dragon_attack)
-	_add_action_button(actions2, "Conquer", _on_conquer)
-	_add_action_button(actions2, "First Person", _on_toggle_view)
-	_add_action_button(actions2, "Realm Project", _on_realm_project)
+	_add_action_button(actions2, "تجارت", _on_trade)
+	_add_action_button(actions2, "حمله", _on_attack)
+	_add_action_button(actions2, "ذخیره", _on_save)
+	_add_action_button(actions2, "بارگذاری", _on_load)
+	_add_action_button(actions2, "شغل‌ها", _on_cycle_job)
+	_add_action_button(actions2, "دیپلماسی", _on_diplomacy)
+	_add_action_button(actions2, "حملهٔ اژدها", _on_dragon_attack)
+	_add_action_button(actions2, "فتح", _on_conquer)
+	_add_action_button(actions2, "نمای اول‌شخص", _on_toggle_view)
+	_add_action_button(actions2, "طرح قلمرو", _on_realm_project)
 	var info := Label.new()
-	info.text = "Drag to orbit; tap ground to move ruler"
+	info.text = "برای چرخاندن دوربین بکشید؛ برای حرکت فرمانروا روی زمین بزنید."
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
 	column.add_child(info)
 	event_label = Label.new()
-	event_label.text = "Realm events: awaiting reports"
+	event_label.text = "رویدادهای قلمرو: در انتظار گزارش"
 	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(event_label)
 	faction_label = Label.new()
@@ -268,9 +268,9 @@ func _on_realm_project() -> void:
 	var project_name: String = REALM_PROJECTS[realm_project_cursor]
 	realm_project_cursor = (realm_project_cursor + 1) % REALM_PROJECTS.size()
 	if simulation.invest_in_realm(project_name):
-		_log_to_hud("Realm project funded: %s. Tap again to select the next project." % project_name.replace("_", " "))
+		_log_to_hud("طرح قلمرو تأمین شد: %s. برای انتخاب طرح بعدی دوباره بزنید." % project_name.replace("_", " "))
 	else:
-		_log_to_hud("Cannot fund %s. Need more resources; tap Realm Project to cycle projects." % project_name.replace("_", " "))
+		_log_to_hud("تأمین %s ممکن نیست؛ منابع کافی نیست. برای رفتن به طرح بعدی بزنید." % project_name.replace("_", " "))
 
 func _on_toggle_view() -> void:
 	first_person_view = not first_person_view
@@ -281,95 +281,95 @@ func _on_toggle_view() -> void:
 		game_camera.position = Vector3.ZERO
 		game_camera.rotation = Vector3.ZERO
 		camera_pivot.position = selected_unit.global_position + Vector3(0, 1.4, 0) if selected_unit else Vector3(0, 1.4, 0)
-		_log_to_hud("First-person ruler view enabled. Tap ground to move; drag to look.")
+		_log_to_hud("نمای اول‌شخص فرمانروا فعال شد. برای حرکت روی زمین بزنید و برای نگاه‌کردن بکشید.")
 	else:
 		camera_pivot.position = Vector3.ZERO
 		game_camera.position = Vector3(28, 25, 34)
 		game_camera.look_at(Vector3.ZERO, Vector3.UP)
-		_log_to_hud("Third-person realm view enabled.")
+		_log_to_hud("نمای سوم‌شخص قلمرو فعال شد.")
 
 func _on_build_house() -> void:
 	if simulation.build("house"):
 		_build_house(Vector3(randf_range(-18, 18), 0, randf_range(8, 22)), _mat(Color(0.48, 0.34, 0.20)), _mat(Color(0.28, 0.13, 0.10)), "House_%d" % simulation.day)
 	else:
-		_log_to_hud("Need 15 wood and 5 stone.")
+		_log_to_hud("۱۵ چوب و ۵ سنگ لازم است.")
 
 func _on_build_tower() -> void:
 	if simulation.build("tower"):
 		_box(self, "DefenseTower_%d" % simulation.day, Vector3(randf_range(-18, 18), 2.0, randf_range(7, 22)), Vector3(2.4, 4.0, 2.4), _mat(Color(0.25, 0.27, 0.28)))
 	else:
-		_log_to_hud("Need 12 wood and 12 stone.")
+		_log_to_hud("۱۲ چوب و ۱۲ سنگ لازم است.")
 
 
 func _on_build_farm() -> void:
 	if simulation.build("farm"):
 		_box(self, "Farm_%d" % simulation.day, Vector3(randf_range(-20, 20), 0.05, randf_range(12, 24)), Vector3(8, 0.1, 6), _mat(Color(0.31, 0.23, 0.12)))
-		_log_to_hud("Farm established; food production improves as farmers work.")
+		_log_to_hud("مزرعه ساخته شد؛ با کار کشاورزان تولید غذا افزایش می‌یابد.")
 	else:
-		_log_to_hud("Need 10 wood to build a farm.")
+		_log_to_hud("برای ساخت مزرعه ۱۰ چوب لازم است.")
 
 func _on_build_nest() -> void:
 	if simulation.build("dragon_nest"):
 		var nest := _box(self, "DragonNest_%d" % simulation.day, Vector3(15, 0.35, -24), Vector3(4, 0.7, 4), _mat(Color(0.25, 0.16, 0.12)))
 		_box(nest, "NestRim", Vector3(0, 0.5, 0), Vector3(3.0, 0.25, 3.0), _mat(Color(0.39, 0.24, 0.14)))
 		simulation.has_dragon_nest = true
-		_log_to_hud("Dragon nest built.")
+		_log_to_hud("آشیانهٔ اژدها ساخته شد.")
 	else:
-		_log_to_hud("Need 20 wood and 15 stone.")
+		_log_to_hud("۲۰ چوب و ۱۵ سنگ لازم است.")
 
 func _on_cycle_job() -> void:
 	simulation.cycle_job()
-	_log_to_hud("Work assignments rotated. " + simulation.summary())
+	_log_to_hud("وظایف کاری جابه‌جا شد. " + simulation.summary())
 
 func _on_diplomacy() -> void:
 	simulation.negotiate()
-	_log_to_hud("Diplomacy: " + simulation.diplomacy_summary())
+	_log_to_hud("دیپلماسی: " + simulation.diplomacy_summary())
 
 func _on_build_mine() -> void:
 	if simulation.build("mine"):
 		_box(self, "Mine_%d" % simulation.day, Vector3(-24, 0.8, -24), Vector3(5, 1.6, 4), _mat(Color(0.28, 0.28, 0.30)))
-		_log_to_hud("Mine built; miner jobs produce stone.")
+		_log_to_hud("معدن ساخته شد؛ معدن‌کاران سنگ تولید می‌کنند.")
 	else:
-		_log_to_hud("Need 12 wood and 8 stone.")
+		_log_to_hud("۱۲ چوب و ۸ سنگ لازم است.")
 
 func _on_build_barracks() -> void:
 	if simulation.build("barracks"):
 		_build_house(Vector3(-20, 0, 12), _mat(Color(0.32, 0.30, 0.28)), _mat(Color(0.20, 0.13, 0.12)), "Barracks_%d" % simulation.day)
-		_log_to_hud("Barracks built; a guard unit joined the roster.")
+		_log_to_hud("پادگان ساخته شد؛ یک نگهبان به نیروها پیوست.")
 	else:
-		_log_to_hud("Need 18 wood and 15 stone.")
+		_log_to_hud("۱۸ چوب و ۱۵ سنگ لازم است.")
 
 func _on_dragon_attack() -> void:
 	if not simulation.dragon_attack():
-		_log_to_hud("The dragon needs to be hungry enough to attack.")
+		_log_to_hud("اژدها هنوز به‌اندازهٔ کافی گرسنه نیست که حمله کند.")
 	else:
-		_log_to_hud("Dragon strike complete. " + simulation.summary())
+		_log_to_hud("حملهٔ اژدها انجام شد. " + simulation.summary())
 
 func _on_conquer() -> void:
 	for faction in simulation.faction_state.keys():
 		if simulation.conquer_faction(faction):
-			_log_to_hud("Conquest succeeded. " + simulation.summary())
+			_log_to_hud("فتح موفق بود. " + simulation.summary())
 			return
-	_log_to_hud("Conquest unavailable: enemy army too strong or relations not low enough.")
+	_log_to_hud("فتح ممکن نیست؛ ارتش دشمن قوی است یا روابط به‌اندازهٔ کافی تیره نیست.")
 
 func _on_research() -> void:
 	if not simulation.research():
-		_log_to_hud("Research needs more gold and wood.")
+		_log_to_hud("برای پژوهش طلا و چوب بیشتری لازم است.")
 
 func _on_trade() -> void:
 	if not simulation.trade("wood", 10.0, "gold"):
-		_log_to_hud("Trade failed: need 10 wood.")
+		_log_to_hud("تجارت انجام نشد؛ ۱۰ چوب لازم است.")
 
 func _on_attack() -> void:
 	var raider := get_node_or_null("Raider")
 	if raider == null:
-		_log_to_hud("No raider remains.")
+		_log_to_hud("دیگر مهاجمی باقی نمانده است.")
 		return
 	if selected_unit == null or selected_unit.name != "PlayerRuler":
-		_log_to_hud("Select the ruler first.")
+		_log_to_hud("ابتدا فرمانروا را انتخاب کنید.")
 		return
 	if selected_unit.global_position.distance_to(raider.global_position) > 18.0:
-		_log_to_hud("Move closer to the raider.")
+		_log_to_hud("به مهاجم نزدیک‌تر شوید.")
 		return
 	var damage: float = 100.0 * float(simulation.ruler_power_multiplier) / 10.0
 	raider.set_meta("hp", maxf(0.0, float(raider.get_meta("hp", 100.0)) - damage))
@@ -378,16 +378,16 @@ func _on_attack() -> void:
 		units.erase(raider)
 		simulation.threat = maxf(0.0, simulation.threat - 20.0)
 		simulation.gold += 8.0
-		simulation._log("Ruler defeated a raider and recovered 8 gold.")
+		simulation._log("فرمانروا مهاجم را شکست داد و ۸ طلا به دست آورد.")
 	else:
-		_log_to_hud("Ruler strike hit for %.0f damage." % damage)
+		_log_to_hud("ضربهٔ فرمانروا %.0f آسیب وارد کرد." % damage)
 
 func _on_save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("save", "simulation", simulation.to_save_data())
 	cfg.set_value("save", "schema_version", 2)
 	var err := cfg.save("user://demon_save.cfg")
-	_log_to_hud("Full simulation save complete." if err == OK else "Save failed.")
+	_log_to_hud("ذخیرهٔ کامل شبیه‌سازی انجام شد." if err == OK else "ذخیره ناموفق بود.")
 
 func _on_load() -> void:
 	var cfg := ConfigFile.new()
