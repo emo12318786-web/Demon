@@ -110,25 +110,130 @@ func _build_settlement() -> void:
 	var dark_stone := _mat(Color(0.25, 0.27, 0.28))
 	var roof := _mat(Color(0.28, 0.13, 0.10))
 	var wood := _mat(Color(0.35, 0.22, 0.12))
-	# Keep and corner towers form a closed defensive footprint.
-	_box(self, "KeepBase", Vector3(0, 1.0, -12), Vector3(9, 2, 8), stone)
-	_box(self, "KeepUpper", Vector3(0, 3.0, -12), Vector3(6.8, 2.4, 6.2), dark_stone)
-	_box(self, "KeepRoof", Vector3(0, 4.55, -12), Vector3(7.5, 0.7, 6.8), roof)
-	for x in [-11.0, 11.0]:
-		for z in [-21.0, -3.0]:
-			_box(self, "Wall", Vector3(x * 0.5, 1.0, z), Vector3(1.0, 2.0, 18.0), stone)
-			_box(self, "CornerTower", Vector3(x * 0.5, 2.0, z), Vector3(2.2, 4.0, 2.2), dark_stone)
-	_box(self, "FrontWall", Vector3(0, 1.0, -21), Vector3(11.0, 2.0, 1.0), stone)
-	_box(self, "BackWall", Vector3(0, 1.0, -3), Vector3(11.0, 2.0, 1.0), stone)
-	# Gate gap is left in the front wall for a visible entrance.
-	_box(self, "GateLeft", Vector3(-4.8, 1.0, -21), Vector3(1.4, 2.0, 1.0), stone)
-	_box(self, "GateRight", Vector3(4.8, 1.0, -21), Vector3(1.4, 2.0, 1.0), stone)
+	# Replace the house-sized keep with a monumental multi-tower stone fortress.
+	_build_grand_castle(stone, dark_stone, roof)
 	_build_house(Vector3(-12, 0, 7), wood, roof, "Workshop")
 	_build_house(Vector3(12, 0, 8), _mat(Color(0.48, 0.34, 0.20)), roof, "Farmhouse")
 	_box(self, "FarmField", Vector3(17, 0.04, 16), Vector3(12, 0.08, 9), _mat(Color(0.28, 0.22, 0.12)))
 	for i in range(7):
 		_box(self, "CropRow", Vector3(12.5 + float(i) * 1.45, 0.14, 16), Vector3(0.25, 0.16, 7.5), _mat(Color(0.47, 0.49, 0.20)))
 	_build_lived_in_district()
+
+func _build_grand_castle(stone: Material, dark_stone: Material, roof: Material) -> void:
+	# Massive outer curtain wall: four sides, with a guarded gate and walkable-looking battlements.
+	const cx := 0.0
+	const cz := -43.0
+	const half_w := 29.0
+	const half_d := 26.0
+	const wall_h := 8.5
+	var gate_mat := _mat(Color(0.13, 0.085, 0.055))
+	_box(self, "GrandCastle_NorthCurtain", Vector3(cx, wall_h * 0.5, cz - half_d), Vector3(half_w * 2.0, wall_h, 2.4), stone)
+	_box(self, "GrandCastle_SouthCurtain", Vector3(cx, wall_h * 0.5, cz + half_d), Vector3(half_w * 2.0, wall_h, 2.4), stone)
+	_box(self, "GrandCastle_WestCurtain", Vector3(cx - half_w, wall_h * 0.5, cz), Vector3(2.4, wall_h, half_d * 2.0), stone)
+	_box(self, "GrandCastle_EastCurtain", Vector3(cx + half_w, wall_h * 0.5, cz), Vector3(2.4, wall_h, half_d * 2.0), stone)
+	# Tall corner towers are cylindrical and capped by steep conical roofs.
+	for corner_x in [-half_w, half_w]:
+		for corner_z in [cz - half_d, cz + half_d]:
+			var tower := Node3D.new()
+			tower.name = "GrandCornerTower_%s_%s" % [str(corner_x), str(corner_z)]
+			tower.position = Vector3(corner_x, 0.0, corner_z)
+			add_child(tower)
+			var shaft := MeshInstance3D.new()
+			var shaft_mesh := CylinderMesh.new()
+			shaft_mesh.top_radius = 3.6
+			shaft_mesh.bottom_radius = 4.5
+			shaft_mesh.height = 15.0
+			shaft.mesh = shaft_mesh
+			shaft.position.y = 7.5
+			shaft.material_override = dark_stone
+			tower.add_child(shaft)
+			var crown := MeshInstance3D.new()
+			var crown_mesh := CylinderMesh.new()
+			crown_mesh.top_radius = 0.15
+			crown_mesh.bottom_radius = 4.2
+			crown_mesh.height = 5.0
+			crown.mesh = crown_mesh
+			crown.position.y = 17.5
+			crown.material_override = roof
+			tower.add_child(crown)
+			for slit in range(3):
+				_box(tower, "ArrowSlit_%d" % slit, Vector3(0, 4.5 + float(slit) * 2.8, -4.43), Vector3(0.38, 1.35, 0.12), gate_mat)
+	# Stone merlons line the complete curtain walls, not just the front.
+	for i in range(21):
+		var x := -half_w + 2.8 + float(i) * 2.6
+		if absf(x) > 5.5:
+			_box(self, "NorthMerlon_%02d" % i, Vector3(x, wall_h + 0.65, cz - half_d), Vector3(1.25, 1.3, 2.5), dark_stone)
+			_box(self, "SouthMerlon_%02d" % i, Vector3(x, wall_h + 0.65, cz + half_d), Vector3(1.25, 1.3, 2.5), dark_stone)
+	for i in range(17):
+		var z := cz - half_d + 3.0 + float(i) * 3.0
+		_box(self, "WestMerlon_%02d" % i, Vector3(cx - half_w, wall_h + 0.65, z), Vector3(2.5, 1.3, 1.25), dark_stone)
+		_box(self, "EastMerlon_%02d" % i, Vector3(cx + half_w, wall_h + 0.65, z), Vector3(2.5, 1.3, 1.25), dark_stone)
+	# Gatehouse projects out from the southern wall; twin towers flank a tall portcullis.
+	_box(self, "GatehouseBase", Vector3(0, 3.6, cz + half_d + 1.5), Vector3(15.0, 7.2, 8.0), dark_stone)
+	_box(self, "GatehouseArchDark", Vector3(0, 3.2, cz + half_d - 2.65), Vector3(5.8, 6.0, 0.28), gate_mat)
+	_box(self, "PortcullisBeam", Vector3(0, 6.0, cz + half_d - 2.3), Vector3(6.2, 0.45, 0.35), roof)
+	for bar in range(9):
+		_box(self, "PortcullisBar_%d" % bar, Vector3(-2.6 + float(bar) * 0.65, 3.0, cz + half_d - 2.25), Vector3(0.12, 5.2, 0.16), roof)
+	for side in [-1.0, 1.0]:
+		var gate_tower := MeshInstance3D.new()
+		var gate_mesh := CylinderMesh.new()
+		gate_mesh.top_radius = 1.9
+		gate_mesh.bottom_radius = 2.5
+		gate_mesh.height = 10.5
+		gate_tower.mesh = gate_mesh
+		gate_tower.position = Vector3(side * 7.1, 5.25, cz + half_d + 1.5)
+		gate_tower.material_override = stone
+		add_child(gate_tower)
+		var gate_roof := MeshInstance3D.new()
+		var gate_roof_mesh := CylinderMesh.new()
+		gate_roof_mesh.top_radius = 0.1
+		gate_roof_mesh.bottom_radius = 2.6
+		gate_roof_mesh.height = 3.4
+		gate_roof.mesh = gate_roof_mesh
+		gate_roof.position = Vector3(side * 7.1, 12.2, cz + half_d + 1.5)
+		gate_roof.material_override = roof
+		add_child(gate_roof)
+	# The central keep has a broad footprint, several stories, buttresses, towers and slit windows.
+	_box(self, "GrandKeepFoundation", Vector3(0, 1.2, cz - 2.0), Vector3(23.0, 2.4, 20.0), stone)
+	_box(self, "GrandKeepLowerHall", Vector3(0, 7.0, cz - 2.0), Vector3(20.0, 9.2, 17.0), dark_stone)
+	_box(self, "GrandKeepUpperHall", Vector3(0, 14.0, cz - 2.0), Vector3(15.0, 5.0, 13.0), stone)
+	_box(self, "GrandKeepRoofDeck", Vector3(0, 17.0, cz - 2.0), Vector3(17.0, 1.0, 15.0), roof)
+	for side in [-1.0, 1.0]:
+		for front_back in [-1.0, 1.0]:
+			var buttress := _box(self, "KeepButtress_%s_%s" % [str(side), str(front_back)], Vector3(side * 10.1, 5.0, cz - 2.0 + front_back * 7.8), Vector3(2.0, 10.0, 2.0), stone)
+			buttress.rotation.z = side * 0.025
+		for window_y in [5.0, 8.0, 11.0]:
+			_box(self, "KeepArrowWindow_%s_%s" % [str(side), str(window_y)], Vector3(side * 5.05, window_y, cz - 10.56), Vector3(0.75, 1.6, 0.12), gate_mat)
+	# Four smaller turrets on the keep roof break up the skyline.
+	for side in [-1.0, 1.0]:
+		for forward in [-1.0, 1.0]:
+			var turret := MeshInstance3D.new()
+			var turret_mesh := CylinderMesh.new()
+			turret_mesh.top_radius = 1.3
+			turret_mesh.bottom_radius = 1.8
+			turret_mesh.height = 5.2
+			turret.mesh = turret_mesh
+			turret.position = Vector3(side * 7.0, 19.8, cz - 2.0 + forward * 5.5)
+			turret.material_override = dark_stone
+			add_child(turret)
+			var turret_roof := MeshInstance3D.new()
+			var turret_roof_mesh := CylinderMesh.new()
+			turret_roof_mesh.top_radius = 0.08
+			turret_roof_mesh.bottom_radius = 1.8
+			turret_roof_mesh.height = 3.6
+			turret_roof.mesh = turret_roof_mesh
+			turret_roof.position = Vector3(side * 7.0, 24.2, cz - 2.0 + forward * 5.5)
+			turret_roof.material_override = roof
+			add_child(turret_roof)
+	# Courtyard props make the fortress read as a military seat, not a single house.
+	_box(self, "CastleCourtyardHall", Vector3(-15.0, 2.2, cz - 7.0), Vector3(7.0, 4.4, 6.0), stone)
+	_box(self, "CastleStable", Vector3(15.0, 2.0, cz - 6.0), Vector3(8.0, 4.0, 6.0), stone)
+	_box(self, "CastleArmory", Vector3(15.0, 2.0, cz + 7.0), Vector3(7.0, 4.0, 6.0), dark_stone)
+	_box(self, "CastleBannerPole", Vector3(-15.0, 7.0, cz + 2.0), Vector3(0.18, 10.0, 0.18), roof)
+	_box(self, "CastleBanner", Vector3(-15.0, 10.8, cz + 2.0), Vector3(2.3, 3.4, 0.16), _mat(Color(0.48, 0.035, 0.035)))
+	# A long approach road visually connects the gate to the inhabited district.
+	_box(self, "CastleApproachRoad", Vector3(0, 0.025, -7.0), Vector3(6.0, 0.05, 54.0), _mat(Color(0.31, 0.27, 0.22)))
+
 
 func _build_lived_in_district() -> void:
 	# A populated settlement: distinct homes, workplaces, public buildings and visible props.
@@ -310,6 +415,8 @@ func _make_unit(unit_name: String, color: Color, pos: Vector3) -> Node3D:
 	var skin := _mat(Color(0.72, 0.54, 0.40))
 	var metal := _mat(Color(0.36, 0.39, 0.40), 0.42)
 	# A readable humanoid silhouette: tunic, head, articulated limbs, belt and equipment.
+	var arm_nodes: Array[Node3D] = []
+	var leg_nodes: Array[Node3D] = []
 	var torso := MeshInstance3D.new()
 	var torso_mesh := CapsuleMesh.new()
 	torso_mesh.radius = 0.38
@@ -345,6 +452,7 @@ func _make_unit(unit_name: String, color: Color, pos: Vector3) -> Node3D:
 		arm.rotation.z = side * -0.12
 		arm.material_override = cloth
 		root.add_child(arm)
+		arm_nodes.append(arm)
 		var leg := MeshInstance3D.new()
 		var leg_mesh := CapsuleMesh.new()
 		leg_mesh.radius = 0.13
@@ -353,6 +461,10 @@ func _make_unit(unit_name: String, color: Color, pos: Vector3) -> Node3D:
 		leg.position = Vector3(side * 0.19, 0.34, 0)
 		leg.material_override = leather
 		root.add_child(leg)
+		leg_nodes.append(leg)
+	root.set_meta("arm_nodes", arm_nodes)
+	root.set_meta("leg_nodes", leg_nodes)
+	root.set_meta("gait_phase", randf_range(0.0, TAU))
 	# Equipment silhouettes distinguish workers and soldiers at a glance.
 	if unit_name.to_lower().contains("raider") or unit_name.to_lower().contains("ruler"):
 		_box(root, "WeaponGrip", Vector3(0.56, 0.88, -0.08), Vector3(0.12, 0.46, 0.12), leather)
@@ -1004,10 +1116,12 @@ func _process(delta: float) -> void:
 		dragon.rotation.z = sin(day_time * 0.7) * 0.08
 	for i in range(units.size()):
 		var unit := units[i]
+		if unit.name != "PlayerRuler":
+			_animate_walking_unit(unit, delta)
 		if unit.has_meta("district_wanderer"):
 			var wanderer_index := int(str(unit.name).get_slice("_", 2))
-			var wander_target := Vector3(-12.0 + sin(day_time * 0.18 + wanderer_index) * 13.0, 0.0, 8.0 + cos(day_time * 0.16 + wanderer_index * 1.7) * 11.0)
-			unit.position = unit.position.move_toward(wander_target, delta * 0.65)
+			var wander_target := Vector3(-12.0 + sin(day_time * 0.24 + wanderer_index) * 22.0, 0.0, 8.0 + cos(day_time * 0.21 + wanderer_index * 1.7) * 17.0)
+			unit.position = unit.position.move_toward(wander_target, delta * 1.35)
 			if unit.position.distance_to(wander_target) > 0.2:
 				unit.look_at(Vector3(wander_target.x, unit.position.y, wander_target.z), Vector3.UP)
 			continue
@@ -1035,7 +1149,7 @@ func _process(delta: float) -> void:
 						target = Vector3(28.0, 0, -12.0)
 					"play":
 						target = Vector3(-8.0 + float(person_index % 5) * 3.0, 0, 10.0 + float(person_index % 3) * 2.0)
-				unit.position = unit.position.move_toward(target, delta * (1.3 if goal == "work" else 0.8))
+				unit.position = unit.position.move_toward(target, delta * (2.15 if goal == "work" else 1.55))
 				if unit.position.distance_to(target) > 0.2:
 					unit.look_at(Vector3(target.x, unit.position.y, target.z), Vector3.UP)
 	if dragon:
@@ -1147,13 +1261,29 @@ func _simulate_actor_combat(delta: float) -> void:
 
 # Living NPC loop: needs, daily routine, social behaviour and changing destinations.
 # Every villager gets an independent decision timer so crowds do not move in lockstep.
+func _animate_walking_unit(unit: Node3D, delta: float) -> void:
+	var phase := float(unit.get_meta("gait_phase", 0.0)) + delta * 8.0
+	unit.set_meta("gait_phase", phase)
+	var arms = unit.get_meta("arm_nodes", [])
+	var legs = unit.get_meta("leg_nodes", [])
+	var swing := sin(phase) * 0.42
+	for index in range(arms.size()):
+		var arm := arms[index] as Node3D
+		if arm:
+			arm.rotation.z = (-0.12 if index == 0 else 0.12) + swing * (1.0 if index == 0 else -1.0)
+	for index in range(legs.size()):
+		var leg := legs[index] as Node3D
+		if leg:
+			leg.rotation.x = swing * (1.0 if index == 0 else -1.0)
+
+
 func _update_villager_brain(unit: Node3D, person: Dictionary, person_index: int, delta: float) -> void:
 	var decision_timer := float(unit.get_meta("decision_timer", randf_range(1.0, 4.0)))
 	decision_timer -= delta
 	if decision_timer > 0.0:
 		unit.set_meta("decision_timer", decision_timer)
 		return
-	unit.set_meta("decision_timer", randf_range(3.0, 8.0))
+	unit.set_meta("decision_timer", randf_range(2.0, 5.0))
 	var hunger := float(person.get("hunger", 0.0))
 	var fatigue := float(person.get("fatigue", 0.0))
 	var health := float(person.get("health", 100.0))
