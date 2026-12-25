@@ -22,6 +22,9 @@ jobs:
       - name: Validate simulation and idea-system persistence
         run: docker run --rm -v "$GITHUB_WORKSPACE:/project" -w /project/GODOT_MIGRATION barichello/godot-ci:4.4.1 godot --headless --path . --script res://tests/test_idea_systems.gd
 
+      - name: Validate world building save and restore
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/project" -w /project/GODOT_MIGRATION barichello/godot-ci:4.4.1 godot --headless --path . --script res://tests/test_world_building_save.gd
+
       - name: Build Android APK with Godot CI image
         run: |
           mkdir -p artifacts
