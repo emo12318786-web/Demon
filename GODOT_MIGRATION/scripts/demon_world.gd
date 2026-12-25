@@ -499,12 +499,12 @@ func _next_build_position() -> Vector3:
 		pos = build_positions[construction_index]
 	else:
 		var extra_index := construction_index - build_positions.size()
-				var column := extra_index % EXPANSION_COLUMNS
+		var column := extra_index % EXPANSION_COLUMNS
 		var row := int(extra_index / EXPANSION_COLUMNS)
 		var direction := 1.0 if row % 2 == 0 else -1.0
 		var x := -57.0 + float(column) * BUILDING_CELL_SPACING
 		if direction < 0.0:
-			x = 57.0 - float(column) * CELL_SPACING
+			x = 57.0 - float(column) * BUILDING_CELL_SPACING
 		pos = Vector3(x, 0.0, 60.0 + float(row) * BUILDING_CELL_SPACING)
 	construction_index += 1
 	return pos
