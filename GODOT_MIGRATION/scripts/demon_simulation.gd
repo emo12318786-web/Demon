@@ -125,7 +125,7 @@ func _init() -> void:
             "personality": ["شجاع", "کنجکاو", "مهربان", "جاه‌طلب", "صبور"][i % 5],
             "social": 60.0 + float(i % 30),
             "family_id": int(i / 2),
-            "memory": "settlement founded",
+            "memory": "آبادی بنیان گذاشته شد",
             "inventory": {"food": 1.0, "wood": 0.0},
             "goal": "work",
             "alive": true
@@ -421,7 +421,7 @@ func _new_day() -> void:
                 person.hunger = minf(100.0, person.hunger + 18.0)
         _log("کمبود غذا! ساکنان گرسنه‌اند.")
     if day % 12 == 0 and population < 40 and food > population * 5.0 and morale > 55.0:
-        _add_resident("New settler", "farmer", 18, "patient")
+        _add_resident("ساکن تازه", "farmer", 18, "صبور")
         food -= 5.0
         _log("ساکن تازه‌ای به آبادی پیوست.")
 
