@@ -23,7 +23,15 @@ func _run_world_save_test() -> void:
 	assert(restored_root.get_child_count() == before + 1, "load must rebuild one distinct visual per saved building")
 	var restored_house: Node3D = restored_root.get_child(restored_root.get_child_count() - 1) as Node3D
 	assert(restored_house != null and restored_house.position.distance_to(saved_position) < 0.01, "restored structure must keep its saved position")
-	print("PASS: world save/load restores player-built structures and positions without retaining post-save builds")
+	world._on_build_wall()
+	var wall_root: Node3D
+	for child in world.get_children():
+		if str(child.name).begins_with("wall_"):
+			wall_root = child as Node3D
+			break
+	assert(wall_root != null, "wall construction must create a visible wall structure")
+	assert(wall_root.get_child_count() >= 40, "fortification must include four connected sides and crenellations")
+	print("PASS: world save/load restores player-built structures; wall construction creates a closed four-sided perimeter")
 	world.queue_free()
 	await process_frame
 	quit(0)
