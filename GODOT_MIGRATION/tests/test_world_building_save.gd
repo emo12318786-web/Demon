@@ -15,6 +15,11 @@ func _run_world_save_test() -> void:
 	assert(world.get_node_or_null("GrandCastle_EastCurtain") != null, "grand castle east wall must exist")
 	assert(world.get_node_or_null("GrandCastle_SouthCurtain_Left") != null, "grand castle south wall must flank the gate")
 	assert(world.get_node_or_null("GrandKeepUpperHall") != null, "multi-storey central keep must exist")
+	assert(world.get_node_or_null("WaterfallFlow") != null, "visible waterfall must be built")
+	assert(world.get_node_or_null("WaterfallPool") != null, "waterfall must feed a pool")
+	assert(world.get_node_or_null("ForestSpringBasin") != null, "forest spring basin must be built")
+	assert(world.get_node_or_null("ForestSpringWater") != null, "spring must contain visible water")
+	assert(world.get_node_or_null("WaterfallFootbridgeDeck") != null, "water feature area must have a footbridge")
 	var corner_towers := 0
 	for child in world.get_children():
 		if str(child.name).begins_with("GrandCornerTower_"):
@@ -57,7 +62,7 @@ func _run_world_save_test() -> void:
 			assert(child.has_meta("trade_destination"), "trade caravan must have a destination")
 			break
 	assert(caravan_found, "successful trade must spawn a visible traveling caravan")
-	print("PASS: save/load, closed four-sided fortification, and visible trade caravan")
+	print("PASS: waterfall, spring, fortress, save/load, fortification, and trade caravan")
 	world.queue_free()
 	await process_frame
 	quit(0)
