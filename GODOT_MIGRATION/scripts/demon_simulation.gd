@@ -550,6 +550,20 @@ func _simulate_people() -> void:
     population = living
 
 func _simulate_economy() -> void:
+    # Civic buildings provide persistent effects to the living simulation.
+    if hospital_level > 0:
+        disease_risk = maxf(0.0, disease_risk - 0.025 * float(hospital_level))
+        for resident in people:
+            if bool(resident.get("alive", true)) and float(resident.get("health", 100.0)) < 100.0:
+                resident["health"] = minf(100.0, float(resident.get("health", 100.0)) + 0.04 * float(hospital_level))
+    if library_level > 0:
+        education = minf(100.0, education + 0.015 * float(library_level))
+    if market_level > 0 and realm_tick_count % 3 == 0:
+        gold += 0.08 * float(market_level)
+    if blacksmith_level > 0 and realm_tick_count % 4 == 0:
+        training = minf(100.0, training + 0.12 * float(blacksmith_level))
+    if granary_level > 0 and realm_tick_count % 12 == 0 and food > 0.0:
+        food = maxf(0.0, food - 0.01 * float(granary_level))
     for person in people:
         if not person.alive or person.goal != "work":
             continue
@@ -650,6 +664,56 @@ func build(building: String) -> bool:
             stone -= 15.0
             barracks_count += 1
             military.append({"id": military.size() + 1, "type": "guard", "health": 100.0, "fatigue": 0.0, "state": "patrolling", "alive": true})
+        "well":
+            if wood < 8.0 or stone < 12.0:
+                return false
+            wood -= 8.0
+            stone -= 12.0
+            water = minf(100.0, water + 15.0)
+            sanitation = minf(100.0, sanitation + 3.0)
+        "hospital":
+            if wood < 20.0 or stone < 25.0 or gold < 8.0:
+                return false
+            wood -= 20.0
+            stone -= 25.0
+            gold -= 8.0
+            hospital_level += 1
+            disease_risk = maxf(0.0, disease_risk - 8.0)
+        "library":
+            if wood < 18.0 or stone < 12.0 or gold < 5.0:
+                return false
+            wood -= 18.0
+            stone -= 12.0
+            gold -= 5.0
+            library_level += 1
+            education = minf(100.0, education + 3.0)
+        "market":
+            if wood < 16.0 or stone < 8.0:
+                return false
+            wood -= 16.0
+            stone -= 8.0
+            market_level += 1
+        "blacksmith":
+            if wood < 12.0 or stone < 20.0 or gold < 6.0:
+                return false
+            wood -= 12.0
+            stone -= 20.0
+            gold -= 6.0
+            blacksmith_level += 1
+            weapon_level += 1
+            armor_level += 1
+        "granary":
+            if wood < 14.0 or stone < 8.0:
+                return false
+            wood -= 14.0
+            stone -= 8.0
+            granary_level += 1
+        "wall":
+            if wood < 4.0 or stone < 10.0:
+                return false
+            wood -= 4.0
+            stone -= 10.0
+            fortification = minf(100.0, fortification + 5.0)
         _:
             return false
     _log("ساخت‌وساز تکمیل شد: " + _building_fa(building))
