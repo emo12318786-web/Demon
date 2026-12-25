@@ -201,7 +201,7 @@ func _simulate_autonomous_labor() -> void:
                 person["job"] = desired_job
                 person["goal"] = "work"
                 person["memory"] = "reassigned to help the settlement"
-                _log("%s changed jobs: %s -> %s to meet the realm's needs." % [str(person.get("name", "A resident")), donor_job, desired_job])
+                _log("%s برای رفع نیاز قلمرو شغلش را تغییر داد: %s ← %s" % [str(person.get("name", "ساکن")), _job_fa(donor_job), _job_fa(desired_job)])
                 return
 
 func _simulate_realm_systems() -> void:
@@ -265,7 +265,7 @@ func _simulate_realm_systems() -> void:
             artifacts += 1
             wonder_progress = 0.0
             reputation = minf(100.0, reputation + 3.0)
-            _log("A cultural wonder was completed; an artifact was discovered.")
+            _log("بنای فرهنگی شگفت‌انگیز کامل شد و اثری باستانی پیدا شد.")
 
 
 # Direct Godot port of the stateful systems in the original LibGDX game.
@@ -393,13 +393,13 @@ func _simulate_original_demon_systems(delta: float) -> void:
     if realm_tick_count % 24 == 0:
         water = maxf(0.0, water - float(population) * 0.25)
     if forest_health < 30.0 and realm_tick_count % 12 == 0:
-        _log("Living forest: wood production has fallen; reduce cutting and allow regrowth.")
+        _log("جنگل زنده: تولید چوب کم شده؛ قطع درختان را کاهش دهید تا جنگل احیا شود.")
     elif wood_yield > 0.0 and forest_health >= 75.0:
-        _log("Living forest: sustainable wood yield +%.1f." % wood_yield)
+        _log("جنگل زنده: بازده پایدار چوب %.1f واحد افزایش یافت." % wood_yield)
     if enemy_adaptation >= 35.0 and enemies_near:
-        _log("Adaptive enemy: tower-heavy defences are being countered.")
+        _log("دشمن سازگار شد و برای مقابله با برج‌های دفاعی تاکتیکش را تغییر داد.")
     if dragon_temperament >= 70.0 and enemies_near:
-        _log("Dragon temperament: the dragon is bold and pressures nearby attackers.")
+        _log("خلق‌وخوی اژدها: اژدها جسور شده و به مهاجمان نزدیک فشار می‌آورد.")
 
 func _new_day() -> void:
     day += 1
@@ -410,7 +410,7 @@ func _new_day() -> void:
     _simulate_siege()
     if day % 8 == 0:
         season = (season + 1) % 4
-        _log("Season changed: %s" % ["Spring", "Summer", "Autumn", "Winter"][season])
+        _log("فصل تغییر کرد: " + ["بهار", "تابستان", "پاییز", "زمستان"][season])
     if food >= population * 2.0:
         food -= population * 2.0
         morale = minf(100.0, morale + 1.0)
@@ -458,7 +458,7 @@ func _simulate_births_and_aging() -> void:
             person["age"] = int(person.get("age", 18)) + 1
             if int(person["age"]) >= 85 and randf() < 0.2:
                 person["alive"] = false
-                _log("%s died of old age." % person.get("name", "A resident"))
+                _log("%s بر اثر کهولت سن درگذشت." % person.get("name", "ساکن"))
 
 func _simulate_weather() -> void:
     if day % 3 == 0:
@@ -481,10 +481,10 @@ func _simulate_factions_daily() -> void:
         state["army"] = mini(30, int(state["army"]) + (1 if day % 10 == 0 and float(diplomacy[faction]) < 30.0 else 0))
         if float(diplomacy[faction]) < 15.0 and not bool(state["at_war"]):
             state["at_war"] = true
-            _log("%s declared war on our realm." % faction)
+            _log("%s به قلمرو ما اعلان جنگ کرد." % _faction_fa(faction))
         elif float(diplomacy[faction]) > 65.0 and bool(state["at_war"]):
             state["at_war"] = false
-            _log("A peace agreement was reached with %s." % faction)
+            _log("با %s پیمان صلح بسته شد." % _faction_fa(faction))
         faction_state[faction] = state
 
 func _simulate_military() -> void:
@@ -652,7 +652,7 @@ func build(building: String) -> bool:
             military.append({"id": military.size() + 1, "type": "guard", "health": 100.0, "fatigue": 0.0, "state": "patrolling", "alive": true})
         _:
             return false
-    _log("Construction completed: %s" % building)
+    _log("ساخت‌وساز تکمیل شد: " + _building_fa(building))
     return true
 
 
@@ -723,7 +723,7 @@ func invest_in_realm(system_name: String) -> bool:
         "scouts": scout_intel = minf(100.0, scout_intel + 20.0); espionage = minf(100.0, espionage + 5.0)
         "trap": trap_count += 2; threat = maxf(0.0, threat - 3.0)
         "artifact": artifacts += 1; achievement_points += 2
-    _log("Realm project completed: %s." % system_name.replace("_", " "))
+    _log("طرح قلمرو تکمیل شد: " + _project_fa(system_name) + ".")
     return true
 
 func research() -> bool:
@@ -741,7 +741,7 @@ func research() -> bool:
         for person in people:
             if person.get("job", "") == "guard":
                 person["job"] = "soldier"
-    _log("Technology advanced: %s." % era_name())
+    _log("فناوری پیشرفت کرد: %s." % era_name())
     return true
 
 func trade(give: String, amount: float, receive: String) -> bool:
@@ -777,7 +777,7 @@ func conquer_faction(faction: String) -> bool:
     gold += 10.0
     faction_state.erase(faction)
     diplomacy.erase(faction)
-    _log("The realm conquered %s and expanded its territory." % faction)
+    _log("قلمرو %s فتح شد و سرزمین ما گسترش یافت." % _faction_fa(faction))
     return true
 
 func dragon_attack() -> bool:
