@@ -1,5 +1,7 @@
 extends RefCounted
 
+const CREATIVE_IDEAS = preload("res://scripts/demon_100_creative_ideas.gd")
+
 # Fifty concrete settlement additions. This script creates real scene nodes,
 # not a text-only list of proposed ideas.
 static func apply(world) -> void:
@@ -57,6 +59,8 @@ static func apply(world) -> void:
 	]
 	for item in features:
 		_spawn_feature(world, str(item[0]), item[1], item[2], item[3], str(item[4]))
+	# Add 100 distinct authored landmarks as real 3D nodes across themed districts.
+	CREATIVE_IDEAS.apply(world)
 	# Details that make the new districts legible from the camera.
 	for i in range(8):
 		_spawn_feature(world, "OrchardTree_%02d" % i, Vector3(-28.0 + float(i % 4) * 3.0, 0, 35.0 + float(i / 4) * 5.0), Vector3(0.7, 2.5, 0.7), Color(0.22, 0.31, 0.14), "tree")
