@@ -19,15 +19,28 @@ jobs:
       - name: Checkout Godot project
         uses: actions/checkout@v4
 
-      - name: Validate Godot project and export Android APK
+      - name: Import and parse Godot project
         run: |
-          mkdir -p "${GITHUB_WORKSPACE}/artifacts"
           docker run --rm \
             -v "${GITHUB_WORKSPACE}/GODOT_MIGRATION:/project" \
-            -v "${GITHUB_WORKSPACE}/artifacts:/output" \
             barichello/godot-ci:4.4.1 \
             godot --headless --path /project --editor --quit
 
+      - name: Test simulation, save/load, buildings and world setup
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/GODOT_MIGRATION:/project" \
+            barichello/godot-ci:4.4.1 \
+            godot --headless --path /project --script res://tests/test_idea_systems.gd
+
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/GODOT_MIGRATION:/project" \
+            barichello/godot-ci:4.4.1 \
+            godot --headless --path /project --script res://tests/test_world_building_save.gd
+
+      - name: Export Android APK
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/artifacts"
           docker run --rm \
             -v "${GITHUB_WORKSPACE}/GODOT_MIGRATION:/project" \
             -v "${GITHUB_WORKSPACE}/artifacts:/output" \
