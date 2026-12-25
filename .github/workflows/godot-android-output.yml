@@ -1,0 +1,43 @@
+name: Godot Android Output
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - godot-migration
+    paths:
+      - "GODOT_MIGRATION/**"
+      - ".github/workflows/godot-android-output.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Godot project
+        uses: actions/checkout@v4
+
+      - name: Validate Godot project and export Android APK
+        run: |
+          mkdir -p "${GITHUB_WORKSPACE}/artifacts"
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/GODOT_MIGRATION:/project" \
+            -v "${GITHUB_WORKSPACE}/artifacts:/output" \
+            barichello/godot-ci:4.4.1 \
+            godot --headless --path /project --editor --quit
+
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/GODOT_MIGRATION:/project" \
+            -v "${GITHUB_WORKSPACE}/artifacts:/output" \
+            barichello/godot-ci:4.4.1 \
+            godot --headless --path /project --export-debug "Android" /output/Demon-Godot.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Demon-Godot-Android
+          path: artifacts/Demon-Godot.apk
+          if-no-files-found: error
+          retention-days: 14
