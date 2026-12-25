@@ -196,8 +196,10 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 18)
 	panel.custom_minimum_size = Vector2(390, 112)
+	panel.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	layer.add_child(panel)
 	var column := VBoxContainer.new()
+	column.layout_direction = Control.LAYOUT_DIRECTION_RTL
 	panel.add_child(column)
 	var title := Label.new()
 	title.text = "دِمون | نسخهٔ گودوت"
@@ -207,7 +209,7 @@ func _build_ui() -> void:
 	status_label.text = simulation.summary()
 	column.add_child(status_label)
 	var hint := Label.new()
-	hint.text = "برای انتخاب، روی نیرو بزنید؛ برای چرخاندن دوربین، بکشید."
+	hint.text = "برای انتخاب نیرو لمس کنید؛ برای چرخاندن دوربین انگشت را بکشید."
 	column.add_child(hint)
 	var action_scroll := ScrollContainer.new()
 	action_scroll.custom_minimum_size = Vector2(360, 42)
@@ -241,11 +243,11 @@ func _build_ui() -> void:
 	_add_action_button(actions2, "نمای اول‌شخص", _on_toggle_view)
 	_add_action_button(actions2, "طرح قلمرو", _on_realm_project)
 	var info := Label.new()
-	info.text = "برای چرخاندن دوربین بکشید؛ برای حرکت فرمانروا روی زمین بزنید."
+	info.text = "چرخاندن دوربین: کشیدن انگشت | حرکت فرمانروا: لمس زمین"
 	info.add_theme_color_override("font_color", Color(0.95, 0.72, 0.42))
 	column.add_child(info)
 	event_label = Label.new()
-	event_label.text = "رویدادهای قلمرو: در انتظار گزارش"
+	event_label.text = "رویدادهای قلمرو: هنوز رویدادی ثبت نشده است"
 	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(event_label)
 	faction_label = Label.new()
@@ -443,10 +445,10 @@ func _process(delta: float) -> void:
 		hud_elapsed = 0.0
 		var selected_text := ""
 		if selected_unit:
-			selected_text = "\nSelected: %s | HP: %.0f/%.0f | Goal: %s" % [selected_unit.name, float(selected_unit.get_meta("hp", 100.0)), float(selected_unit.get_meta("max_hp", 100.0)), "ruler" if selected_unit.name == "PlayerRuler" else "idle"]
+			selected_text = "\nنیروی انتخاب‌شده: %s | جان: %.0f از %.0f" % [_unit_fa_name(selected_unit.name), float(selected_unit.get_meta("hp", 100.0)), float(selected_unit.get_meta("max_hp", 100.0))]
 		status_label.text = simulation.summary() + selected_text
 		if event_label and not simulation.event_log.is_empty():
-			event_label.text = "Recent: " + simulation.event_log[simulation.event_log.size() - 1]
+			event_label.text = "آخرین رویداد: " + simulation.event_log[simulation.event_log.size() - 1]
 		if faction_label:
 			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%\nRealm: Happiness %.0f | Stability %.0f | Disease %.0f | Reputation %.0f\nCulture %.0f | Education %.0f | Housing %d | Livestock %d | Artifacts %d\nWater %.0f | Forest %.0f%% | Soil moisture %.0f%% | Wildfire risk %.0f%% (fires %d)\nDragon Temperament %.0f%% | Enemy Adaptation %.0f%%\nIdea systems: Soil %.0f | Water quality %.0f | Order %.0f | Trade %.0f%% | Dragon range %.0f" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger, simulation.happiness, simulation.stability, simulation.disease_risk, simulation.reputation, simulation.culture, simulation.education, simulation.housing_capacity, simulation.livestock, simulation.artifacts, simulation.water, simulation.forest_health, simulation.soil_moisture, simulation.wildfire_risk, simulation.wildfire_events, simulation.dragon_temperament, simulation.enemy_adaptation, simulation.idea_systems.state.soil, simulation.idea_systems.state.water_quality, simulation.idea_systems.state.public_order, simulation.idea_systems.state.trade_reliability, simulation.idea_systems.state.dragon_range]
 		if population_label:
@@ -645,7 +647,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 	if nearest:
 		selected_unit = nearest
 		if status_label:
-			status_label.text = simulation.summary() + "\nSelected: %s" % nearest.name
+			status_label.text = simulation.summary() + "\nنیروی انتخاب‌شده: %s" % _unit_fa_name(nearest.name)
 		return
 	if game_camera:
 		var origin := game_camera.project_ray_origin(screen_pos)
@@ -670,3 +672,13 @@ func _find_nearest_unit(screen_pos: Vector2) -> Node3D:
 			best = distance
 			nearest = unit
 	return nearest
+
+
+func _unit_fa_name(unit_name: String) -> String:
+	if unit_name == "PlayerRuler":
+		return "فرمانروا"
+	if unit_name == "Raider":
+		return "مهاجم"
+	if unit_name.begins_with("Villager_"):
+		return "روستایی " + unit_name.trim_prefix("Villager_")
+	return unit_name
