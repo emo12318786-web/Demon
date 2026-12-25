@@ -703,6 +703,12 @@ func _on_load() -> void:
 		return
 	construction_index = maxi(0, int(cfg.get_value("world", "construction_index", construction_index)))
 	ruler_target = Vector3(float(cfg.get_value("world", "ruler_x", ruler_target.x)), 0.0, float(cfg.get_value("world", "ruler_z", ruler_target.z)))
+	# Apply the restored destination immediately, not only to the next movement tick.
+	var saved_ruler := get_node_or_null("PlayerRuler") as Node3D
+	if saved_ruler != null:
+		saved_ruler.position = ruler_target
+	if first_person_view and camera_pivot and saved_ruler:
+		camera_pivot.global_position = saved_ruler.global_position + Vector3(0, 1.35, 0)
 	var saved_buildings = cfg.get_value("world", "placed_buildings", [])
 	placed_buildings.clear()
 	if saved_buildings is Array:
