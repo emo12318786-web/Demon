@@ -681,6 +681,38 @@ func _on_research() -> void:
 func _on_trade() -> void:
 	if not simulation.trade("wood", 10.0, "gold"):
 		_log_to_hud("تجارت انجام نشد؛ ۱۰ چوب لازم است.")
+		return
+	_spawn_trade_caravan()
+	_log_to_hud("کاروان تجاری با ۱۰ چوب راه افتاد؛ ۵ طلا به خزانه افزوده شد.")
+ 
+func _spawn_trade_caravan() -> void:
+	var caravan := Node3D.new()
+	caravan.name = "TradeCaravan_%03d" % int(Time.get_ticks_msec())
+	caravan.position = Vector3(-12.0, 0.0, 0.0)
+	add_child(caravan)
+	var timber := _mat(Color(0.30, 0.18, 0.09))
+	var cloth := _mat(Color(0.55, 0.10, 0.08))
+	var wheel_mat := _mat(Color(0.12, 0.10, 0.08))
+	_box(caravan, "CartBed", Vector3(0, 0.72, 0), Vector3(2.1, 0.35, 1.35), timber)
+	_box(caravan, "Cargo", Vector3(0, 1.18, 0), Vector3(1.25, 0.7, 0.9), cloth)
+	for side in [-1.0, 1.0]:
+		var wheel := MeshInstance3D.new()
+		wheel.name = "Wheel_%s" % str(side)
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.34
+		mesh.bottom_radius = 0.34
+		mesh.height = 0.16
+		wheel.mesh = mesh
+		wheel.material_override = wheel_mat
+		wheel.position = Vector3(0, 0.36, side * 0.76)
+		wheel.rotation_degrees.x = 90.0
+		caravan.add_child(wheel)
+	var horse := _make_unit("CaravanHorse", Color(0.35, 0.22, 0.13), Vector3(-1.5, 0.0, 0.0))
+	caravan.add_child(horse)
+	caravan.set_meta("trade_progress", 0.0)
+	caravan.set_meta("trade_returning", false)
+	caravan.set_meta("trade_origin", Vector3(-12.0, 0.0, 0.0))
+	caravan.set_meta("trade_destination", Vector3(44.0, 0.0, 26.0))
 
 func _on_attack() -> void:
 	var raider := get_node_or_null("Raider")
@@ -975,6 +1007,24 @@ func _process(delta: float) -> void:
 		if wings.size() == 2:
 			wings[0].rotation.z = sin(day_time * 7.0) * 0.32
 			wings[1].rotation.z = -sin(day_time * 7.0) * 0.32
+	_update_trade_caravans(delta)
+
+
+func _update_trade_caravans(delta: float) -> void:
+	for child in get_children():
+		if not child is Node3D or not str(child.name).begins_with("TradeCaravan_"):
+			continue
+		var caravan := child as Node3D
+		var origin: Vector3 = caravan.get_meta("trade_origin", Vector3(-12.0, 0.0, 0.0))
+		var destination: Vector3 = caravan.get_meta("trade_destination", Vector3(44.0, 0.0, 26.0))
+		var returning := bool(caravan.get_meta("trade_returning", false))
+		var target := origin if returning else destination
+		caravan.position = caravan.position.move_toward(target, delta * 4.5)
+		if caravan.position.distance_to(target) < 0.35:
+			if returning:
+				caravan.queue_free()
+			else:
+				caravan.set_meta("trade_returning", true)
 
 
 func _sync_dragon_visuals() -> void:
