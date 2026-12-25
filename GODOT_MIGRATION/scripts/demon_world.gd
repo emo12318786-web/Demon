@@ -512,7 +512,8 @@ func _on_build_farm() -> void:
 
 func _on_build_nest() -> void:
 	if simulation.build("dragon_nest"):
-		var nest := _box(self, "DragonNest_%d" % simulation.day, Vector3(15, 0.35, -24), Vector3(4, 0.7, 4), _mat(Color(0.25, 0.16, 0.12)))
+		var nest_pos := _next_build_position()
+		var nest := _box(self, "DragonNest_%03d" % construction_index, nest_pos + Vector3(0, 0.35, 0), Vector3(4, 0.7, 4), _mat(Color(0.25, 0.16, 0.12)))
 		_box(nest, "NestRim", Vector3(0, 0.5, 0), Vector3(3.0, 0.25, 3.0), _mat(Color(0.39, 0.24, 0.14)))
 		simulation.has_dragon_nest = true
 		_log_to_hud("آشیانهٔ اژدها ساخته شد.")
@@ -529,14 +530,18 @@ func _on_diplomacy() -> void:
 
 func _on_build_mine() -> void:
 	if simulation.build("mine"):
-		_box(self, "Mine_%d" % simulation.day, Vector3(-24, 0.8, -24), Vector3(5, 1.6, 4), _mat(Color(0.28, 0.28, 0.30)))
+		var mine_pos := _next_build_position()
+		_box(self, "Mine_%03d" % construction_index, mine_pos + Vector3(0, 0.8, 0), Vector3(5, 1.6, 4), _mat(Color(0.28, 0.28, 0.30)))
+		_box(self, "MineEntrance_%03d" % construction_index, mine_pos + Vector3(0, 0.8, -2.05), Vector3(2.2, 1.3, 0.18), _mat(Color(0.10, 0.10, 0.11)))
 		_log_to_hud("معدن ساخته شد؛ معدن‌کاران سنگ تولید می‌کنند.")
 	else:
 		_log_to_hud("۱۲ چوب و ۸ سنگ لازم است.")
 
 func _on_build_barracks() -> void:
 	if simulation.build("barracks"):
-		_build_house(Vector3(-20, 0, 12), _mat(Color(0.32, 0.30, 0.28)), _mat(Color(0.20, 0.13, 0.12)), "Barracks_%d" % simulation.day)
+		var barracks_pos := _next_build_position()
+		_build_house(barracks_pos, _mat(Color(0.32, 0.30, 0.28)), _mat(Color(0.20, 0.13, 0.12)), "Barracks_%03d" % construction_index)
+		_box(self, "BarracksBanner_%03d" % construction_index, barracks_pos + Vector3(0, 4.1, 0), Vector3(0.18, 1.4, 0.18), _mat(Color(0.55, 0.08, 0.06)))
 		_log_to_hud("پادگان ساخته شد؛ یک نگهبان به نیروها پیوست.")
 	else:
 		_log_to_hud("۱۸ چوب و ۱۵ سنگ لازم است.")
