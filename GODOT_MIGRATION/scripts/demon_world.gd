@@ -251,17 +251,40 @@ func _build_units() -> void:
 	raider.set_meta("hp", 100.0)
 	raider.set_meta("max_hp", 100.0)
 	units.append(raider)
-	var dragon := MeshInstance3D.new()
+	# Build the dragon as a visible creature silhouette rather than a single sphere.
+	var dragon := Node3D.new()
 	dragon.name = "Dragon"
-	var dragon_mesh := SphereMesh.new()
-	dragon_mesh.radius = 1.1
-	dragon_mesh.height = 2.2
-	dragon.mesh = dragon_mesh
 	dragon.position = Vector3(6, 5.2, -2)
-	dragon.material_override = _mat(Color(0.55, 0.12, 0.09))
 	add_child(dragon)
-	var wing_l := _box(dragon, "LeftWing", Vector3(-1.2, 0.1, 0), Vector3(1.6, 0.12, 1.1), _mat(Color(0.32, 0.07, 0.06)))
-	var wing_r := _box(dragon, "RightWing", Vector3(1.2, 0.1, 0), Vector3(1.6, 0.12, 1.1), _mat(Color(0.32, 0.07, 0.06)))
+	var dragon_mat := _mat(Color(0.42, 0.075, 0.055))
+	var wing_mat := _mat(Color(0.22, 0.035, 0.035))
+	var body := MeshInstance3D.new()
+	var body_mesh := SphereMesh.new()
+	body_mesh.radius = 1.0
+	body_mesh.height = 1.8
+	body.mesh = body_mesh
+	body.scale = Vector3(1.35, 0.68, 0.78)
+	body.position = Vector3(0, 0, 0)
+	body.material_override = dragon_mat
+	dragon.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.48
+	head_mesh.height = 0.82
+	head.mesh = head_mesh
+	head.position = Vector3(0, 0.22, -1.12)
+	head.material_override = dragon_mat
+	dragon.add_child(head)
+	_box(dragon, "Muzzle", Vector3(0, 0.08, -1.56), Vector3(0.56, 0.28, 0.65), dragon_mat)
+	for side in [-1.0, 1.0]:
+		_box(dragon, "Horn_%s" % str(side), Vector3(side * 0.28, 0.67, -1.08), Vector3(0.12, 0.48, 0.13), _mat(Color(0.12, 0.09, 0.08)))
+		_box(dragon, "FrontLeg_%s" % str(side), Vector3(side * 0.78, -0.48, -0.48), Vector3(0.22, 0.72, 0.24), dragon_mat)
+		_box(dragon, "RearLeg_%s" % str(side), Vector3(side * 0.72, -0.48, 0.62), Vector3(0.25, 0.68, 0.27), dragon_mat)
+	for segment in range(4):
+		var tail := _box(dragon, "Tail_%d" % segment, Vector3(0, -0.05, 0.95 + float(segment) * 0.48), Vector3(0.48 - float(segment) * 0.075, 0.42 - float(segment) * 0.06, 0.72), dragon_mat)
+		tail.rotation.x = -0.08 * float(segment)
+	var wing_l := _box(dragon, "LeftWing", Vector3(-1.25, 0.18, 0.02), Vector3(1.9, 0.12, 1.25), wing_mat)
+	var wing_r := _box(dragon, "RightWing", Vector3(1.25, 0.18, 0.02), Vector3(1.9, 0.12, 1.25), wing_mat)
 	dragon.set_meta("wing_nodes", [wing_l, wing_r])
 
 func _make_unit(unit_name: String, color: Color, pos: Vector3) -> Node3D:
@@ -719,7 +742,11 @@ func _update_villager_brain(unit: Node3D, person: Dictionary, person_index: int,
 	social = clampf(social - randf_range(0.1, 0.6), 0.0, 100.0)
 	if current_goal == "find_food":
 		hunger = maxf(0.0, hunger - randf_range(8.0, 18.0))
-		person["inventory"]["food"] = minf(3.0, float(person.get("inventory", {}).get("food", 0.0)) + 0.25)
+		var inventory: Dictionary = person.get("inventory", {})
+		if inventory.is_empty():
+			inventory = {"food": 0.0, "wood": 0.0}
+		person["inventory"] = inventory
+		inventory["food"] = minf(3.0, float(inventory.get("food", 0.0)) + 0.25)
 	elif current_goal == "rest":
 		fatigue = maxf(0.0, fatigue - randf_range(8.0, 16.0))
 	elif current_goal == "socialize":
