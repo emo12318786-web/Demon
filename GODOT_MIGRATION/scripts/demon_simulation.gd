@@ -58,6 +58,9 @@ var fortification: float = 10.0
 var trap_count: int = 0
 var scout_intel: float = 0.0
 var quest_progress: int = 0
+var active_quest_index: int = 0
+var quest_completed: bool = false
+var quest_reward_claimed: bool = false
 var achievement_points: int = 0
 var dragon_bond: float = 45.0
 var dragon_health: float = 100.0
@@ -147,6 +150,7 @@ func tick(delta: float) -> void:
     _simulate_original_demon_systems(5.0)
     idea_systems.tick(self)
     _simulate_autonomous_labor()
+    _update_quest()
 
 
 # Autonomous workforce management: villagers change jobs when the realm has urgent needs.
@@ -852,6 +856,9 @@ func to_save_data() -> Dictionary:
             "trap_count": trap_count,
             "scout_intel": scout_intel,
             "quest_progress": quest_progress,
+            "active_quest_index": active_quest_index,
+            "quest_completed": quest_completed,
+            "quest_reward_claimed": quest_reward_claimed,
             "achievement_points": achievement_points,
             "dragon_bond": dragon_bond,
             "dragon_health": dragon_health,
@@ -927,7 +934,7 @@ func load_save_data(data: Dictionary) -> bool:
     var realm_state = data.get("realm_state", {})
     if realm_state is Dictionary:
         for key in realm_state.keys():
-            if ["water", "forest_health", "soil_moisture", "wildfire_risk", "wildfire_events", "dragon_temperament", "enemy_adaptation", "advanced_system_timer", "welfare_timer", "last_offline_unix", "reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
+            if ["water", "forest_health", "soil_moisture", "wildfire_risk", "wildfire_events", "dragon_temperament", "enemy_adaptation", "advanced_system_timer", "welfare_timer", "last_offline_unix", "reputation","culture","education","disease_risk","sanitation","crime","loyalty","stability","happiness","housing_capacity","livestock","fish_stock","trade_routes","road_quality","fortification","trap_count","scout_intel","quest_progress","active_quest_index","quest_completed","quest_reward_claimed","achievement_points","dragon_bond","dragon_health","dragon_age","dragon_maturity","dragon_treasure","army_morale","training","weapon_level","armor_level","siege_engines","patrol_strength","treaties","espionage","festival_days","library_level","hospital_level","granary_level","blacksmith_level","market_level","harbor_level","irrigation_level","fertility","migration_pressure","plague_days","fire_risk","bandit_risk","law_level","tax_rate","unrest","artifacts","wonder_progress","realm_tick_count"].has(str(key)):
                 set(str(key), realm_state[key])
     if realm_state is Dictionary and realm_state.get("idea_systems", {}) is Dictionary:
         idea_systems.load_save_data(realm_state["idea_systems"])
@@ -935,6 +942,79 @@ func load_save_data(data: Dictionary) -> bool:
     for person in people:
         if bool(person.get("alive", true)):
             population += 1
+    return true
+
+
+func quest_title() -> String:
+    var titles := [
+        "انبار پُر: غذا را به ۱۵۰ واحد برسان",
+        "آبادی‌سازی: خانه‌ها را به ۳ برسان",
+        "رشد جمعیت: جمعیت را به ۸ نفر برسان",
+        "نگهبانی: دو برج دفاعی بساز",
+        "پیوند اژدها: دو اژدها داشته باش",
+        "گسترش قلمرو: یک قلمرو دیگر فتح کن",
+        "بازار ثروتمند: ۵۰ طلا ذخیره کن"
+    ]
+    return titles[active_quest_index % titles.size()]
+
+func quest_progress_text() -> String:
+    var current := 0.0
+    var target := 1.0
+    match active_quest_index % 7:
+        0:
+            current = food
+            target = 150.0
+        1:
+            current = house_count
+            target = 3.0
+        2:
+            current = population
+            target = 8.0
+        3:
+            current = tower_count
+            target = 2.0
+        4:
+            current = dragon_count
+            target = 2.0
+        5:
+            current = territory_count
+            target = 2.0
+        6:
+            current = gold
+            target = 50.0
+    return "%.0f از %.0f" % [minf(current, target), target]
+
+func _update_quest() -> void:
+    if quest_completed:
+        return
+    var complete := false
+    match active_quest_index % 7:
+        0: complete = food >= 150.0
+        1: complete = house_count >= 3
+        2: complete = population >= 8
+        3: complete = tower_count >= 2
+        4: complete = dragon_count >= 2
+        5: complete = territory_count >= 2
+        6: complete = gold >= 50.0
+    if complete:
+        quest_completed = true
+        _log("مأموریت تکمیل شد: " + quest_title() + "؛ برای دریافت پاداش دکمهٔ مأموریت را بزنید.")
+
+func claim_quest_reward() -> bool:
+    _update_quest()
+    if not quest_completed or quest_reward_claimed:
+        return false
+    food += 20.0
+    wood += 15.0
+    stone += 10.0
+    gold += 12.0
+    achievement_points += 1
+    quest_reward_claimed = true
+    _log("پاداش مأموریت دریافت شد: غذا، چوب، سنگ، طلا و یک امتیاز دستاورد.")
+    active_quest_index = (active_quest_index + 1) % 7
+    quest_completed = false
+    quest_reward_claimed = false
+    _update_quest()
     return true
 
 func _resource_fa(resource: String) -> String:
