@@ -268,9 +268,10 @@ func _add_action_button(parent: HBoxContainer, text_value: String, callback: Cal
 
 func _on_realm_project() -> void:
 	var project_name: String = REALM_PROJECTS[realm_project_cursor]
+	var project_label: String = simulation._project_fa(project_name)
 	realm_project_cursor = (realm_project_cursor + 1) % REALM_PROJECTS.size()
 	if simulation.invest_in_realm(project_name):
-		_log_to_hud("طرح قلمرو تأمین شد: %s. برای انتخاب طرح بعدی دوباره بزنید." % project_name.replace("_", " "))
+		_log_to_hud("طرح قلمرو تأمین شد: %s. برای انتخاب طرح بعدی دوباره بزنید." % project_label)
 	else:
 		_log_to_hud("تأمین %s ممکن نیست؛ منابع کافی نیست. برای رفتن به طرح بعدی بزنید." % project_name.replace("_", " "))
 
@@ -394,14 +395,14 @@ func _on_save() -> void:
 func _on_load() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://demon_save.cfg") != OK:
-		_log_to_hud("No save file yet.")
+		_log_to_hud("هنوز هیچ ذخیره‌ای وجود ندارد.")
 		return
 	var data = cfg.get_value("save", "simulation", {})
 	if not data is Dictionary or not simulation.load_save_data(data):
-		_log_to_hud("Save is invalid or from an unsupported version.")
+		_log_to_hud("فایل ذخیره نامعتبر است یا نسخهٔ آن پشتیبانی نمی‌شود.")
 		return
 	_sync_villager_visuals()
-	_log_to_hud("Simulation loaded: residents, jobs, resources, factions, military and dragon state restored.")
+	_log_to_hud("بازی بارگذاری شد؛ وضعیت ساکنان، شغل‌ها، منابع، همسایه‌ها، ارتش و اژدها بازیابی شد.")
 
 func _sync_villager_visuals() -> void:
 	var existing: Dictionary = {}
@@ -450,7 +451,7 @@ func _process(delta: float) -> void:
 		if event_label and not simulation.event_log.is_empty():
 			event_label.text = "آخرین رویداد: " + simulation.event_log[simulation.event_log.size() - 1]
 		if faction_label:
-			faction_label.text = "Neighbors: " + simulation.diplomacy_summary() + "\nSiege damage: %.0f%% | Threat: %.0f%% | Dragon hunger: %.0f%%\nRealm: Happiness %.0f | Stability %.0f | Disease %.0f | Reputation %.0f\nCulture %.0f | Education %.0f | Housing %d | Livestock %d | Artifacts %d\nWater %.0f | Forest %.0f%% | Soil moisture %.0f%% | Wildfire risk %.0f%% (fires %d)\nDragon Temperament %.0f%% | Enemy Adaptation %.0f%%\nIdea systems: Soil %.0f | Water quality %.0f | Order %.0f | Trade %.0f%% | Dragon range %.0f" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger, simulation.happiness, simulation.stability, simulation.disease_risk, simulation.reputation, simulation.culture, simulation.education, simulation.housing_capacity, simulation.livestock, simulation.artifacts, simulation.water, simulation.forest_health, simulation.soil_moisture, simulation.wildfire_risk, simulation.wildfire_events, simulation.dragon_temperament, simulation.enemy_adaptation, simulation.idea_systems.state.soil, simulation.idea_systems.state.water_quality, simulation.idea_systems.state.public_order, simulation.idea_systems.state.trade_reliability, simulation.idea_systems.state.dragon_range]
+			faction_label.text = "همسایگان: " + simulation.diplomacy_summary() + "\nآسیب محاصره: %.0f%% | تهدید: %.0f%% | گرسنگی اژدها: %.0f%%\nقلمرو: رضایت %.0f | ثبات %.0f | بیماری %.0f | اعتبار %.0f\nفرهنگ %.0f | آموزش %.0f | ظرفیت خانه %d | دام %d | آثار باستانی %d\nآب %.0f | سلامت جنگل %.0f%% | رطوبت خاک %.0f%% | خطر آتش‌سوزی %.0f%% (رویداد %d)\nخلق‌وخوی اژدها %.0f%% | سازگاری دشمن %.0f%%\nسامانه‌ها: خاک %.0f | کیفیت آب %.0f | نظم عمومی %.0f | پایداری تجارت %.0f%% | برد اژدها %.0f" % [simulation.siege_damage, simulation.threat, simulation.dragon_hunger, simulation.happiness, simulation.stability, simulation.disease_risk, simulation.reputation, simulation.culture, simulation.education, simulation.housing_capacity, simulation.livestock, simulation.artifacts, simulation.water, simulation.forest_health, simulation.soil_moisture, simulation.wildfire_risk, simulation.wildfire_events, simulation.dragon_temperament, simulation.enemy_adaptation, simulation.idea_systems.state.soil, simulation.idea_systems.state.water_quality, simulation.idea_systems.state.public_order, simulation.idea_systems.state.trade_reliability, simulation.idea_systems.state.dragon_range]
 		if population_label:
 			population_label.text = _population_report()
 	_sync_dragon_visuals()
@@ -558,7 +559,7 @@ func _population_report() -> String:
 				explorers += 1
 			_:
 				working += 1
-	return "LIVING REALM | Residents %d | Children %d\nAI goals: Work %d • Rest %d • Find food %d • Social %d • Explore %d" % [living, children, working, resting, hungry, socializing, explorers]
+	return "قلمرو زنده | ساکنان %d | کودکان %d\nرفتار هوشمند: کار %d • استراحت %d • جست‌وجوی غذا %d • معاشرت %d • اکتشاف %d" % [living, children, working, resting, hungry, socializing, explorers]
 
 func _simulate_actor_combat(delta: float) -> void:
 	var raider := get_node_or_null("Raider") as Node3D
