@@ -17,7 +17,7 @@ var dragon_count: int = 1
 var dragon_eggs: int = 0
 var has_dragon_nest: bool = false
 var job_cursor: int = 0
-const ERAS := ["Stone Age", "Iron Age", "Medieval", "Gunpowder", "Industrial", "Modern"]
+const ERAS := ["عصر سنگ", "عصر آهن", "قرون وسطی", "باروت", "صنعتی", "مدرن"]
 var threat: float = 10.0
 var diplomacy: Dictionary = {"Northhold": 50.0, "Ashvale": 50.0}
 var faction_state: Dictionary = {
@@ -797,7 +797,8 @@ func negotiate() -> void:
 func diplomacy_summary() -> String:
     var parts: Array[String] = []
     for faction in diplomacy.keys():
-        parts.append("%s %d%%" % [faction, int(diplomacy[faction])])
+        var faction_fa := "دژ شمالی" if str(faction) == "Northhold" else "درهٔ خاکستر" if str(faction) == "Ashvale" else str(faction)
+        parts.append("%s: %d٪" % [faction_fa, int(diplomacy[faction])])
     return " | ".join(parts)
 
 func era_name() -> String:
@@ -807,10 +808,11 @@ func has_variable_resource(resource: String) -> bool:
     return resource in ["food", "wood", "stone", "gold"]
 
 func summary() -> String:
-    return "Day %d | Pop %d | Food %.0f | Wood %.0f | Stone %.0f | Gold %.0f | %s | Dragons %d | Land %d | Farms %d | Mines %d | Weather %s" % [day, population, food, wood, stone, gold, era_name(), dragon_count, territory_count, farm_count, mine_count, weather]
+    var weather_fa := {"Clear": "آفتابی", "Rain": "بارانی", "Storm": "طوفانی", "Wind": "بادی", "Snow": "برفی"}.get(weather, weather)
+    return "روز %d | جمعیت %d | غذا %.0f | چوب %.0f | سنگ %.0f | طلا %.0f | %s | اژدها %d | قلمرو %d | مزرعه %d | معدن %d | هوا: %s" % [day, population, food, wood, stone, gold, era_name(), dragon_count, territory_count, farm_count, mine_count, weather_fa]
 
 func _log(message: String) -> void:
-    event_log.append("Day %d: %s" % [day, message])
+    event_log.append("روز %d: %s" % [day, _translate_event(message)])
     if event_log.size() > 30:
         event_log.pop_front()
 
@@ -934,3 +936,41 @@ func load_save_data(data: Dictionary) -> bool:
         if bool(person.get("alive", true)):
             population += 1
     return true
+
+func _translate_event(message: String) -> String:
+    var replacements := {
+        "A dragon laid an egg in its nest.": "اژدها در آشیانه تخم گذاشت.",
+        "A dragon hatchling emerged.": "بچه‌اژدها از تخم بیرون آمد.",
+        "A child was born into the settlement.": "کودکی در آبادی به دنیا آمد.",
+        "A new resident joined the settlement.": "ساکن تازه‌ای به آبادی پیوست.",
+        "Food shortage! Villagers are hungry.": "کمبود غذا! ساکنان گرسنه‌اند.",
+        "Scouts reported movement near the border.": "دیدبان‌ها حرکت نیروها نزدیک مرز را گزارش کردند.",
+        "The guards reinforced the outer defenses.": "نگهبانان دفاع بیرونی را تقویت کردند.",
+        "Raiders threatened the settlement; defenses are short on wood.": "مهاجمان آبادی را تهدید کردند؛ چوب دفاعی کافی نیست.",
+        "The dragon attacked hostile forces across the border.": "اژدها به نیروهای دشمن در آن سوی مرز حمله کرد.",
+        "Envoys negotiated with neighboring factions.": "فرستادگان با قلمروهای همسایه مذاکره کردند.",
+        "Work roles reassigned.": "وظایف کاری ساکنان دوباره تقسیم شد.",
+        "A cultural wonder was completed; an artifact was discovered.": "بنای فرهنگی شگفت‌انگیز کامل شد و اثری باستانی پیدا شد.",
+        "A small settlement fire damaged stored timber.": "آتش‌سوزی کوچکی به چوب‌های انبارشده آسیب زد.",
+        "Bandits stole %.0f gold from the market.": "راهزنان %.0f طلا از بازار دزدیدند.",
+        "Construction completed: house": "ساخت خانه کامل شد",
+        "Construction completed: farm": "ساخت مزرعه کامل شد",
+        "Construction completed: tower": "ساخت برج کامل شد",
+        "Construction completed: mine": "ساخت معدن کامل شد",
+        "Construction completed: barracks": "ساخت پادگان کامل شد",
+        "Technology advanced:": "فناوری پیشرفت کرد:",
+        "Trade completed: wood for gold.": "تجارت انجام شد: چوب در برابر طلا.",
+        "The realm conquered": "قلمرو فتح کرد:",
+        "Season changed: Spring": "فصل تغییر کرد: بهار",
+        "Season changed: Summer": "فصل تغییر کرد: تابستان",
+        "Season changed: Autumn": "فصل تغییر کرد: پاییز",
+        "Season changed: Winter": "فصل تغییر کرد: زمستان",
+        "Drought: dry soil is reducing forest health and harvest.": "خشکسالی: خشکی خاک سلامت جنگل و برداشت محصول را کاهش می‌دهد.",
+        "Wildfire warning: dry conditions are raising forest-fire risk.": "هشدار آتش‌سوزی: خشکی هوا خطر آتش‌گرفتن جنگل را بالا برده است.",
+        "Wildfire spread through the dry forest and damaged woodland.": "آتش در جنگل خشک گسترش یافت و به درختان آسیب زد.",
+        "Forest fire contained by workers; 8 water used.": "کارگران آتش جنگل را مهار کردند؛ ۸ واحد آب مصرف شد."
+    }
+    for english in replacements:
+        if message.begins_with(str(english)):
+            return str(replacements[english]) + message.trim_prefix(str(english))
+    return message
