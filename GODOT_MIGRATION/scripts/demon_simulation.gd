@@ -146,6 +146,59 @@ func tick(delta: float) -> void:
     _simulate_realm_systems()
     _simulate_original_demon_systems(5.0)
     idea_systems.tick(self)
+    _simulate_autonomous_labor()
+
+
+# Autonomous workforce management: villagers change jobs when the realm has urgent needs.
+# Runs once per simulated day and avoids repeatedly shuffling the same workers.
+func _simulate_autonomous_labor() -> void:
+    if realm_tick_count % 24 != 0:
+        return
+
+    var alive_count := 0
+    var job_counts: Dictionary = {}
+    for job in JOBS:
+        job_counts[job] = 0
+    for person in people:
+        if not bool(person.get("alive", true)):
+            continue
+        alive_count += 1
+        var current_job := str(person.get("job", "unassigned"))
+        if job_counts.has(current_job):
+            job_counts[current_job] = int(job_counts[current_job]) + 1
+
+    if alive_count == 0:
+        return
+
+    var desired_job := ""
+    if food < maxf(12.0, float(population) * 2.0) and int(job_counts.get("farmer", 0)) < maxi(2, int(ceil(float(alive_count) * 0.35))):
+        desired_job = "farmer"
+    elif wood < 12.0 and int(job_counts.get("woodcutter", 0)) < 1:
+        desired_job = "woodcutter"
+    elif threat > 45.0 and int(job_counts.get("guard", 0)) + int(job_counts.get("soldier", 0)) < maxi(2, int(ceil(float(alive_count) * 0.25))):
+        desired_job = "guard"
+    elif mine_count > 0 and stone < 8.0 and int(job_counts.get("miner", 0)) < 1:
+        desired_job = "miner"
+
+    if desired_job == "":
+        return
+
+    # Reassign a non-critical worker first; preserve essential farmers and guards.
+    var donor_priority := ["merchant", "scout", "hunter", "healer", "builder", "miner", "woodcutter", "guard", "soldier", "farmer"]
+    for donor_job in donor_priority:
+        if donor_job == desired_job or int(job_counts.get(donor_job, 0)) <= 0:
+            continue
+        if donor_job == "farmer" and (desired_job != "farmer" or int(job_counts.get("farmer", 0)) <= 1):
+            continue
+        if donor_job == "guard" and desired_job != "guard" and threat > 45.0 and int(job_counts.get("guard", 0)) <= 1:
+            continue
+        for person in people:
+            if bool(person.get("alive", true)) and str(person.get("job", "")) == donor_job:
+                person["job"] = desired_job
+                person["goal"] = "work"
+                person["memory"] = "reassigned to help the settlement"
+                _log("%s changed jobs: %s -> %s to meet the realm's needs." % [str(person.get("name", "A resident")), donor_job, desired_job])
+                return
 
 func _simulate_realm_systems() -> void:
     realm_tick_count += 1
