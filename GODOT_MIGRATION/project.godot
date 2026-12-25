@@ -3,10 +3,10 @@
 config_version=5
 
 [application]
-config/name="Demon - Godot Migration"
+config/name="دِمون | فرمانروای تاریکی"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/description="Early Godot migration prototype for Demon. Does not replace the current release."
+config/description="بازی راهبردی سه‌بعدی دِمون با شبیه‌سازی آفلاین، ساخت‌وساز، اقتصاد، جنگ، دیپلماسی و اژدها."
 
 [display]
 window/size/viewport_width=1280
