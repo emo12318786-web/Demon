@@ -1563,6 +1563,7 @@ class DemonGame : ApplicationAdapter() {
             food, water, enemies.size, defenseTowers.size, dragonNearEnemy
         )?.let { pulse ->
             wood = (wood + pulse.wood).coerceIn(0, 9999)
+            food = (food + pulse.food).coerceIn(0, 9999)
             water = (water + pulse.water).coerceIn(0, 9999)
             happiness = (happiness + pulse.happiness).coerceIn(0, 100)
             castleHp = (castleHp - pulse.castleDamage).coerceAtLeast(0)
