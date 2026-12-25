@@ -569,7 +569,7 @@ func _population_report() -> String:
 				explorers += 1
 			_:
 				working += 1
-	return "قلمرو زنده | ساکنان %d | کودکان %d\nرفتار هوشمند: کار %d • استراحت %d • جست‌وجوی غذا %d • معاشرت %d • اکتشاف %d" % [living, children, working, resting, hungry, socializing, explorers]
+	return "قلمرو زنده | ساکنان %d | کودکان %d\nرفتار هوشمند: کار %d • استراحت %d • جست‌وجوی غذا %d • معاشرت %d • اکتشاف %d\nمأموریت: %s (%s)%s" % [living, children, working, resting, hungry, socializing, explorers, simulation.quest_title(), simulation.quest_progress_text(), " — تکمیل شد؛ پاداش بگیر!" if simulation.quest_completed else ""]
 
 func _simulate_actor_combat(delta: float) -> void:
 	var raider := get_node_or_null("Raider") as Node3D
