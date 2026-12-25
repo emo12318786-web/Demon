@@ -37,7 +37,8 @@ var state: Dictionary = {
 	"resource_waste": 0.0, "winter_risk": 0.0, "settlement_growth": 0.0,
 	"emergency_readiness": 20.0, "long_term_planning": 10.0,
 	"guild_knowledge": 0.0, "council_influence": 0.0, "rumor_pressure": 0.0,
-	"community_projects": 0.0, "resident_skill_average": 0.0
+	"community_projects": 0.0, "resident_skill_average": 0.0,
+	"community_bonds": 50.0, "family_conflict": 0.0, "social_events": 0.0
 }
 
 func tick(sim: Object) -> void:
@@ -342,6 +343,51 @@ func tick(sim: Object) -> void:
 			sim.set("loyalty", maxf(0.0, float(sim.get("loyalty")) - 0.2))
 			if tick_count % 120 == 0:
 				sim.call("_log", "Rumors are spreading through the settlement; reduce crime and unrest to restore trust.")
+
+
+	# New Godot idea: living social relationships between families and residents.
+	# Families build cohesion when the settlement is safe; shortages and unrest cause conflict.
+	if tick_count % 24 == 0:
+		var family_sizes: Dictionary = {}
+		var living_people: Array = []
+		for resident in sim.get("people"):
+			if not bool(resident.get("alive", true)):
+				continue
+			living_people.append(resident)
+			var family_key := str(resident.get("family_id", resident.get("id", 0)))
+			family_sizes[family_key] = int(family_sizes.get(family_key, 0)) + 1
+
+		var family_count := family_sizes.size()
+		var family_support := 0.0
+		for resident in living_people:
+			var family_key := str(resident.get("family_id", resident.get("id", 0)))
+			var social_value := float(resident.get("social", 60.0))
+			var family_size := int(family_sizes.get(family_key, 1))
+			if family_size > 1:
+				social_value += 0.35
+				resident["memory"] = "family bonds strengthened"
+			elif family_count > 1:
+				social_value -= 0.05
+			if food < float(population) * 1.5 or float(sim.get("unrest")) > 55.0:
+				social_value -= 0.45
+			elif happiness > 65.0 and float(state.public_order) > 60.0:
+				social_value += 0.25
+			resident["social"] = clampf(social_value, 0.0, 100.0)
+			resident["mood"] = clampf(float(resident.get("mood", 60.0)) + (0.15 if social_value > 65.0 else -0.2 if social_value < 30.0 else 0.0), 0.0, 100.0)
+			family_support += float(resident["social"])
+
+		var average_social := family_support / maxf(1.0, float(living_people.size()))
+		state.community_bonds = clampf(average_social * 0.65 + float(state.citizen_trust) * 0.35, 0.0, 100.0)
+		state.family_conflict = clampf(float(sim.get("unrest")) * 0.45 + maxf(0.0, 45.0 - average_social) * 0.8 + (15.0 if food < float(population) * 1.5 else 0.0), 0.0, 100.0)
+		if float(state.community_bonds) > 72.0:
+			sim.set("morale", minf(100.0, float(sim.get("morale")) + 0.2))
+			sim.set("unrest", maxf(0.0, float(sim.get("unrest")) - 0.15))
+		elif float(state.family_conflict) > 65.0:
+			sim.set("morale", maxf(0.0, float(sim.get("morale")) - 0.25))
+			sim.set("unrest", minf(100.0, float(sim.get("unrest")) + 0.12))
+			if tick_count % 120 == 0:
+				state.social_events = float(state.social_events) + 1.0
+				sim.call("_log", "Family tensions are rising. Improve food security and public order to calm the settlement.")
 
 func to_save_data() -> Dictionary:
 	return state.duplicate(true)
