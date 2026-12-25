@@ -26,6 +26,14 @@ var camera_pitch := 0.0
 var realm_project_cursor := 0
 const REALM_PROJECTS := ["sanitation", "housing", "trade_route", "road", "fortification", "library", "hospital", "granary", "blacksmith", "market", "irrigation", "festival", "livestock", "fishing", "harbor", "law", "armor", "siege_engine", "treaty", "scouts", "spy_network", "trap", "dragon_training", "tax_relief", "raise_taxes", "artifact"]
 var ruler_target := Vector3.ZERO
+var sun_light: DirectionalLight3D
+var construction_index: int = 0
+var build_positions: Array[Vector3] = [
+	Vector3(-36, 0, 10), Vector3(36, 0, 10), Vector3(-36, 0, 22), Vector3(36, 0, 22),
+	Vector3(-18, 0, 31), Vector3(18, 0, 31), Vector3(-28, 0, -34), Vector3(28, 0, -34),
+	Vector3(-42, 0, -18), Vector3(42, 0, -18), Vector3(-48, 0, 12), Vector3(48, 0, 12),
+	Vector3(-15, 0, 42), Vector3(15, 0, 42), Vector3(-52, 0, -30), Vector3(52, 0, -30)
+]
 
 func _ready() -> void:
 	# Bring up a visible camera and HUD before generating world content.
@@ -56,11 +64,12 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
 	add_child(world_env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.25
-	sun.shadow_enabled = true
-	add_child(sun)
+	sun_light = DirectionalLight3D.new()
+	sun_light.name = "DynamicSun"
+	sun_light.rotation_degrees = Vector3(-48, -32, 0)
+	sun_light.light_energy = 1.25
+	sun_light.shadow_enabled = true
+	add_child(sun_light)
 
 func _mat(color: Color, roughness := 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -292,22 +301,63 @@ func _make_unit(unit_name: String, color: Color, pos: Vector3) -> Node3D:
 	root.name = unit_name
 	root.position = pos
 	add_child(root)
-	var body := MeshInstance3D.new()
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.42
-	capsule.height = 1.55
-	body.mesh = capsule
-	body.position.y = 0.78
-	body.material_override = _mat(color)
-	root.add_child(body)
+	var cloth := _mat(color)
+	var leather := _mat(Color(0.24, 0.13, 0.075))
+	var skin := _mat(Color(0.72, 0.54, 0.40))
+	var metal := _mat(Color(0.36, 0.39, 0.40), 0.42)
+	# A readable humanoid silhouette: tunic, head, articulated limbs, belt and equipment.
+	var torso := MeshInstance3D.new()
+	var torso_mesh := CapsuleMesh.new()
+	torso_mesh.radius = 0.38
+	torso_mesh.height = 1.08
+	torso.mesh = torso_mesh
+	torso.position.y = 1.02
+	torso.material_override = cloth
+	root.add_child(torso)
 	var head := MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.31
-	head_mesh.height = 0.62
+	head_mesh.radius = 0.27
+	head_mesh.height = 0.54
 	head.mesh = head_mesh
-	head.position.y = 1.72
-	head.material_override = _mat(Color(0.72, 0.54, 0.40))
+	head.position.y = 1.78
+	head.material_override = skin
 	root.add_child(head)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.285
+	hair_mesh.height = 0.26
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 1.97, 0.025)
+	hair.material_override = leather
+	root.add_child(hair)
+	_box(root, "Belt", Vector3(0, 0.78, -0.015), Vector3(0.67, 0.12, 0.43), leather)
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.105
+		arm_mesh.height = 0.72
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 0.43, 1.04, 0)
+		arm.rotation.z = side * -0.12
+		arm.material_override = cloth
+		root.add_child(arm)
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.13
+		leg_mesh.height = 0.72
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side * 0.19, 0.34, 0)
+		leg.material_override = leather
+		root.add_child(leg)
+	# Equipment silhouettes distinguish workers and soldiers at a glance.
+	if unit_name.to_lower().contains("raider") or unit_name.to_lower().contains("ruler"):
+		_box(root, "WeaponGrip", Vector3(0.56, 0.88, -0.08), Vector3(0.12, 0.46, 0.12), leather)
+		var blade := _box(root, "WeaponBlade", Vector3(0.56, 1.3, -0.08), Vector3(0.09, 0.55, 0.15), metal)
+		blade.rotation.z = -0.08
+	elif unit_name.to_lower().contains("villager"):
+		var tool := _box(root, "WorkTool", Vector3(0.55, 0.9, -0.05), Vector3(0.09, 0.75, 0.09), leather)
+		tool.rotation.z = -0.24
+		_box(root, "ToolHead", Vector3(0.61, 1.25, -0.05), Vector3(0.32, 0.12, 0.12), metal)
 	return root
 
 func _build_ui() -> void:
@@ -422,23 +472,41 @@ func _on_toggle_view() -> void:
 		game_camera.look_at(Vector3.ZERO, Vector3.UP)
 		_log_to_hud("نمای سوم‌شخص قلمرو فعال شد.")
 
+func _next_build_position() -> Vector3:
+	var pos: Vector3 = build_positions[construction_index % build_positions.size()]
+	construction_index += 1
+	return pos
+
 func _on_build_house() -> void:
 	if simulation.build("house"):
-		_build_house(Vector3(randf_range(-18, 18), 0, randf_range(8, 22)), _mat(Color(0.48, 0.34, 0.20)), _mat(Color(0.28, 0.13, 0.10)), "House_%d" % simulation.day)
+		var pos := _next_build_position()
+		var label := "خانه_%03d" % construction_index
+		_build_house(pos, _mat(Color(0.48, 0.34, 0.20)), _mat(Color(0.28, 0.13, 0.10)), label)
+		_box(self, label + "_Door", pos + Vector3(0, 0.78, -2.13), Vector3(0.72, 1.55, 0.12), _mat(Color(0.16, 0.095, 0.055)))
+		simulation.housing_capacity += 4
+		_log_to_hud("خانهٔ جدید در محلهٔ بعدی ساخته شد؛ ظرفیت سکونت ۴ نفر افزایش یافت.")
 	else:
 		_log_to_hud("۱۵ چوب و ۵ سنگ لازم است.")
 
 func _on_build_tower() -> void:
 	if simulation.build("tower"):
-		_box(self, "DefenseTower_%d" % simulation.day, Vector3(randf_range(-18, 18), 2.0, randf_range(7, 22)), Vector3(2.4, 4.0, 2.4), _mat(Color(0.25, 0.27, 0.28)))
+		var pos := _next_build_position()
+		_box(self, "DefenseTower_%03d" % construction_index, pos + Vector3(0, 2.0, 0), Vector3(3.2, 4.0, 3.2), _mat(Color(0.25, 0.27, 0.28)))
+		_box(self, "TowerCrown_%03d" % construction_index, pos + Vector3(0, 4.1, 0), Vector3(4.0, 0.35, 4.0), _mat(Color(0.43, 0.42, 0.38)))
+		simulation.fortification = minf(100.0, simulation.fortification + 8.0)
+		_log_to_hud("برج دفاعی ساخته شد؛ استحکامات قلمرو افزایش یافت.")
 	else:
 		_log_to_hud("۱۲ چوب و ۱۲ سنگ لازم است.")
 
 
 func _on_build_farm() -> void:
 	if simulation.build("farm"):
-		_box(self, "Farm_%d" % simulation.day, Vector3(randf_range(-20, 20), 0.05, randf_range(12, 24)), Vector3(8, 0.1, 6), _mat(Color(0.31, 0.23, 0.12)))
-		_log_to_hud("مزرعه ساخته شد؛ با کار کشاورزان تولید غذا افزایش می‌یابد.")
+		var pos := _next_build_position()
+		_box(self, "Farm_%03d" % construction_index, pos + Vector3(0, 0.05, 0), Vector3(10, 0.1, 8), _mat(Color(0.31, 0.23, 0.12)))
+		for row in range(5):
+			_box(self, "FarmRow_%03d_%d" % [construction_index, row], pos + Vector3(-3.8 + float(row) * 1.9, 0.16, 0), Vector3(0.22, 0.18, 6.4), _mat(Color(0.47, 0.49, 0.20)))
+		simulation.food += 3.0
+		_log_to_hud("مزرعه با ردیف‌های کشت ساخته شد؛ ذخیرهٔ غذا تقویت شد.")
 	else:
 		_log_to_hud("برای ساخت مزرعه ۱۰ چوب لازم است.")
 
@@ -567,6 +635,13 @@ func _setup_camera() -> void:
 
 func _process(delta: float) -> void:
 	day_time += delta
+	# Continuous day/night cycle: light angle, intensity and sky tint move together.
+	var solar_phase := fposmod(day_time / 240.0, 1.0)
+	var daylight := clampf(sin(solar_phase * TAU - PI * 0.5) * 0.5 + 0.5, 0.08, 1.0)
+	if sun_light:
+		sun_light.rotation_degrees = Vector3(-15.0 - daylight * 58.0, fposmod(day_time * 0.12, 360.0), 0.0)
+		sun_light.light_energy = 0.12 + daylight * 1.25
+		sun_light.light_color = Color(1.0, 0.72 + daylight * 0.24, 0.52 + daylight * 0.42)
 	simulation.tick(delta)
 	hud_elapsed += delta
 	combat_elapsed += delta
