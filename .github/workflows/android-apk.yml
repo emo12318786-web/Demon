@@ -2,7 +2,7 @@ name: Build Demon APK
 
 on:
   push:
-    branches: ["main", "master", "graphics-dark-fantasy-upgrade"]
+    branches: ["main", "master", "graphics-dark-fantasy-upgrade", "godot-migration"]
   workflow_dispatch:
 
 permissions:
