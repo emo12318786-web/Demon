@@ -4,6 +4,8 @@ extends Node3D
 # World systems will be replaced/expanded incrementally after the Android export is verified.
 
 const WORLD_SIZE := 180.0
+const EXPANSION_COLUMNS := 7
+const BUILDING_CELL_SPACING := 19.0
 var day_time := 0.0
 var selected_unit: Node3D
 var status_label: Label
@@ -497,15 +499,13 @@ func _next_build_position() -> Vector3:
 		pos = build_positions[construction_index]
 	else:
 		var extra_index := construction_index - build_positions.size()
-		const EXPANSION_COLUMNS := 7
-		const CELL_SPACING := 19.0
-		var column := extra_index % EXPANSION_COLUMNS
+				var column := extra_index % EXPANSION_COLUMNS
 		var row := int(extra_index / EXPANSION_COLUMNS)
 		var direction := 1.0 if row % 2 == 0 else -1.0
-		var x := -57.0 + float(column) * CELL_SPACING
+		var x := -57.0 + float(column) * BUILDING_CELL_SPACING
 		if direction < 0.0:
 			x = 57.0 - float(column) * CELL_SPACING
-		pos = Vector3(x, 0.0, 60.0 + float(row) * CELL_SPACING)
+		pos = Vector3(x, 0.0, 60.0 + float(row) * BUILDING_CELL_SPACING)
 	construction_index += 1
 	return pos
 
